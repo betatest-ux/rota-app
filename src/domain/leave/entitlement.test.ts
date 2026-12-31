@@ -151,3 +151,35 @@ test('someone who starts after the leave year ends has no entitlement in it', ()
       .remaining,
   ).toBe(60);
 });
+
+describe('leave planner choices', () => {
+  const plan = (dates: Record<string, number>, budgetMinutes: number, limit?: number) =>
+    bestLeave({
+      workMinutes: new Map(Object.entries(dates)),
+      from: '2026-06-01',
+      to: '2026-06-10',
+      budgetMinutes,
+      limit,
+    });
+  // Off: 1-2, 4-5, 7-8 and 10 June.
+  const rota = { '2026-06-03': 600, '2026-06-06': 480, '2026-06-09': 600 };
+
+  test('for the same days off, the one using less leave comes first', () => {
+    expect(plan(rota, 600)[0]).toMatchObject({
+      start: '2026-06-04',
+      end: '2026-06-08',
+      leaveMinutes: 480,
+    });
+  });
+  test('ideas never share a day', () => {
+    const ideas = plan(rota, 600);
+    for (const [i, idea] of ideas.entries()) {
+      for (const other of ideas.slice(i + 1)) {
+        expect(idea.end < other.start || other.end < idea.start).toBe(true);
+      }
+    }
+  });
+  test('no more than the number asked for', () => {
+    expect(plan(rota, 600, 1)).toHaveLength(1);
+  });
+});

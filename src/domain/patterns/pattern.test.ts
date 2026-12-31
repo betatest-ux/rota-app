@@ -151,3 +151,10 @@ test('for any change: the past is untouched, edits are kept, and doing it twice 
     ),
   );
 });
+
+test.each([-1, 1.5])('day %s of a cycle is refused', (day) => {
+  expect(() => anchorFor('2026-06-15', day, 8)).toThrow(RangeError);
+});
+test('the first day of a cycle is day 0', () => {
+  expect(anchorFor('2026-06-15', 0, 8)).toBe('2026-06-15');
+});

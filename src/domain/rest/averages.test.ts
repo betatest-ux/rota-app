@@ -156,3 +156,48 @@ describe('night work', () => {
     );
   });
 });
+
+describe('edges of the period', () => {
+  const end = addDays(start, 118);
+  const one = (date: string): Duty => ({ id: date, jobId: 'a', date, segments: [twelve] });
+  const average = (duties: Duty[], excludedDays?: ReadonlySet<string>) =>
+    averageWeek({ duties, nation: 'england', periodEnd: end, excludedDays }).averageMinutes;
+
+  test('the first and last days count, the days either side do not', () => {
+    expect(average([one(start), one(end)])).toBe(Math.round(1440 / 17));
+    expect(average([one(addDays(start, -1)), one(addDays(end, 1))])).toBe(0);
+  });
+  test('the last day of the period cannot also stand in for a day of leave', () => {
+    expect(average([one(end), one(addDays(end, 1))], new Set([addDays(end, -1)]))).toBe(
+      Math.round(1440 / 17),
+    );
+  });
+  test('a job that started on the first day changes nothing', () => {
+    expect(
+      averageWeek({ duties: [], nation: 'england', periodEnd: end, employmentStart: start }).weeks,
+    ).toBe(17);
+    expect(
+      averageWeek({ duties: [], nation: 'england', periodEnd: end, employmentStart: end }).weeks,
+    ).toBeCloseTo(1 / 7);
+  });
+  test.each([0, 1.5, 53])('%s weeks cannot be an averaging period', (agreedWeeks) => {
+    expect(() =>
+      averageWeek({ duties: [], nation: 'england', periodEnd: end, agreedWeeks }),
+    ).toThrow(RangeError);
+  });
+  test('night work outside the period is left out', () => {
+    const night = (date: string): Duty => ({
+      id: date,
+      jobId: 'a',
+      date,
+      segments: [{ kind: 'waking_night', start: '20:00', end: '08:00' }],
+    });
+    const check = (duties: Duty[]) =>
+      nightWork({ duties, nation: 'england', periodStart: start, periodEnd: end });
+    expect(check([night(addDays(start, -1)), night(addDays(end, 1))])).toMatchObject({
+      nightWorker: false,
+      averageMinutes: 0,
+    });
+    expect(check([night(start), night(end)]).averageMinutes).toBe(Math.round(1440 / 102));
+  });
+});

@@ -271,3 +271,65 @@ describe('cases found by trying real rotas', () => {
     ]);
   });
 });
+
+describe('edges', () => {
+  const duty = (...segments: SegmentInput[]): Duty => ({
+    id: 'd',
+    jobId: 'home',
+    date: '2026-05-04',
+    segments,
+  });
+
+  test('parts that follow straight on are not a break', () => {
+    const joined = duty(
+      { kind: 'work', start: '07:00', end: '11:00' },
+      { kind: 'training', start: '11:00', end: '15:00' },
+    );
+    expect(breaks([joined], adult)).toEqual([
+      { dutyId: 'd', workedMinutes: 480, breakMinutes: 0, neededMinutes: 20 },
+    ]);
+  });
+  test('24 hours plus the daily 11 is exactly enough, a minute less is not', () => {
+    const week = (start: string) =>
+      weeklyRest(
+        [
+          ...['04', '05', '06', '07'].map((d) => shift(`2026-05-${d}`, '09:00', '21:00')),
+          shift('2026-05-09', start, '21:00'),
+          shift('2026-05-10', '09:00', '21:00'),
+          shift('2026-05-11', '09:00', '21:00'),
+        ],
+        { ...adult, basis: 'week', from: '2026-05-04', to: '2026-05-10' },
+      )[0]?.metWithDailyRest;
+    expect(week('08:00')).toBe(true);
+    expect(week('07:59')).toBe(false);
+  });
+  test('one long rest is not two', () => {
+    const days = [
+      '04',
+      '05',
+      '06',
+      '07',
+      '09',
+      '10',
+      '11',
+      '12',
+      '13',
+      '14',
+      '15',
+      '16',
+      '17',
+      '18',
+    ];
+    const duties = [
+      shift('2026-05-03', '09:00', '17:00'),
+      ...days.map((d) => shift(`2026-05-${d}`, '09:00', '17:00')),
+    ];
+    const [found] = weeklyRest(duties, {
+      ...adult,
+      basis: 'fortnight',
+      from: '2026-05-04',
+      to: '2026-05-17',
+    });
+    expect(found).toMatchObject({ met: false, metWithDailyRest: false });
+  });
+});

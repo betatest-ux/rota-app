@@ -351,3 +351,45 @@ test('hourly rates on a line are whole units of money', () => {
   });
   expect(result.lines.every((l) => Number.isInteger(l.rate))).toBe(true);
 });
+
+describe('edges', () => {
+  test('kinds of flat payment that did not happen are not listed', () => {
+    const result = pay([duty('2026-05-04', '09:00', '10:00')], {
+      flatPayments: { sleep_in: pounds(60) },
+    });
+    expect(result.lines.map((l) => l.kind)).toEqual(['basic']);
+  });
+  test('a flat clock-change night also works with an unpaid break', () => {
+    const nights = [duty('2027-10-30', '21:00', '07:00', { unpaidBreakMinutes: 60 })];
+    const result = pay(
+      nights,
+      { clockChangePay: 'flat' },
+      { start: '2027-10-01', end: '2027-10-31' },
+    );
+    expect(result).toMatchObject({ paidMinutes: 540, minimumWageMinutes: 600 });
+  });
+  test('time awake in a sleep-in is never adjusted for the clocks', () => {
+    const night = [duty('2027-10-30', '21:00', '07:00', { kind: 'sleep_in', activeMinutes: 90 })];
+    const result = pay(
+      night,
+      { clockChangePay: 'flat' },
+      { start: '2027-10-01', end: '2027-10-31' },
+    );
+    expect(result.paidMinutes).toBe(90);
+  });
+  test('pay for a paid break is left out even on a longer clock-change night', () => {
+    const night = [duty('2027-10-30', '21:00', '07:00', { paidBreakMinutes: 60 })];
+    const result = pay(
+      night,
+      { clockChangePay: 'flat' },
+      { start: '2027-10-01', end: '2027-10-31' },
+    );
+    expect(result).toMatchObject({ minimumWageMinutes: 600, minimumWagePay: pounds(108) });
+  });
+  test('overtime over a pay period includes its last day', () => {
+    const extra = { type: 'amount' as const, amount: pounds(1) };
+    const duties = [duty('2026-05-30', '08:00', '18:00'), duty('2026-05-31', '08:00', '18:00')];
+    const result = pay(duties, { overtime: { per: 'pay_period', afterMinutes: 600, extra } });
+    expect(line(result, 'overtime')).toEqual([[600, pounds(10)]]);
+  });
+});

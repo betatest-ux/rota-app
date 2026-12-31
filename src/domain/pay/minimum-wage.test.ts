@@ -55,3 +55,9 @@ test('no band is guessed for dates without rules', () => {
     wageBand({ nation: 'england', birthDate: '2000-01-01', periodStart: '2023-04-01' }),
   ).toBeNull();
 });
+
+test('an 18th birthday on the first day of the pay period counts', () => {
+  const band = (birthDate: string) =>
+    wageBand({ nation: 'england', birthDate, periodStart: '2026-05-01' });
+  expect(band('2008-05-01')).toBe('age18to20');
+});
