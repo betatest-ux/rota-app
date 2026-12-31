@@ -1,20 +1,28 @@
-appId: com.apple.springboard
+appId: com.socialcarekit.myshiftworkcalendar
 ---
+- launchApp
+- tapOn: 'Open phone checks'
+- scrollUntilVisible:
+    element: 'Run: Update the widget'
+- tapOn: 'Run: Update the widget'
+- assertVisible: 'Sent .*'
 - pressKey: Home
+- waitForAnimationToEnd
+- takeScreenshot: 09-home-screen
 - longPressOn:
     point: '50%,72%'
 - waitForAnimationToEnd
-- takeScreenshot: 09-home-screen-editing
+- takeScreenshot: 10-home-screen-editing
 - tapOn: 'Edit'
 - tapOn: 'Add Widget'
 - waitForAnimationToEnd
 - tapOn: 'Search Widgets'
 - inputText: 'My Shift'
 - waitForAnimationToEnd
-- takeScreenshot: 10-widget-gallery
+- takeScreenshot: 11-widget-gallery
 - tapOn: 'My Shift Work Calendar.*'
 - waitForAnimationToEnd
-- takeScreenshot: 11-widget-preview
+- takeScreenshot: 12-widget-preview
 - tapOn: '.*Add Widget.*'
 - waitForAnimationToEnd
-- takeScreenshot: 12-widget-added
+- takeScreenshot: 13-widget-added

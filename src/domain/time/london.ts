@@ -7,9 +7,14 @@ const MS = 60_000;
 export type RepeatedHour = 'earlier' | 'later';
 
 function plain(date: string, time: string): Temporal.PlainDateTime {
-  if (!/^\d{2}:\d{2}$/.test(time)) throw new RangeError(`Not a time: ${time}`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new RangeError(`Not a date: ${date}`);
-  return Temporal.PlainDateTime.from(`${date}T${time}`);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date) && /^\d{2}:\d{2}$/.test(time)) {
+    try {
+      return Temporal.PlainDateTime.from(`${date}T${time}`);
+    } catch {
+      // Falls through, so a date that cannot exist gives the same error everywhere.
+    }
+  }
+  throw new RangeError(`Not a date and time: ${date} ${time}`);
 }
 
 /**

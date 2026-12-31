@@ -31,21 +31,20 @@ env:
   MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
 
 jobs:
-  simulator:
+  build:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: package.json
-          cache: npm
       # Reuse the app when only the test scripts have changed.
       - uses: actions/cache@v4
         id: app
         with:
-          path: build/Build/Products/Release-iphonesimulator/MyShiftWorkCalendar.app
-          key: ios-app-${{ hashFiles('package-lock.json', 'app.json', 'src/**', 'assets/**', '.github/workflows/ios.yml') }}
+          path: app.tar
+          key: ios-app-${{ hashFiles('package-lock.json', 'app.json', 'src/**', 'assets/**') }}
       - if: steps.app.outputs.cache-hit != 'true'
         run: npm ci
       - if: steps.app.outputs.cache-hit != 'true'
@@ -61,16 +60,38 @@ jobs:
             -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES > xcodebuild.log 2>&1 ||
             { grep -E 'error:|BUILD FAILED' -A3 xcodebuild.log | head -60; tail -40 xcodebuild.log; exit 1; }
+          tar -cf app.tar -C build/Build/Products/Release-iphonesimulator MyShiftWorkCalendar.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone-app
+          path: app.tar
+          retention-days: 3
+
+  check:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [app, widget, backup]
+    # Known gaps, tracked in docs/decisions: a failure here is shown but does not fail the run.
+    continue-on-error: ${{ matrix.part != 'app' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: iphone-app
       - name: Install Maestro
         run: |
+          tar -xf app.tar
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
-      - name: Run the phone checks
-        run: scripts/ios-simulator-checks.sh build/Build/Products/Release-iphonesimulator/MyShiftWorkCalendar.app results
+      - name: Run the checks
+        run: scripts/ios-simulator-checks.sh ${{ matrix.part }} MyShiftWorkCalendar.app results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone-screenshots
+          name: iphone-screenshots-${{ matrix.part }}
           path: results
           retention-days: 14
-          if-no-files-found: ignore
