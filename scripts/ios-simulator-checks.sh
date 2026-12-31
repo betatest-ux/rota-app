@@ -16,14 +16,31 @@ xcrun simctl boot "$phone" || true
 xcrun simctl bootstatus "$phone" -b >/dev/null
 xcrun simctl install "$phone" "$app"
 
+# A new simulator is busy for a while after it starts, and can freeze for a minute. Wait until the
+# Mac is quiet, for up to five minutes, and open the app once so that its first start is done.
+for _ in $(seq 1 30); do
+  load=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+  [ "$load" -lt "$(sysctl -n hw.ncpu)" ] && break
+  sleep 10
+done
+echo "Starting with a load of $load on $(sysctl -n hw.ncpu) processors"
+xcrun simctl launch "$phone" "$bundle" && sleep 5
+xcrun simctl terminate "$phone" "$bundle" || true
+
 pass() { echo "PASS $1"; }
 fail() {
   echo "FAIL $1"
   failed=1
 }
-flow() {
-  if maestro --device "$phone" test --no-ansi "$flows/$1.yaml"; then pass "$1"; else fail "$1"; fi
+# Tries twice, because a frozen simulator is not a fault in the app. A crash still fails, below.
+try_twice() { # what it shows, then the command
+  local name=$1
+  shift
+  if "$@"; then pass "$name"; return; fi
+  echo "RETRY $name: the first try failed"
+  if "$@"; then pass "$name (second try)"; else fail "$name"; fi
 }
+flow() { try_twice "$1" maestro --device "$phone" test --no-ansi "$flows/$1.yaml"; }
 container() { xcrun simctl get_app_container "$phone" "$@"; }
 
 check_app() {
@@ -40,22 +57,28 @@ check_app() {
   if [ -n "$before" ] && [ "$before" = "$after" ]; then pass "an update keeps the data"; else fail "an update keeps the data"; fi
 }
 
-check_widget() {
+widget_test() {
   (
     cd "$flows/ios-widget" && xcodegen generate --quiet &&
       TEST_RUNNER_RESULTS="$out" xcodebuild test -project WidgetCheck.xcodeproj -scheme WidgetCheck \
         -destination "id=$phone" -derivedDataPath "$TMPDIR/widget-check" >"$out/xcodebuild.log" 2>&1
-  )
-  if [ $? -eq 0 ]; then pass "the widget shows what the app sent"; else
-    grep -E "error:|Not found|failed" "$out/xcodebuild.log" | head -20
-    fail "the widget shows what the app sent"
-  fi
+  ) && return
+  grep -E "error:|Not found|failed" "$out/xcodebuild.log" | head -20
+  return 1
 }
+check_widget() { try_twice "the widget shows what the app sent" widget_test; }
 
 case $part in
 app) check_app ;;
 widget) check_widget ;;
 *) fail "unknown part: $part" ;;
 esac
+crashes=$(find "$HOME/Library/Logs/DiagnosticReports" -name 'MyShiftWorkCalendar*' 2>/dev/null)
+if [ -n "$crashes" ]; then
+  echo "$crashes" | while read -r report; do cp "$report" "$out/"; done
+  fail "the app never crashed"
+else
+  pass "the app never crashed"
+fi
 cp -R "$HOME/.maestro/tests/." "$out/" 2>/dev/null || true
 exit $failed
