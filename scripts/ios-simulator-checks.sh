@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs one part of the phone checks on an iPhone simulator. Needs a Mac with Xcode and Maestro.
+# Runs one part of the phone checks on an iPhone simulator. Needs a Mac with Xcode, Maestro and XcodeGen.
 # Usage: scripts/ios-simulator-checks.sh app|widget path/to/MyShiftWorkCalendar.app output-folder
 set -uo pipefail
 part=$1
@@ -40,10 +40,22 @@ check_app() {
   if [ -n "$before" ] && [ "$before" = "$after" ]; then pass "an update keeps the data"; else fail "an update keeps the data"; fi
 }
 
+check_widget() {
+  (
+    cd "$flows/ios-widget" && xcodegen generate --quiet &&
+      TEST_RUNNER_RESULTS="$out" xcodebuild test -project WidgetCheck.xcodeproj -scheme WidgetCheck \
+        -destination "id=$phone" -derivedDataPath "$TMPDIR/widget-check" >"$out/xcodebuild.log" 2>&1
+  )
+  if [ $? -eq 0 ]; then pass "the widget shows what the app sent"; else
+    grep -E "error:|Not found|failed" "$out/xcodebuild.log" | head -20
+    fail "the widget shows what the app sent"
+  fi
+}
+
 case $part in
 app) check_app ;;
-widget) flow widget-on-home-screen ;;
+widget) check_widget ;;
 *) fail "unknown part: $part" ;;
 esac
-cp -R "$HOME/.maestro/tests/." "$out/" || true
+cp -R "$HOME/.maestro/tests/." "$out/" 2>/dev/null || true
 exit $failed
