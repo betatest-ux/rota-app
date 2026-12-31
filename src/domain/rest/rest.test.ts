@@ -333,3 +333,42 @@ describe('edges', () => {
     expect(found).toMatchObject({ met: false, metWithDailyRest: false });
   });
 });
+
+describe('order and boundaries', () => {
+  test('shifts can be given in any order', () => {
+    const duties = [shift('2026-05-05', '07:00', '15:00'), shift('2026-05-04', '14:00', '22:00')];
+    expect(dailyRest(duties, adult)[0]?.restMinutes).toBe(540);
+    const week = { ...adult, basis: 'week', from: '2026-05-04', to: '2026-05-10' } as const;
+    expect(weeklyRest(duties, week)).toEqual(weeklyRest([...duties].reverse(), week));
+  });
+  test('only on call that touches the gap is mentioned', () => {
+    const duties = [shift('2026-05-04', '14:00', '22:00'), shift('2026-05-05', '07:00', '15:00')];
+    const onCall = (date: string, start: string, end: string) =>
+      dailyRest([...duties, shift(date, start, end, { kind: 'on_call_home' })], adult)[0]
+        ?.onCallAtHome;
+    expect(onCall('2026-05-04', '08:00', '22:00')).toBe(false);
+    expect(onCall('2026-05-05', '07:00', '20:00')).toBe(false);
+    expect(onCall('2026-05-04', '08:00', '22:01')).toBe(true);
+  });
+  test('exactly 11 hours between shifts on one date makes two working days', () => {
+    const duties = [shift('2026-05-04', '00:00', '04:00'), shift('2026-05-04', '15:00', '23:00')];
+    expect(longDays(duties, adult)).toEqual([]);
+    expect(dailyRest(duties, adult)).toEqual([]);
+  });
+  test('a week is checked when the range ends on its Monday', () => {
+    const duties = [shift('2026-05-11', '09:00', '17:00')];
+    expect(
+      weeklyRest(duties, { ...adult, basis: 'week', from: '2026-05-04', to: '2026-05-11' }),
+    ).toHaveLength(1);
+  });
+  test('a shift that ends at Sunday midnight belongs to the old week only', () => {
+    const duties = [shift('2026-05-10', '16:00', '00:00')];
+    const weeks = weeklyRest(duties, {
+      ...adult,
+      basis: 'week',
+      from: '2026-05-04',
+      to: '2026-05-17',
+    });
+    expect(weeks.map((week) => week.start)).toEqual(['2026-05-04']);
+  });
+});

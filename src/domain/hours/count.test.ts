@@ -71,3 +71,9 @@ test('hours are split at midnight and always add up', () => {
   expect([...days.keys()]).toEqual(['2026-05-04', '2026-05-05']);
   expect(days.get('2026-05-04')! + days.get('2026-05-05')!).toBe(515);
 });
+
+test('a night is split at midnight in the right proportion', () => {
+  expect([...workingMinutesByDay([duty({ kind: 'waking_night', ...night })]).values()]).toEqual([
+    120, 420,
+  ]);
+});

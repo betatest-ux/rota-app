@@ -201,3 +201,37 @@ describe('edges of the period', () => {
     expect(check([night(start), night(end)]).averageMinutes).toBe(Math.round(1440 / 102));
   });
 });
+
+describe('more edges of the period', () => {
+  const end = addDays(start, 118);
+  const hours = (date: string, endTime: string): Duty => ({
+    id: date,
+    jobId: 'a',
+    date,
+    segments: [{ kind: 'work', start: '08:00', end: endTime }],
+  });
+  const check = (more: Partial<Parameters<typeof averageWeek>[0]>) =>
+    averageWeek({ duties: [], nation: 'england', periodEnd: end, ...more });
+
+  test('leave is replaced by work after the period, not on its last day', () => {
+    const duties = [hours(end, '10:00'), hours(addDays(end, 1), '18:00')];
+    expect(check({ duties, excludedDays: new Set([addDays(end, -1)]) }).averageMinutes).toBe(
+      Math.round(720 / 17),
+    );
+  });
+  test('leave on the first and last days counts, and outside the period does not', () => {
+    const days = (...dates: string[]) => check({ excludedDays: new Set(dates) }).excludedDays;
+    expect(days(start, end)).toBe(2);
+    expect(days(addDays(start, -1), addDays(end, 1))).toBe(0);
+  });
+  test('1 and 52 weeks are allowed', () => {
+    expect(check({ agreedWeeks: 1 }).weeks).toBe(1);
+    expect(check({ agreedWeeks: 52 }).weeks).toBe(52);
+  });
+  test('a job that starts after the period does not shorten it', () => {
+    expect(check({ employmentStart: addDays(end, 1) }).weeks).toBe(17);
+  });
+  test('a job from long ago does not lengthen it', () => {
+    expect(check({ employmentStart: '2020-01-01' }).weeks).toBe(17);
+  });
+});

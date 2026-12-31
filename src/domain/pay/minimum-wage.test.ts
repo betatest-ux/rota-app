@@ -61,3 +61,10 @@ test('an 18th birthday on the first day of the pay period counts', () => {
     wageBand({ nation: 'england', birthDate, periodStart: '2026-05-01' });
   expect(band('2008-05-01')).toBe('age18to20');
 });
+
+test('apprentices at the exact limits', () => {
+  const band = (birthDate: string, apprenticeSince: string) =>
+    wageBand({ nation: 'england', birthDate, apprenticeSince, periodStart: '2026-05-01' });
+  expect(band('2000-01-01', '2026-05-01')).toBe('apprentice');
+  expect(band('2007-05-01', '2024-01-01')).toBe('age18to20');
+});

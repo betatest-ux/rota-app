@@ -393,3 +393,41 @@ describe('edges', () => {
     expect(line(result, 'overtime')).toEqual([[600, pounds(10)]]);
   });
 });
+
+describe('order and thresholds', () => {
+  const extra = { type: 'amount' as const, amount: pounds(1) };
+  const dear = [
+    { amount: pounds(12), effectiveFrom: '2024-01-01' },
+    { amount: pounds(20), effectiveFrom: '2026-05-05' },
+  ];
+
+  test('overtime falls on the later shift, whatever order they are given in', () => {
+    const duties = [duty('2026-05-05', '08:00', '18:00'), duty('2026-05-04', '08:00', '18:00')];
+    const overtime = {
+      per: 'week' as const,
+      afterMinutes: 600,
+      extra: { type: 'percent' as const, basisPoints: 10_000 },
+    };
+    expect(pay(duties, { baseRates: dear, overtime }).total).toBe(pounds(120 + 200 + 200));
+  });
+  test('monthly overtime starts again each month, even inside one pay period', () => {
+    const duties = [duty('2026-05-31', '08:00', '18:00'), duty('2026-06-01', '08:00', '18:00')];
+    const period = { start: '2026-05-22', end: '2026-06-21' };
+    const run = (per: 'month' | 'pay_period') =>
+      line(pay(duties, { overtime: { per, afterMinutes: 600, extra } }, period), 'overtime');
+    expect(run('month')).toEqual([]);
+    expect(run('pay_period')).toEqual([[600, pounds(10)]]);
+  });
+  test('the first day of a pay period counts towards its overtime', () => {
+    const duties = [duty('2026-05-01', '08:00', '18:00'), duty('2026-05-02', '08:00', '18:00')];
+    expect(
+      line(pay(duties, { overtime: { per: 'pay_period', afterMinutes: 600, extra } }), 'overtime'),
+    ).toEqual([[600, pounds(10)]]);
+  });
+  test('a window from midnight to midnight is the whole day', () => {
+    const all = { id: 'all', extra, from: '00:00', to: '00:00' };
+    expect(
+      line(pay([duty('2026-05-04', '08:00', '18:00')], { enhancements: [all] }), 'enhancement'),
+    ).toEqual([[600, pounds(10)]]);
+  });
+});

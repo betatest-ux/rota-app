@@ -183,3 +183,21 @@ describe('leave planner choices', () => {
     expect(plan(rota, 600, 1)).toHaveLength(1);
   });
 });
+
+test('leave on the first and last day of the leave year counts', () => {
+  const bookings = [
+    { date: '2026-04-01', minutes: 60 },
+    { date: '2027-03-31', minutes: 120 },
+    { date: '2027-04-01', minutes: 999 },
+  ];
+  expect(
+    leaveBalance({ entitlementMinutes: 600, bookings, leaveYear: year, today: '2026-06-01' }),
+  ).toMatchObject({ taken: 60, booked: 120 });
+});
+test('the planner uses the last day it is given', () => {
+  const workMinutes = new Map([['2026-06-10', 600]]);
+  const plan = (from: string) =>
+    bestLeave({ workMinutes, from, to: '2026-06-10', budgetMinutes: 600 })[0];
+  expect(plan('2026-06-08')).toMatchObject({ end: '2026-06-10', days: 3 });
+  expect(plan('2026-06-10')).toMatchObject({ start: '2026-06-10', days: 1 });
+});

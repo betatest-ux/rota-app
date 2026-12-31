@@ -165,3 +165,42 @@ test('clashes are found across jobs, and shifts that only touch do not clash', (
     { first: 'c', second: 'b', minutes: 60 },
   ]);
 });
+
+describe('lengths at the limits', () => {
+  const minutes = (
+    segment: Partial<SegmentInput> & Pick<SegmentInput, 'start' | 'end'>,
+    date = '2026-05-04',
+  ) => resolveDuty(duty(date, [{ kind: 'work', ...segment }])).segments[0]!;
+
+  test('the same start and end is a 24-hour duty', () => {
+    expect(minutes({ start: '08:00', end: '08:00' })).toMatchObject({
+      minutes: 1440,
+      clockMinutes: 1440,
+    });
+  });
+  test('the clock-face length ignores clock changes', () => {
+    expect(minutes({ start: '21:15', end: '07:45' }, '2027-10-30')).toMatchObject({
+      minutes: 690,
+      clockMinutes: 630,
+    });
+  });
+  test('a break can fill the shift, but paid and unpaid together cannot go over', () => {
+    const shift = { start: '09:00', end: '10:00' };
+    expect(minutes({ ...shift, unpaidBreakMinutes: 60 }).minutes).toBe(60);
+    expect(() => minutes({ ...shift, unpaidBreakMinutes: 40, paidBreakMinutes: 21 })).toThrow(
+      RangeError,
+    );
+  });
+  test('a shift can start and end inside the repeated hour', () => {
+    expect(minutes({ start: '01:50', end: '01:10', endHour: 'later' }, '2027-10-31').minutes).toBe(
+      20,
+    );
+    expect(minutes({ start: '01:50', end: '01:10' }, '2027-10-31').minutes).toBe(1460);
+  });
+  test('a date and a time must both be written properly', () => {
+    expect(() => minutes({ start: '9:00', end: '10:00' })).toThrow(/Not a date and time/);
+    expect(() => minutes({ start: '09:00', end: '10:00' }, '2026-5-4')).toThrow(
+      /Not a date and time/,
+    );
+  });
+});
