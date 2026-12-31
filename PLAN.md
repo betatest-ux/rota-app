@@ -180,6 +180,10 @@ Sources: the My Shift Planner, Shifter and Supershift rows come from the makers'
 | Ads | `react-native-google-mobile-ads`, rewarded format only, loaded only after a tap | Section 10 |
 | Builds | EAS Build and Submit | Container has no Xcode or simulators |
 | Updates | Required as soon as one is available | Section 4.1 |
+| Widgets | `expo-widgets` on both platforms | Decision note 4 |
+| Reading rota photos | Google ML Kit, on the phone, through `@infinitered/react-native-mlkit-text-recognition` | It gives word positions, which a rota table needs. Decision note 7 |
+| Alarms | `expo-notifications` on Android. A small module using Apple's AlarmKit on iPhones with iOS 26 or later | Decision note 8 |
+| Backup file | `expo-file-system` on Android. A small module for iPhone | Decision note 6 |
 | Tests | Jest and `fast-check` for logic, React Native Testing Library for screens, Maestro for device flows | |
 
 **Do not encrypt the database with SQLCipher.** Its key would live in the phone's Keychain or Keystore. An Android Keystore key does not move to a new phone, so the restored rota would be unreadable: the exact failure we are trying to avoid. Rely on the phone's own storage encryption, offer an app lock, and offer a passphrase on exported backups.
@@ -512,6 +516,8 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 **Done when:** CI is green, a development build opens on a real Android phone and iPhone, and all seven notes are written.
 
+**Status, 31 December 2026:** built, with notes 3 to 9 written and most Android answers tested on an emulator. **Still open:** the owner's checks on a real Android phone and iPhone, listed in `docs/phone-checks.md`. After those, delete `src/probes` and `src/app/phone-checks.tsx`.
+
 ### Phase 1: Rules engine
 - Verify every **[VERIFY]** item needed for 1.0 against GOV.UK or legislation.gov.uk. Record the URL and date.
 - Build `time`, `shifts`, `patterns`, `hours`, `rest`, `pay` and `leave` as pure functions.
@@ -522,6 +528,7 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 ### Phase 2: Database and backup
 - Schema, migrations, repositories, change log and undo.
+- Write the iPhone module that remembers the chosen backup file (decision note 6). Keep pictures out of the phone backup (note 5).
 - Snapshots, export, preview and restore, plus the backup file kept up to date in the user's own cloud storage. Do this now, not at the end.
 
 **Done when:** a 5-year, 3-job data set exports and restores identically, and a corrupted file is refused without harming existing data.
@@ -554,7 +561,8 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 **Done when:** regular, irregular, mid-year starter and 12-hour shift cases all pass.
 
 ### Phase 8: Reminders, widgets and calendars
-- Reminders, alarm sounds and widgets.
+- Reminders, alarm sounds and widgets. Write the AlarmKit module for iPhone (decision note 8).
+- Refresh Android widgets without the app being opened, and refresh every widget when the app starts (note 4).
 - Show shifts in the phone calendar and other calendars in the app. Write the live sharing setup guide.
 - Keep only the next few weeks of reminders scheduled: iOS allows 64 at a time. Refresh on launch and after edits.
 - Android: `USE_EXACT_ALARM` is allowed for calendar apps that show event notifications. Complete the Play declaration.
@@ -565,6 +573,7 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 ### Phase 9: Sharing and import
 - Image, PDF, text, calendar and CSV output. Hours and pay reports.
 - Import from photo, PDF, spreadsheet, CSV, calendar file, pasted text and SocialCareKit's My Kit backup, with "What changed?".
+- Photo import: never guess an unclear code. The sleep-in code "SI" was the one most often misread (decision note 7).
 - Compare rotas by QR code or file.
 
 **Done when:** importing the same file twice changes nothing, a real My Kit backup imports correctly, photo import works on at least 5 real rota layouts, and no shared output contains pay unless it is a pay report the user asked for.
@@ -597,11 +606,12 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 | When | Task |
 |---|---|
-| Before Phase 0 ends | Create an Expo account. Have an Android phone and an iPhone available for testing |
+| Before Phase 0 ends | Create an Expo account. Have an Android phone and an iPhone available for testing, and follow `docs/phone-checks.md`. The iPhone build needs a paid Apple Developer account; the Android one does not |
+| Before Phase 9 | Collect 5 or more real rota photos or PDFs with different layouts. Cover every name first |
 | Before Phase 6 | Collect 3 or more anonymised payslips with matching rotas from people who agree to share them |
 | Before Phase 10 | Open an AdMob account and send the question in section 10 |
 | Before first store upload | Check "My Shift Work Calendar" on the UK trade mark register and reserve the store title on both stores, because similar names exist. Fix the app ID. **The ID can never change after publishing** |
-| By Phase 8 | Have Apple Developer and Google Play accounts ready. Both charge a fee. Use the same ones as the SocialCareKit app, so both appear under one developer |
+| By Phase 8 | Have a Google Play account ready as well. Both stores charge a fee. Use the same ones as the SocialCareKit app, so both appear under one developer |
 | Before Phase 12 | Approve the website changes in section 2.6 |
 | By Phase 9 | Recruit testers. New personal Google accounts need **12 testers opted in for 14 days in a row** before release. Aim for 20 |
 | Every February | Ask Claude Code to update the April rates, then release before 1 April |

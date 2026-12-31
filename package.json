@@ -59,7 +59,8 @@
     "check:purchases": "node scripts/check-no-purchases.mjs",
     "check:links": "node scripts/check-links.mjs",
     "check": "npm run typecheck && npm run lint && npm run check:lint-rules && npm run format:check && npm test -- --coverage && npm run check:purchases",
-    "check:lint-rules": "node --test eslint/boundaries.check.mjs"
+    "check:lint-rules": "node --test eslint/boundaries.check.mjs",
+    "check:widgets": "node scripts/check-widgets.mjs"
   },
   "jest": {
     "preset": "jest-expo",

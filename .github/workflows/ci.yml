@@ -38,6 +38,8 @@ jobs:
         run: npx expo install --check
       - name: Native projects can be generated
         run: npx expo prebuild --no-install
+      - name: Widgets bundle on their own
+        run: npm run check:widgets
       - name: Both apps bundle
         run: npx expo export --platform ios --platform android
 

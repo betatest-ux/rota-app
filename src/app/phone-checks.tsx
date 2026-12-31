@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@/i18n/en-GB';
 import { probes } from '@/probes/probes';
@@ -8,6 +9,7 @@ import { space, useTheme } from '@/ui/theme';
 
 export default function PhoneChecksScreen() {
   const theme = useTheme();
+  const { bottom } = useSafeAreaInsets();
   const [results, setResults] = useState<Record<string, string>>({});
 
   async function run({ id, run: check }: (typeof probes)[number]) {
@@ -21,7 +23,7 @@ export default function PhoneChecksScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space.m + bottom }]}>
       <Text style={[styles.body, { color: theme.textSoft }]}>{t.checks.intro}</Text>
       {probes.map((probe) => (
         <View

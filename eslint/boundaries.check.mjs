@@ -14,6 +14,7 @@ async function blocked(filePath, code) {
 const load = (name) => `import * as x from '${name}';\nexport const y = x;\n`;
 
 const mustBlock = [
+  ['a widget importing by alias', 'src/widgets/a.ts', load('@/i18n/en-GB')],
   ['the domain importing React Native', 'src/domain/pay/a.ts', load('react-native')],
   ['the domain importing Expo', 'src/domain/pay/a.ts', load('expo-sqlite')],
   ['the domain importing the database', 'src/domain/pay/a.ts', load('@/db/client')],
@@ -43,6 +44,7 @@ const mustBlock = [
   ],
 ];
 const mustAllow = [
+  ['a widget importing by relative path', 'src/widgets/a.ts', load('../i18n/en-GB')],
   ['the domain using its own files', 'src/domain/pay/a.ts', load('../time/london')],
   ['the domain using the rules', 'src/domain/pay/a.ts', load('@/rules')],
   ['the domain using dates', 'src/domain/pay/a.ts', load('temporal-polyfill')],

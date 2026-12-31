@@ -23,6 +23,11 @@ const upwardFromDomain = {
   group: ['**/db/**', '**/services/**', '**/ui/**', '**/app/**', '**/i18n/**', '**/probes/**'],
   message: 'src/domain cannot reach into the rest of the app (PLAN.md section 5).',
 };
+const widgetImports = {
+  // Widgets are bundled on their own. Any other import silently comes back empty there.
+  regex: '^(?!\\.{1,2}/|expo-widgets$|@expo/ui/)',
+  message: 'Files in src/widgets must use relative imports (docs/decisions/0004-widgets.md).',
+};
 const restrict = (...patterns) => ({
   'no-restricted-imports': ['error', { patterns }],
 });
@@ -47,6 +52,7 @@ module.exports = defineConfig([
   { files: ['src/services/updates/**'], rules: { 'no-restricted-globals': 'off' } },
   { files: ['src/services/ads/**'], rules: restrict(purchases) },
   { files: ['src/app/optional-ad.tsx'], rules: restrict(purchases, adsLibrary) },
+  { files: ['src/widgets/**'], rules: restrict(purchases, adsLibrary, adsService, widgetImports) },
   {
     files: ['src/domain/**', 'src/rules/**'],
     ignores: ['**/*.test.ts'],
