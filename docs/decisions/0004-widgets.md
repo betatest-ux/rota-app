@@ -1,10 +1,10 @@
 # 4. Home screen widgets
 
-**Date:** 31 December 2026. **Status:** settled on Android. Not yet run on an iPhone.
+**Date:** 31 December 2026. **Status:** settled. Tested on an Android emulator and an iPhone simulator, not on real phones.
 
 **Decision:** use `expo-widgets` on both platforms. `react-native-android-widget` is not needed.
 
-**What was tested.** On an Android 11 emulator, the Next shift widget drew in SocialCareKit colours, and changed when the app sent new text. It was shown in a small test screen, not on a real home screen.
+**What was tested.** On an Android 11 emulator, the Next shift widget drew in SocialCareKit colours, and changed when the app sent new text. It was shown in a small test screen, not on a real home screen. On an iPhone 17 simulator (iOS 26.5) a test adds the widget to the home screen and confirms it shows what the app sent. That test runs in CI.
 
 **What to know before Phase 8**
 - **Widget files must use relative imports.** They are bundled separately, and an import such as `@/i18n/en-GB` comes back empty and breaks the native build. Type checks and tests did not catch this. A lint rule and `npm run check:widgets` now do.

@@ -518,7 +518,7 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 **Done when:** CI is green, a development build opens on a real Android phone and iPhone, and all seven notes are written.
 
-**Status, 31 December 2026:** built, with notes 3 to 9 written and most Android answers tested on an emulator. **Still open:** the owner's checks on a real Android phone and iPhone, listed in `docs/phone-checks.md`. After those, delete `src/probes` and `src/app/phone-checks.tsx`.
+**Status, 31 December 2026:** built, with notes 3 to 9 written and most answers tested on an Android emulator and an iPhone simulator. The iPhone test runs in CI when the app changes. Saving to a chosen backup file on iPhone needs our own code (note 6, Phase 2). **Still open:** the owner's checks on a real Android phone and iPhone, listed in `docs/phone-checks.md`. After those, delete `src/probes` and `src/app/phone-checks.tsx`.
 
 ### Phase 1: Rules engine
 - Verify every **[VERIFY]** item needed for 1.0 against GOV.UK or legislation.gov.uk. Record the URL and date.
@@ -629,7 +629,7 @@ Start each phase in a new session with:
 
 > Read CLAUDE.md and PLAN.md. Do Phase N only. List the tasks, write the tests first, build it, run every check, and tell me what you verified, what you couldn't, and what I need to test on my phone.
 
-**What can be checked in the cloud container:** logic, database, component tests, linting, type checks and browser previews of screens. **What cannot:** iOS, widgets, reminders, backup, calendar sync and ads. Those need a build on a real phone, so Claude Code must say plainly when something is untested on a device.
+**What can be checked in the cloud container:** logic, database, component tests, linting, type checks and browser previews of screens. GitHub's Mac machines can also check the iPhone app on a simulator, including its widget (`.github/workflows/ios.yml`). **What cannot:** sound, silent mode, phone backup and restore, calendar sync, ads and anything that depends on a real phone. Those need a build on a real phone, so Claude Code must say plainly when something is untested on a device.
 
 ---
 
