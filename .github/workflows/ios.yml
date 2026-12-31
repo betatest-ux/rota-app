@@ -16,6 +16,7 @@ on:
       - src/db/**
       - src/probes/**
       - src/widgets/**
+      - '!src/**/*.test.*'
 
 permissions:
   contents: read
@@ -44,7 +45,7 @@ jobs:
         id: app
         with:
           path: app.tar
-          key: ios-app-${{ hashFiles('package-lock.json', 'app.json', 'src/**', 'assets/**') }}
+          key: ios-app-${{ hashFiles('package-lock.json', 'app.json', 'src/**', '!src/**/*.test.*', 'assets/**') }}
       - if: steps.app.outputs.cache-hit != 'true'
         run: npm ci
       - if: steps.app.outputs.cache-hit != 'true'
