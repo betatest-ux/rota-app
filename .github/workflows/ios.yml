@@ -74,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [app, widget, backup]
+        part: [app, widget]
     # Known gaps, tracked in docs/decisions: a failure here is shown but does not fail the run.
     continue-on-error: ${{ matrix.part != 'app' }}
     steps:

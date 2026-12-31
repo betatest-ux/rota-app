@@ -27,7 +27,7 @@ Open the app and tap **Open phone checks**.
 | Pay and hours | Tap Run | "Passed: all 11 worked examples are right" |
 | Loud alarm | Tap Run, turn on silent mode, lock the phone. Repeat with Do Not Disturb on | Android: you hear it both times. iPhone: silence is expected for now |
 | Widget | Add the "Next shift" widget to the home screen, then tap Run | The widget shows the new time |
-| Backup file | Make a small text file in Google Drive or iCloud Drive. Tap Run and pick it. Close the app fully, reopen it, tap Run again | Android: "Passed". iPhone: it may fail, which tells us what to build |
+| Backup file (Android only) | Make a small text file in Google Drive. Tap Run and pick it. Close the app fully, reopen it, tap Run again | "Passed", and the file in Google Drive has the new text. On iPhone this is not built yet, so ignore any result |
 | Database | Tap Run and write down the date. Back up the phone, move to another phone or reset this one, install the app, tap Run | The same date |
 
 Only do the last check with a spare phone. **Do not reset a phone you rely on.**

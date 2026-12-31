@@ -33,6 +33,7 @@ export const t = {
     widgetWhen: (time: string) => `Updated at ${time}`,
     backup: 'Backup file you choose',
     backupPick: 'Pick any text file you do not need. The check overwrites it.',
+    backupNotOnIphone: 'Not built for iPhone yet, so there is nothing to test here.',
     backupFirst: 'Written. Now close the app fully, open it and run this again.',
     backupAgain: 'Passed: written again after a restart, without asking.',
     failed: (reason: string) => `Failed: ${reason}`,

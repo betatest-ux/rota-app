@@ -96,6 +96,8 @@ async function widget() {
 }
 
 async function backupFile() {
+  // The iPhone file picker gives the app a copy, so this would pass without saving anything.
+  if (Platform.OS === 'ios') return t.checks.backupNotOnIphone;
   const probe = store();
   const saved = probe.get('backupUri');
   if (saved) {
@@ -115,5 +117,10 @@ export const probes = [
   { id: 'database', title: t.checks.database, run: databaseSurvives },
   { id: 'alarm', title: t.checks.alarm, run: alarm },
   { id: 'widget', title: t.checks.widget, run: widget },
-  { id: 'backup', title: t.checks.backup, hint: t.checks.backupPick, run: backupFile },
+  {
+    id: 'backup',
+    title: t.checks.backup,
+    hint: Platform.OS === 'ios' ? t.checks.backupNotOnIphone : t.checks.backupPick,
+    run: backupFile,
+  },
 ];

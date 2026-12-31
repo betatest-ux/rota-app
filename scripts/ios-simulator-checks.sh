@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs one part of the phone checks on an iPhone simulator. Needs a Mac with Xcode and Maestro.
-# Usage: scripts/ios-simulator-checks.sh app|widget|backup path/to/MyShiftWorkCalendar.app output-folder
+# Usage: scripts/ios-simulator-checks.sh app|widget path/to/MyShiftWorkCalendar.app output-folder
 set -uo pipefail
 part=$1
 app=$(cd "$2" && pwd)
@@ -40,21 +40,9 @@ check_app() {
   if [ -n "$before" ] && [ "$before" = "$after" ]; then pass "an update keeps the data"; else fail "an update keeps the data"; fi
 }
 
-check_backup() {
-  files=$(container com.apple.DocumentsApp groups | awk '/FileProvider.LocalStorage/{print $2}')
-  mkdir -p "$files/File Provider Storage"
-  file="$files/File Provider Storage/rota-backup.txt"
-  echo original >"$file"
-  flow backup-file-first
-  echo "File now says: $(cat "$file")"
-  flow backup-file-again
-  echo "File now says: $(cat "$file")"
-}
-
 case $part in
 app) check_app ;;
 widget) flow widget-on-home-screen ;;
-backup) check_backup ;;
 *) fail "unknown part: $part" ;;
 esac
 cp -R "$HOME/.maestro/tests/." "$out/" || true
