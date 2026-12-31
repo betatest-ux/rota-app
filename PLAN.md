@@ -1,6 +1,4 @@
-# SocialCareKit Rota: build plan
-
-*Working name. The owner confirms it before the first store upload.*
+# My Shift Calendar: build plan
 
 Part of [SocialCareKit](https://socialcarekit.com), the free toolkit for UK care staff. A free shift planner and rota tracker for people who work in UK residential care: care homes, nursing homes, children's homes and supported living. Android and iOS.
 
@@ -55,12 +53,17 @@ These come from App Store listings. The Google Play listings could not be read, 
 |---|---|
 | socialcarekit.com | Guides, rights, calculators, templates, courses |
 | SocialCareKit app (`com.socialcarekit.app`) | The website's tools on a phone, with training and CPD records |
-| **SocialCareKit Rota** (this app) | Full rota, hours, pay and leave, fully native and offline |
+| **My Shift Calendar** (this app) | Full rota, hours, pay and leave, fully native and offline |
+
+**This is a separate app.** The owner has confirmed it is not merged into the SocialCareKit app. It has its own icon, store listings, privacy policy and releases.
 
 The website already has a simple [Shift Rota tool](https://socialcarekit.com/tools/shift-rota/) with five shift types, patterns, reminders and calendar export. Keep it as the quick browser version, and let this app be the full one.
 
 ### 2.1 Name and identity
-- Proposed name: **SocialCareKit Rota**. Proposed subtitle: "Shift planner for care workers". Proposed app ID: `com.socialcarekit.rota`.
+- App name: **My Shift Calendar**, chosen by the owner. This is what appears under the icon and inside the app.
+- Store title: **My Shift Calendar: Care Rota** (28 of 30 characters). Similar names already exist: MyShiftCalendar on the App Store, and NEWOTE's My Shift Calendar for Android. The longer title helps people find the right one.
+- Subtitle: "Shift planner for care workers". Proposed app ID: `com.socialcarekit.myshiftcalendar`.
+- Always show "Part of SocialCareKit" near the name in the listings, on the setup screen and on the About page.
 - Always write the brand as **SocialCareKit**, as the website does.
 - Use the website's look: teal `#0f5257`, amber `#f4a259`, background `#f6f9f9`, text `#1c2b2d`, Plus Jakarta Sans headings and Inter body text. Bundle the fonts in the app. Check contrast in the dark theme.
 - The icon belongs to the same family as the SocialCareKit app icon, but is easy to tell apart.
@@ -69,7 +72,7 @@ The website already has a simple [Shift Rota tool](https://socialcarekit.com/too
 - **First screen of setup:** "Part of SocialCareKit, free tools for UK care staff."
 - **More tab:** a "SocialCareKit" section with the links below.
 - **About page:** what SocialCareKit is, and a link to the website.
-- **Shared images and PDFs:** a small "Made with SocialCareKit Rota" footer that the user can turn off.
+- **Shared images and PDFs:** a small "Made with My Shift Calendar, part of SocialCareKit" footer that the user can turn off.
 - **Store listings:** the first paragraph says it is part of SocialCareKit. Developer website is socialcarekit.com.
 
 ### 2.3 Links from the app
@@ -107,7 +110,7 @@ Existing Shift Rota users must not have to start again.
 ### 2.6 Changes needed on the website
 These belong in the separate `betatest-ux/socialcarekit` repository and need the owner's go-ahead.
 1. A page for the app with store links. Link to it from the Shift Rota tool, My Kit and the tools list.
-2. **A separate privacy policy for this app.** The current policy says "No advertising, ad networks or trackers". That stays true for the website but would be wrong for an app with an optional ad.
+2. **A separate privacy policy for this app.** The current policy says "No advertising, ad networks or trackers". That stays true for the website but would be wrong for an app with an optional ad. It must also explain the update check (section 4.1).
 3. `https://socialcarekit.com/app-ads.txt`, which AdMob looks for. It does not exist yet.
 
 ---
@@ -175,9 +178,38 @@ Sources: the My Shift Planner, Shifter and Supershift rows come from the makers'
 | Analytics and crash SDKs | None | Use Play Console vitals and App Store Connect instead |
 | Ads | `react-native-google-mobile-ads`, rewarded format only, loaded only after a tap | Section 10 |
 | Builds | EAS Build and Submit | Container has no Xcode or simulators |
+| Updates | Required as soon as one is available | Section 4.1 |
 | Tests | Jest and `fast-check` for logic, React Native Testing Library for screens, Maestro for device flows | |
 
 **Do not encrypt the database with SQLCipher.** Its key would live in the phone's Keychain or Keystore. An Android Keystore key does not move to a new phone, so the restored rota would be unreadable: the exact failure we are trying to avoid. Rely on the phone's own storage encryption, offer an app lock, and offer a passphrase on exported backups.
+
+### 4.1 Required updates
+When a newer version is available for the user's phone, the app must be updated before it can be used. This has to ship in version 1.0, because it cannot be added to copies people already have.
+
+**What the user sees.** A full screen that cannot be dismissed: "Update needed. Get the latest version to carry on." It has one main button, **Update now**. It also shows the next shift and a **Back up my rota** button, so nobody is caught out just before work. Reminders and widgets keep working.
+
+**How it works**
+
+| | Android | iOS |
+|---|---|---|
+| Finding out | Google Play's in-app updates service | Apple has no equivalent, so ask Apple's public App Store lookup for the latest version number |
+| Updating | Play's "immediate" full-screen update. If the user cancels, return to the Update needed screen. If interrupted, resume it | Open the app's App Store page |
+
+- Check when the app opens and when it returns to the screen after 6 hours or more.
+- The check sends no rota or personal data. Like any web request, it shows the phone's internet address to Google or Apple.
+- Compare version numbers as numbers, so 1.10 is newer than 1.9.
+
+**When not to block.** An update cannot be required if it cannot be installed.
+- **No signal, or the check fails:** the app opens as normal and checks again next time. It must never lock someone out of their rota in a building with no reception.
+- **Phone too old for the new version:** do not block. Explain once that this phone cannot get newer versions.
+- **iOS, first 24 hours after release:** wait. The new version can be listed before every phone can download it, and this gives time to pull a bad release.
+
+**Looking after users**
+- Take a database snapshot before an update starts and again before any migration.
+- Every version must open data from every earlier version, including when several versions were skipped.
+- Release in batches, about once a month at most, except for urgent fixes. Each release interrupts every user.
+- On iOS, a phased release does not limit required updates, because the lookup shows the new version to everyone. Test each release on TestFlight first.
+- On Android, confirm with a test release that a staged rollout prompts only the phones it has reached **[VERIFY]**.
 
 ---
 
@@ -424,7 +456,7 @@ For cases 3 and 4, some employers pay a flat 10 hours. Add a per-job setting for
 - Show Google's consent form at that point only. Request non-personalised ads. Never show Apple's tracking prompt.
 - Family-suitable content rating (G). Use test ad units in every non-production build.
 - If no ad is available or the phone is offline: "No ad available right now." Never retry in a loop.
-- Automated test: a full session that avoids this screen makes no network requests at all.
+- Automated test: a full session that avoids this screen makes no network requests except the update check (section 4.1).
 
 **What this means for the store listings**
 - Google Play must show **"Contains ads"**, even though the ad is optional. Do not advertise "No ads". Say **"No ads unless you choose to watch one"**.
@@ -472,9 +504,10 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
   - Can the app keep updating one backup file in iCloud Drive and Google Drive?
   - How well does on-phone text recognition read real rota photos and PDFs?
   - Can both platforms sound a loud alarm in silent mode?
+  - Required updates: does `expo-in-app-updates` cover Android's immediate update, or is a small native module needed? Is Apple's lookup reliable enough?
 - Add CI checks that block purchase libraries and test every SocialCareKit link.
 
-**Done when:** CI is green, a development build opens on a real Android phone and iPhone, and all six notes are written.
+**Done when:** CI is green, a development build opens on a real Android phone and iPhone, and all seven notes are written.
 
 ### Phase 1: Rules engine
 - Verify every **[VERIFY]** item needed for 1.0 against GOV.UK or legislation.gov.uk. Record the URL and date.
@@ -536,14 +569,15 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 ### Phase 10: Optional ad
 - Build section 10 exactly.
 
-**Done when:** the no-network test passes, refusal and failure paths work, and AdMob's reply is on file.
+**Done when:** the network test passes, refusal and failure paths work, and AdMob's reply is on file.
 
 ### Phase 11: Quality pass
 - Accessibility audit with VoiceOver and TalkBack at 200% text. Performance on an old phone. Dark theme check.
 - Move-to-new-phone test on both platforms.
+- Build required updates exactly as in section 4.1. Test: update available, no update, no signal, check fails, user cancels, download interrupted, phone too old, and two versions skipped.
 - Run `/code-review` and `/security-review`, then fix what they find.
 
-**Done when:** no known data-loss or accessibility-blocking bug remains.
+**Done when:** every required-update case passes on real phones using a Play test track, with the iOS lookup simulated until launch, and no known data-loss or accessibility-blocking bug remains.
 
 ### Phase 12: Beta and launch
 - Website changes from section 2.6.
@@ -552,7 +586,7 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 - TestFlight and Google Play closed testing with real care workers on days, waking nights and sleep-ins.
 - Staged Google Play release: 10%, 50%, 100%.
 
-**Done when:** every row of section 3.2 works free of charge, both stores approve the app and it has run for a week at 100% without a serious fault.
+**Done when:** every row of section 3.2 works free of charge, both stores approve the app and it has run for a week at 100% without a serious fault. Then prove required updates work with version 1.0.1 on both stores.
 
 ---
 
@@ -563,7 +597,7 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 | Before Phase 0 ends | Create an Expo account. Have an Android phone and an iPhone available for testing |
 | Before Phase 6 | Collect 3 or more anonymised payslips with matching rotas from people who agree to share them |
 | Before Phase 10 | Open an AdMob account and send the question in section 10 |
-| Before first store upload | Confirm the name (proposed: SocialCareKit Rota), check it is free on both stores and the UK trade mark register, and fix the app ID. **The ID can never change after publishing** |
+| Before first store upload | Check "My Shift Calendar" on the UK trade mark register and reserve the store title on both stores, because similar names exist. Fix the app ID. **The ID can never change after publishing** |
 | By Phase 8 | Have Apple Developer and Google Play accounts ready. Both charge a fee. Use the same ones as the SocialCareKit app, so both appear under one developer |
 | Before Phase 12 | Approve the website changes in section 2.6 |
 | By Phase 9 | Recruit testers. New personal Google accounts need **12 testers opted in for 14 days in a row** before release. Aim for 20 |
@@ -591,6 +625,8 @@ Start each phase in a new session with:
 | Too much in version 1.0 | If time runs short, move the leave planner, sickness log and "this week" widget to 1.1. Never cut backup, sleep-ins, accessibility or anything in section 3.2 |
 | Notes contain resident details | Prompt under every notes field, nothing leaves the phone, notes left out of sharing by default |
 | Rules differ across the UK | Nation is set per job, and each rule names the nations it covers |
+| The name is close to existing apps, so it could be refused, challenged or confused | Use the longer store title and SocialCareKit branding. Reserve the name early, and have a second choice ready |
+| A faulty required update reaches everyone at once | Section 4.1: beta first, hold the iOS prompt for 24 hours, few releases, snapshot before updating |
 | Two SocialCareKit apps confuse people | Clear names and icons, one sentence on each listing saying which does what, and rota import (section 2.4) |
 | Rota photos are read wrongly | The user confirms every shift. Manual entry is always as easy to reach |
 | Not enough testers | Recruit early, as the 14-day clock delays the Google launch |
@@ -609,6 +645,7 @@ Start each phase in a new session with:
 - Employment Rights Act timing (secondary): [Trowers & Hamlins](https://www.trowers.com/insights/employment-rights-act-2025-implementation-timeline-update), [timeline tracker](https://employmentrightsbill.com/guide/employment-rights-act-2025-timeline/)
 
 **Stores, ads and tools**
+- [Android in-app updates](https://developer.android.com/guide/playcore/in-app-updates), [Apple phased releases](https://developer.apple.com/help/app-store-connect/update-your-app/release-a-version-update-in-phases)
 - [AdMob rewarded ad policy](https://support.google.com/admob/answer/7313578?hl=en), [AdMob consent](https://support.google.com/admob/answer/13554116)
 - [Apple review guidelines](https://developer.apple.com/app-store/review/guidelines/)
 - [Google Play testing rule](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en-GB), [target API level](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en), [exact alarms](https://support.google.com/googleplay/android-developer/answer/16558241)
