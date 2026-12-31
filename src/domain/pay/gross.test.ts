@@ -343,3 +343,11 @@ test('matches a slow count of every single minute, clock changes included', () =
     { numRuns: 300 },
   );
 });
+
+test('hourly rates on a line are whole units of money', () => {
+  const result = pay([duty('2026-05-04', '09:00', '17:00')], {
+    baseRates: [{ amount: 123_451, effectiveFrom: '2024-01-01' }],
+    overtime: { per: 'day', afterMinutes: 0, extra: { type: 'percent', basisPoints: 3333 } },
+  });
+  expect(result.lines.every((l) => Number.isInteger(l.rate))).toBe(true);
+});

@@ -220,6 +220,7 @@ export function grossPay(options: {
 
   const finished = [...lines.values()].map((line) => ({
     ...line,
+    rate: Math.round(line.rate),
     amount:
       line.kind === 'flat' ? toPence(line.rate * line.count) : perHour(line.rate, line.minutes),
   }));

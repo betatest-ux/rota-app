@@ -105,7 +105,7 @@ describe('weekly rest', () => {
     expect(check(everyDay(4, 9))[0]).toMatchObject({
       longestRestMinutes: 31 * 60,
       met: true,
-      metWithDailyRest: false,
+      metWithDailyRest: true,
     });
   });
 
@@ -120,7 +120,7 @@ describe('weekly rest', () => {
       shift('2026-05-08', start, '23:59'),
       ...everyDay(9, 11),
     ];
-    expect(check(week('17:00'))[0]?.met).toBe(true);
+    expect(check(week('17:00'))[0]).toMatchObject({ met: true, metWithDailyRest: false });
     expect(check(week('16:59'))[0]).toMatchObject({ met: false, shortMinutes: 1 });
   });
 
@@ -235,4 +235,39 @@ test('a gap in a split shift is a break', () => {
   const split: Duty = { ...shift('2026-05-04', '07:00', '11:00') };
   split.segments = [...split.segments, { kind: 'work', start: '11:20', end: '15:00' }];
   expect(breaks([split], adult)).toEqual([]);
+});
+
+describe('cases found by trying real rotas', () => {
+  test('two short shifts within 13 hours still leave 11 hours free', () => {
+    const early = (end: string) => [
+      shift('2026-05-04', '18:00', '20:00'),
+      shift('2026-05-05', '05:00', end),
+    ];
+    expect(dailyRest(early('07:00'), adult)).toEqual([]);
+    expect(longDays(early('07:00'), adult)).toEqual([]);
+    expect(dailyRest(early('07:01'), adult)[0]?.restMinutes).toBe(540);
+  });
+  test('a night that ends and another that starts on one date are two working days', () => {
+    const nights = [shift('2026-05-04', '00:00', '07:00'), shift('2026-05-04', '22:00', '07:00')];
+    expect(dailyRest(nights, adult)).toEqual([]);
+    expect(longDays(nights, adult)).toEqual([]);
+  });
+  test('days off either side of Sunday midnight count as one long rest', () => {
+    const lates = ['04', '05', '06', '07', '08', '09'].map((d) =>
+      shift(`2026-05-${d}`, '14:00', '22:00'),
+    );
+    const earlies = ['12', '13', '14', '15', '16', '17'].map((d) =>
+      shift(`2026-05-${d}`, '07:00', '15:00'),
+    );
+    const weeks = weeklyRest([...lates, ...earlies], {
+      ...adult,
+      basis: 'week',
+      from: '2026-05-04',
+      to: '2026-05-17',
+    });
+    expect(weeks.map((w) => [w.met, w.metWithDailyRest])).toEqual([
+      [true, true],
+      [true, true],
+    ]);
+  });
 });

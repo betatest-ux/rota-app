@@ -25,6 +25,8 @@ Confirmed as planned: extra rates do not count towards the minimum wage ([NMWM09
 - **A shift belongs to the pay period, and to the 48-hour average, by the date it starts.**
 - **Extra rates change at midnight,** so a Friday night earns a Saturday rate from 00:00. A setting makes the whole shift follow its start instead, because some employers do that.
 - **A split shift is one working day.** The gap inside it is not a missed daily rest, but the whole day can still be too long.
+- **Weekly rest is measured from Monday to Sunday,** as the regulations say. Time off that crosses Sunday midnight is split between the two weeks, so a screen should show the whole gap beside the result.
+- **A flat payment that also covers time awake.** The minimum wage check leaves the payment out, so it will show a shortfall for that time. The screen must say the payment was left out and that the result is uncertain.
 - **A sleep-in alone does not ask for a 20-minute break.** Only time awake counts for that check.
 - **Mostly awake.** The app suggests a sleep-in may really be a waking night when more than half of it was spent working. That line is ours: the law sets no number.
 - **Deleted pattern shifts** must be kept as cancelled rows, or the next change would bring them back.

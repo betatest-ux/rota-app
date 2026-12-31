@@ -14,13 +14,21 @@ export function limitsOn(nation: Nation, date: string): { adult: AdultLimits; yo
   return found.rule;
 }
 
+const DAY = 24 * 60;
+
+const dailyRestNeeded = (worker: Worker, date: string) =>
+  limitsOn(worker.nation, date)[worker.young ? 'young' : 'adult'].dailyRestMinutes;
+
 const isWork = (segment: Segment) => segment.kind !== 'on_call_home';
 const resolved = (duties: Duty[]) => duties.map(resolveDuty).sort((a, b) => a.start - b.start);
 
 type WorkingDay = { date: string; dutyIds: string[]; start: number; end: number };
 
-/** Shifts on the same date are one working day, so a split shift is not a missed rest. */
-function workingDays(duties: ResolvedDuty[]): WorkingDay[] {
+/**
+ * Groups shifts into working days. A split shift is one working day. So are two shifts that both fit
+ * in 24 hours with the daily rest left over, because that is not a missed rest.
+ */
+function workingDays(duties: ResolvedDuty[], worker: Worker): WorkingDay[] {
   const days: WorkingDay[] = [];
   for (const duty of duties) {
     const work = duty.segments.filter(isWork);
@@ -28,12 +36,17 @@ function workingDays(duties: ResolvedDuty[]): WorkingDay[] {
     const start = work[0]!.start;
     const end = work.at(-1)!.end;
     const previous = days.at(-1);
-    if (previous && previous.date === duty.date) {
-      previous.dutyIds.push(duty.id);
-      previous.end = Math.max(previous.end, end);
-    } else {
-      days.push({ date: duty.date, dutyIds: [duty.id], start, end });
+    if (previous) {
+      const needed = dailyRestNeeded(worker, previous.date);
+      const rested = start - previous.end >= needed;
+      const fits = end - previous.start <= DAY - needed;
+      if (!rested && (previous.date === duty.date || fits)) {
+        previous.dutyIds.push(duty.id);
+        previous.end = Math.max(previous.end, end);
+        continue;
+      }
     }
+    days.push({ date: duty.date, dutyIds: [duty.id], start, end });
   }
   return days;
 }
@@ -51,12 +64,11 @@ export type ShortRest = {
 /** Gaps between working days that are shorter than the daily rest. */
 export function dailyRest(duties: Duty[], worker: Worker): ShortRest[] {
   const sorted = resolved(duties);
-  const days = workingDays(sorted);
+  const days = workingDays(sorted, worker);
   const onCall = sorted.flatMap((duty) => duty.segments.filter((segment) => !isWork(segment)));
   return days.slice(1).flatMap((next, i) => {
     const last = days[i]!;
-    const limits = limitsOn(worker.nation, last.date);
-    const neededMinutes = limits[worker.young ? 'young' : 'adult'].dailyRestMinutes;
+    const neededMinutes = dailyRestNeeded(worker, last.date);
     const restMinutes = Math.max(0, next.start - last.end);
     if (restMinutes >= neededMinutes) return [];
     return [
@@ -79,11 +91,10 @@ export type LongDay = { dutyIds: string[]; dayMinutes: number; shortMinutes: num
  * such as a late, sleep-in and early. `dailyRest` finds the short gap after one.
  */
 export function longDays(duties: Duty[], worker: Worker): LongDay[] {
-  return workingDays(resolved(duties)).flatMap(({ date, dutyIds, start, end }) => {
-    const limits = limitsOn(worker.nation, date);
-    const needed = limits[worker.young ? 'young' : 'adult'].dailyRestMinutes;
+  return workingDays(resolved(duties), worker).flatMap(({ date, dutyIds, start, end }) => {
+    const needed = dailyRestNeeded(worker, date);
     const dayMinutes = end - start;
-    const shortMinutes = Math.min(needed, dayMinutes - (1440 - needed));
+    const shortMinutes = Math.min(needed, dayMinutes - (DAY - needed));
     return shortMinutes > 0 ? [{ dutyIds, dayMinutes, shortMinutes }] : [];
   });
 }
@@ -98,13 +109,28 @@ export type RestPeriod = {
   shortMinutes: number;
 };
 
-/** Weekly rest for each week, Monday to Sunday, or for each fortnight, from `from` to `to`. */
+/** Time off between shifts, including before the first and after the last. */
+function gapsBetween(spans: Segment[]): { start: number; end: number }[] {
+  const gaps: { start: number; end: number }[] = [];
+  let free = -Infinity;
+  for (const span of spans) {
+    if (span.start > free) gaps.push({ start: free, end: span.start });
+    free = Math.max(free, span.end);
+  }
+  return [...gaps, { start: free, end: Infinity }];
+}
+
+/**
+ * Weekly rest for each week, Monday to Sunday, or for each fortnight, from `from` to `to`.
+ * Only the part of a rest inside the week counts towards it, as the law says.
+ */
 export function weeklyRest(
   duties: Duty[],
   options: Worker & { basis: 'week' | 'fortnight'; from: string; to: string },
 ): RestPeriod[] {
   const spans = resolved(duties).flatMap((duty) => duty.segments.filter(isWork));
   spans.sort((a, b) => a.start - b.start);
+  const gaps = gapsBetween(spans);
   // Under 18s need their rest every week, so a fortnight cannot be used.
   const fortnight = options.basis === 'fortnight' && !options.young;
   const days = fortnight ? 14 : 7;
@@ -112,30 +138,24 @@ export function weeklyRest(
   for (let start = mondayOf(options.from); start <= options.to; start = addDays(start, days)) {
     const from = toMinute(start, '00:00');
     const to = toMinute(addDays(start, days), '00:00');
-    const inside = spans.filter((span) => span.start < to && span.end > from);
-    if (inside.length === 0) continue;
+    if (!spans.some((span) => span.start < to && span.end > from)) continue;
     const { adult, young } = limitsOn(options.nation, start);
-    const rests: number[] = [];
-    let free = from;
-    for (const span of inside) {
-      rests.push(Math.max(0, span.start - free));
-      free = Math.max(free, span.end);
-    }
-    rests.push(Math.max(0, to - free));
-    rests.sort((a, b) => b - a);
-    const longest = rests[0]!;
-    const second = rests[1]!;
+    const rests = gaps
+      .map((gap) => ({
+        inside: Math.max(0, Math.min(gap.end, to) - Math.max(gap.start, from)),
+        whole: gap.end - gap.start,
+      }))
+      .sort((a, b) => b.inside - a.inside);
+    const longest = rests[0]!.inside;
     const one = adult.weeklyRestMinutes;
-    const withDaily = one + adult.dailyRestMinutes;
-    const needed = options.young
-      ? young.weeklyRestMinutes
-      : fortnight
-        ? adult.fortnightlyRestMinutes
-        : one;
-    const counted = fortnight
-      ? Math.max(longest, Math.min(longest, one) + Math.min(second, one))
-      : longest;
+    const oneNeeded = fortnight ? adult.fortnightlyRestMinutes : one;
+    const needed = options.young ? young.weeklyRestMinutes : oneNeeded;
+    const twoRests = rests.slice(0, 2).reduce((sum, rest) => sum + Math.min(rest.inside, one), 0);
+    const counted = fortnight ? Math.max(longest, twoRests) : longest;
     const met = counted >= needed;
+    // The daily rest beside a weekly rest can fall outside the week.
+    const long = (minutes: number) =>
+      rests.filter((r) => r.inside >= minutes && r.whole >= minutes + adult.dailyRestMinutes);
     periods.push({
       start,
       end: addDays(start, days - 1),
@@ -143,7 +163,7 @@ export function weeklyRest(
       met,
       metWithDailyRest: options.young
         ? met
-        : longest >= needed + adult.dailyRestMinutes || (fortnight && second >= withDaily),
+        : long(needed).length > 0 || (fortnight && long(one).length > 1),
       shortMinutes: Math.max(0, needed - counted),
     });
   }
