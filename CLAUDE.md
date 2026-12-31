@@ -1,10 +1,13 @@
-# Rota app
+# SocialCareKit Rota
 
-Free shift planner and rota tracker for UK residential care workers. Android and iOS, built with Expo. Read `PLAN.md` before starting work, and do one phase at a time.
+Part of SocialCareKit (https://socialcarekit.com). Free shift planner and rota tracker for UK residential care workers. Android and iOS, built with Expo. Read `PLAN.md` before starting work, and do one phase at a time.
 
 ## Product rules
-- Every feature is free: no premium tier, subscription, trial or account.
-- No ads except the single optional screen in PLAN.md section 8. Never label it "Support us": AdMob policy bans that wording.
+- Every feature is free and unlimited: no premium tier, purchase, subscription, trial or account. Never add a purchase library, a lock or a usage limit.
+- Everything in the PLAN.md section 3.2 table ships free in version 1.0. Don't drop or postpone a row without asking the owner.
+- The app is part of SocialCareKit. Follow PLAN.md section 2 for the name, colours, links and rota import. Write it as "SocialCareKit".
+- Website changes belong in the separate `betatest-ux/socialcarekit` repository. Ask the owner first.
+- No ads except the single optional screen in PLAN.md section 10. Never label it "Support us": AdMob policy bans that wording.
 - No server, analytics or crash SDK. The app makes no network requests unless the user chooses to watch an ad.
 - Changing a pattern must never alter past shifts.
 - Never ask for or store residents' details.
@@ -16,7 +19,7 @@ Free shift planner and rota tracker for UK residential care workers. Android and
 - Money is an integer in ten-thousandths of a pound. Durations are integer minutes. Time zone is `Europe/London`.
 - Keep the three hour counts separate: working time, minimum wage hours, paid hours.
 - Put all visible text in `src/i18n/en-GB`. Plain British English; "rota", not "roster". Checks say "worth checking", never "illegal".
-- Do not add SQLCipher (PLAN.md section 2 explains why).
+- Do not add SQLCipher (PLAN.md section 4 explains why).
 
 ## Before calling work finished
 - Write tests first for domain logic. Run type check, lint and all tests.
