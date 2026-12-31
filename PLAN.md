@@ -1,4 +1,4 @@
-# My Shift Calendar: build plan
+# My Shift Work Calendar, Rota Planner: build plan
 
 Part of [SocialCareKit](https://socialcarekit.com), the free toolkit for UK care staff. A free shift planner and rota tracker for people who work in UK residential care: care homes, nursing homes, children's homes and supported living. Android and iOS.
 
@@ -53,16 +53,17 @@ These come from App Store listings. The Google Play listings could not be read, 
 |---|---|
 | socialcarekit.com | Guides, rights, calculators, templates, courses |
 | SocialCareKit app (`com.socialcarekit.app`) | The website's tools on a phone, with training and CPD records |
-| **My Shift Calendar** (this app) | Full rota, hours, pay and leave, fully native and offline |
+| **My Shift Work Calendar** (this app) | Full rota, hours, pay and leave, fully native and offline |
 
 **This is a separate app.** The owner has confirmed it is not merged into the SocialCareKit app. It has its own icon, store listings, privacy policy and releases.
 
 The website already has a simple [Shift Rota tool](https://socialcarekit.com/tools/shift-rota/) with five shift types, patterns, reminders and calendar export. Keep it as the quick browser version, and let this app be the full one.
 
 ### 2.1 Name and identity
-- App name: **My Shift Calendar**, chosen by the owner. This is what appears under the icon and inside the app.
-- Store title: **My Shift Calendar: Care Rota** (28 of 30 characters). Similar names already exist: MyShiftCalendar on the App Store, and NEWOTE's My Shift Calendar for Android. The longer title helps people find the right one.
-- Subtitle: "Shift planner for care workers". Proposed app ID: `com.socialcarekit.myshiftcalendar`.
+- App name: **My Shift Work Calendar**, with "Rota planner" as the tagline. The owner chose "My Shift Work Calendar Rota Planner", which is 35 characters. Both stores allow 30, so it is split between the title and the subtitle.
+- Store title: **My Shift Work Calendar: Rota** (28 characters). Subtitle: **Rota planner for care workers** (29 characters).
+- App ID: `com.socialcarekit.myshiftworkcalendar`. It can still change until the first store upload.
+- Very similar names exist, including several apps called "Shift Work Calendar" on the App Store. Search results will be crowded, so the icon and "Part of SocialCareKit" matter.
 - Always show "Part of SocialCareKit" near the name in the listings, on the setup screen and on the About page.
 - Always write the brand as **SocialCareKit**, as the website does.
 - Use the website's look: teal `#0f5257`, amber `#f4a259`, background `#f6f9f9`, text `#1c2b2d`, Plus Jakarta Sans headings and Inter body text. Bundle the fonts in the app. Check contrast in the dark theme.
@@ -72,7 +73,7 @@ The website already has a simple [Shift Rota tool](https://socialcarekit.com/too
 - **First screen of setup:** "Part of SocialCareKit, free tools for UK care staff."
 - **More tab:** a "SocialCareKit" section with the links below.
 - **About page:** what SocialCareKit is, and a link to the website.
-- **Shared images and PDFs:** a small "Made with My Shift Calendar, part of SocialCareKit" footer that the user can turn off.
+- **Shared images and PDFs:** a small "Made with My Shift Work Calendar, part of SocialCareKit" footer that the user can turn off.
 - **Store listings:** the first paragraph says it is part of SocialCareKit. Developer website is socialcarekit.com.
 
 ### 2.3 Links from the app
@@ -216,13 +217,15 @@ When a newer version is available for the user's phone, the app must be updated 
 ## 5. Architecture
 
 ```
-app/                  screens (expo-router)
+src/app/              screens (expo-router)
 src/domain/           pure TypeScript, no React Native imports
   time/ shifts/ patterns/ hours/ rest/ pay/ leave/ payslip/ import/
 src/rules/            UK rules as dated data, plus a loader
 src/db/               schema, migrations, repositories
 src/services/         notifications, calendar, backup, sharing, widgets, ads
 src/ui/               design tokens and components
+src/widgets/          home screen widgets
+src/links.ts          every outside link
 src/i18n/en-GB/       every visible string
 e2e/                  Maestro flows
 docs/decisions/       short decision records
@@ -597,7 +600,7 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 | Before Phase 0 ends | Create an Expo account. Have an Android phone and an iPhone available for testing |
 | Before Phase 6 | Collect 3 or more anonymised payslips with matching rotas from people who agree to share them |
 | Before Phase 10 | Open an AdMob account and send the question in section 10 |
-| Before first store upload | Check "My Shift Calendar" on the UK trade mark register and reserve the store title on both stores, because similar names exist. Fix the app ID. **The ID can never change after publishing** |
+| Before first store upload | Check "My Shift Work Calendar" on the UK trade mark register and reserve the store title on both stores, because similar names exist. Fix the app ID. **The ID can never change after publishing** |
 | By Phase 8 | Have Apple Developer and Google Play accounts ready. Both charge a fee. Use the same ones as the SocialCareKit app, so both appear under one developer |
 | Before Phase 12 | Approve the website changes in section 2.6 |
 | By Phase 9 | Recruit testers. New personal Google accounts need **12 testers opted in for 14 days in a row** before release. Aim for 20 |

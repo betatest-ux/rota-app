@@ -1,0 +1,38 @@
+// Every visible string lives in this folder. Plain British English: "rota", not "roster".
+export const t = {
+  app: {
+    name: 'My Shift Work Calendar',
+    tagline: 'Rota planner',
+    partOf: 'Part of SocialCareKit, free tools for UK care staff.',
+    visitSite: 'Visit SocialCareKit',
+    early: 'This is an early test build. The calendar comes in a later phase.',
+  },
+  widget: { title: 'Next shift', empty: 'Open the app to add shifts' },
+  checks: {
+    title: 'Phone checks',
+    open: 'Open phone checks',
+    intro: 'These test what only a real phone can show. This screen is not in the finished app.',
+    run: 'Run',
+    working: 'Working…',
+    time: 'Clock changes',
+    timePass: (count: number) => `Passed: all ${count} shift lengths are right.`,
+    timeFail: (names: string) => `Failed: ${names}`,
+    database: 'Database survives a restore',
+    databaseFirst: (when: string) =>
+      `First saved ${when}. After a restore, this date must not change.`,
+    alarm: 'Loud alarm in one minute',
+    alarmSet: 'Set. Turn on silent mode, lock the phone and wait one minute.',
+    alarmDenied: 'Notifications are turned off for this app.',
+    alarmTitle: 'Alarm test',
+    alarmBody: 'Did you hear this in silent mode?',
+    alarmChannel: 'Loud shift alarms',
+    widget: 'Update the widget',
+    widgetDone: (time: string) => `Sent ${time}. The Next shift widget should show it.`,
+    widgetWhen: (time: string) => `Updated at ${time}`,
+    backup: 'Backup file you choose',
+    backupPick: 'Pick any text file you do not need. The check overwrites it.',
+    backupFirst: 'Written. Now close the app fully, open it and run this again.',
+    backupAgain: 'Passed: written again after a restart, without asking.',
+    failed: (reason: string) => `Failed: ${reason}`,
+  },
+} as const;

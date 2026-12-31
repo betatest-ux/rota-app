@@ -1,0 +1,88 @@
+{
+  "expo": {
+    "name": "My Shift Work Calendar",
+    "slug": "my-shift-work-calendar",
+    "scheme": "myshiftworkcalendar",
+    "version": "0.1.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#f6f9f9",
+    "ios": {
+      "bundleIdentifier": "com.socialcarekit.myshiftworkcalendar",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.socialcarekit.myshiftworkcalendar",
+      "allowBackup": true,
+      "permissions": ["android.permission.USE_EXACT_ALARM"],
+      "adaptiveIcon": {
+        "backgroundColor": "#0f5257",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-sharing",
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#0f5257"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "backgroundColor": "#f6f9f9",
+          "dark": {
+            "backgroundColor": "#0b2f32"
+          }
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.com.socialcarekit.myshiftworkcalendar",
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "NextShiftWidget",
+              "displayName": "Next shift",
+              "description": "Shows your next shift",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"]
+              },
+              "android": {
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "initialLayout": "./src/widgets/NextShiftWidget.android.tsx"
+              }
+            }
+          ],
+          "bundleIdentifier": "com.socialcarekit.myshiftworkcalendar.widgets"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

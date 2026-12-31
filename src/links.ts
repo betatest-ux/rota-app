@@ -1,0 +1,25 @@
+// Every outside link in the app lives here (PLAN.md section 2.3). CI checks that each one loads.
+// Links carry no tracking codes and no user data.
+export const links = {
+  home: 'https://socialcarekit.com/',
+  sleepInPay: 'https://socialcarekit.com/rights/sleep-in-pay-explained/',
+  sleepInChecker: 'https://socialcarekit.com/tools/sleep-in-pay-checker/',
+  restBreaks: 'https://socialcarekit.com/rights/rest-breaks-and-long-shifts/',
+  secondJobs: 'https://socialcarekit.com/rights/secondary-employment-48-hour-week/',
+  workingTimeChecker: 'https://socialcarekit.com/tools/working-time-checker/',
+  payslipGuide: 'https://socialcarekit.com/rights/payslips-what-to-check/',
+  payslipChecker: 'https://socialcarekit.com/tools/payslip-checker/',
+  travelTime: 'https://socialcarekit.com/rights/home-care-travel-time-and-minimum-wage/',
+  holidayCalculator: 'https://socialcarekit.com/tools/holiday-accrual-calculator/',
+  sickPay: 'https://socialcarekit.com/rights/statutory-sick-pay-care-workers/',
+  zeroHours: 'https://socialcarekit.com/rights/zero-hours-contracts-care-workers/',
+  agencyRights: 'https://socialcarekit.com/rights/agency-workers-rights-in-care/',
+  visaRights: 'https://socialcarekit.com/rights/health-and-care-worker-visa-rights/',
+  grievance: 'https://socialcarekit.com/rights/raising-a-grievance/',
+  courses: 'https://socialcarekit.com/courses/',
+  trainingRecord: 'https://socialcarekit.com/tools/my-training-record/',
+  wellbeing: 'https://socialcarekit.com/topics/wellbeing/',
+  offers: 'https://socialcarekit.com/offers/',
+  reportError: 'https://socialcarekit.com/report-error/',
+  contact: 'https://socialcarekit.com/contact/',
+} as const;
