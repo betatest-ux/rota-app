@@ -12,7 +12,7 @@ You need Node.js 22.13 or later.
 
 ```bash
 npm install
-npm run check                                     # every check except links
+npm run check                                     # every check that works offline
 npx eas-cli@latest build --profile development    # a build for your phone (needs an Expo account)
 npx expo start                                    # then open the build and connect
 ```

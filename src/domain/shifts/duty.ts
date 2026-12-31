@@ -1,0 +1,122 @@
+import { toMinute, wallClock, type RepeatedHour } from '../time/london';
+import { addDays } from '../time/periods';
+
+export type SegmentKind =
+  | 'work'
+  | 'waking_night'
+  | 'sleep_in'
+  | 'on_call_home'
+  | 'on_call_site'
+  | 'training'
+  | 'supervision'
+  | 'travel_between_sites';
+
+/** One part of a duty, in London clock times. */
+export type SegmentInput = {
+  kind: SegmentKind;
+  start: string;
+  end: string;
+  /** Only needed when a time falls in the hour that happens twice in October. */
+  startHour?: RepeatedHour;
+  endHour?: RepeatedHour;
+  unpaidBreakMinutes?: number;
+  paidBreakMinutes?: number;
+  /** Awake and working in a sleep-in, or called out while on call at home. */
+  activeMinutes?: number;
+  /** False for work the employer does not pay for, such as unpaid training. */
+  paid?: boolean;
+};
+
+export type Duty = { id: string; jobId: string; date: string; segments: SegmentInput[] };
+
+/** `start` and `end` are whole minutes since 1970. `minutes` is real time, clock changes included. */
+export type Segment = Omit<SegmentInput, 'start' | 'end'> & {
+  start: number;
+  end: number;
+  minutes: number;
+  /** The length the clock faces show. It differs from `minutes` only when the clocks change. */
+  clockMinutes: number;
+};
+export type ResolvedDuty = Omit<Duty, 'segments'> & {
+  start: number;
+  end: number;
+  segments: Segment[];
+};
+
+const clockMinutesBetween = (start: string, end: string) => {
+  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  const length = minutes(end) - minutes(start);
+  return length > 0 ? length : length + 1440;
+};
+
+function startAfter(previousEnd: number, segment: SegmentInput): number {
+  const previous = wallClock(previousEnd);
+  if (previous.time === segment.start) return previousEnd;
+  const candidates = [
+    toMinute(previous.date, segment.start, segment.startHour),
+    toMinute(previous.date, segment.start, 'later'),
+    toMinute(addDays(previous.date, 1), segment.start, segment.startHour),
+  ];
+  return candidates.find((minute) => minute >= previousEnd)!;
+}
+
+function endAfter(start: number, date: string, segment: SegmentInput): number {
+  const chosen = toMinute(date, segment.end, segment.endHour);
+  if (chosen > start && (segment.end > segment.start || segment.endHour === 'later')) return chosen;
+  if (segment.end <= segment.start) {
+    return toMinute(addDays(date, 1), segment.end, segment.endHour);
+  }
+  const later = toMinute(date, segment.end, 'later');
+  if (segment.endHour === undefined && later > start) return later;
+  throw new RangeError('This shift ends before it starts, because of the clock change');
+}
+
+const whole = (value: number, max: number) => Number.isInteger(value) && value >= 0 && value <= max;
+
+/**
+ * Turns clock times into real times. Each part starts at the next time its clock says, after the
+ * part before it, so a duty can run past midnight and can have gaps.
+ * Throws a RangeError for times or breaks that cannot be right.
+ */
+export function resolveDuty(duty: Duty): ResolvedDuty {
+  const segments: Segment[] = [];
+  for (const input of duty.segments) {
+    const previous = segments.at(-1);
+    const start = previous
+      ? startAfter(previous.end, input)
+      : toMinute(duty.date, input.start, input.startHour);
+    const date = previous ? wallClock(start).date : duty.date;
+    const end = endAfter(start, date, input);
+    const minutes = end - start;
+    const { unpaidBreakMinutes = 0, paidBreakMinutes = 0, activeMinutes = 0 } = input;
+    if (
+      !whole(unpaidBreakMinutes, minutes) ||
+      !whole(paidBreakMinutes, minutes - unpaidBreakMinutes) ||
+      !whole(activeMinutes, minutes)
+    ) {
+      throw new RangeError('Breaks and time awake must be whole minutes that fit in the shift');
+    }
+    const clockMinutes = clockMinutesBetween(input.start, input.end);
+    segments.push({ ...input, start, end, minutes, clockMinutes });
+  }
+  const first = segments[0];
+  const last = segments.at(-1);
+  if (!first || !last) throw new RangeError('A shift needs at least one part');
+  return { ...duty, segments, start: first.start, end: last.end };
+}
+
+export type Clash = { first: string; second: string; minutes: number };
+
+/** Shifts that overlap, in any job. Shifts that only touch do not clash. */
+export function findClashes(duties: Duty[]): Clash[] {
+  const sorted = duties.map(resolveDuty).sort((a, b) => a.start - b.start || a.end - b.end);
+  const clashes: Clash[] = [];
+  sorted.forEach((first, i) => {
+    for (const second of sorted.slice(i + 1)) {
+      if (second.start >= first.end) break;
+      const minutes = Math.min(first.end, second.end) - second.start;
+      clashes.push({ first: first.id, second: second.id, minutes });
+    }
+  });
+  return clashes;
+}

@@ -1,0 +1,167 @@
+import * as fc from 'fast-check';
+
+import { clockChange, toMinute, wallClock } from '../time/london';
+import { findClashes, resolveDuty, type Duty, type SegmentInput } from './duty';
+
+const duty = (date: string, segments: SegmentInput[], id = date): Duty => ({
+  id,
+  jobId: 'home',
+  date,
+  segments,
+});
+
+test('parts follow each other across midnight', () => {
+  const resolved = resolveDuty(
+    duty('2026-05-04', [
+      { kind: 'work', start: '14:00', end: '22:30' },
+      { kind: 'sleep_in', start: '22:30', end: '07:00' },
+      { kind: 'work', start: '07:00', end: '14:30' },
+    ]),
+  );
+  expect(resolved.segments.map((s) => s.minutes)).toEqual([510, 510, 450]);
+  expect(wallClock(resolved.end)).toEqual({ date: '2026-05-05', time: '14:30' });
+});
+
+test('a split shift keeps its gap', () => {
+  const { segments, start, end } = resolveDuty(
+    duty('2026-05-04', [
+      { kind: 'work', start: '07:00', end: '11:00' },
+      { kind: 'work', start: '17:00', end: '21:00' },
+    ]),
+  );
+  expect(end - start).toBe(840);
+  expect(segments[0]!.minutes + segments[1]!.minutes).toBe(480);
+});
+
+test('a part starting after midnight lands on the next day', () => {
+  const { segments } = resolveDuty(
+    duty('2026-05-04', [
+      { kind: 'work', start: '18:00', end: '23:00' },
+      { kind: 'work', start: '01:00', end: '03:00' },
+    ]),
+  );
+  expect(wallClock(segments[1]!.start)).toEqual({ date: '2026-05-05', time: '01:00' });
+});
+
+describe('the hour the clocks change', () => {
+  test('is spotted, so the app can ask', () => {
+    expect(clockChange('2027-10-31', '01:30')).toBe('repeated');
+    expect(clockChange('2027-03-28', '01:30')).toBe('skipped');
+    expect(clockChange('2027-03-28', '02:30')).toBeNull();
+  });
+
+  test('a repeated time can mean either hour', () => {
+    const at = (endHour?: 'earlier' | 'later') =>
+      resolveDuty(duty('2027-10-30', [{ kind: 'work', start: '21:00', end: '01:30', endHour }]))
+        .segments[0]!.minutes;
+    expect(at()).toBe(270);
+    expect(at('earlier')).toBe(270);
+    expect(at('later')).toBe(330);
+  });
+
+  test('parts that meet inside the repeated hour stay together', () => {
+    const { segments } = resolveDuty(
+      duty('2027-10-30', [
+        { kind: 'work', start: '21:00', end: '01:30', endHour: 'later' },
+        { kind: 'work', start: '01:30', end: '07:00' },
+      ]),
+    );
+    expect(segments.map((s) => s.minutes)).toEqual([330, 330]);
+  });
+
+  test('a shift that starts in the second hour can end in it', () => {
+    const { segments } = resolveDuty(
+      duty('2027-10-31', [{ kind: 'work', start: '01:30', startHour: 'later', end: '01:45' }]),
+    );
+    expect(segments[0]!.minutes).toBe(15);
+  });
+
+  test('a shift that cannot exist is refused', () => {
+    const impossible = duty('2027-10-31', [
+      { kind: 'work', start: '01:30', startHour: 'later', end: '01:45', endHour: 'earlier' },
+    ]);
+    expect(() => resolveDuty(impossible)).toThrow(RangeError);
+  });
+});
+
+test.each<[string, SegmentInput[]]>([
+  ['no parts', []],
+  ['a time that is not a time', [{ kind: 'work', start: '25:00', end: '07:00' }]],
+  [
+    'a break longer than the shift',
+    [{ kind: 'work', start: '09:00', end: '10:00', unpaidBreakMinutes: 61 }],
+  ],
+  ['a negative break', [{ kind: 'work', start: '09:00', end: '10:00', unpaidBreakMinutes: -1 }]],
+  ['part minutes', [{ kind: 'work', start: '09:00', end: '10:00', paidBreakMinutes: 1.5 }]],
+  [
+    'more time awake than asleep in',
+    [{ kind: 'sleep_in', start: '22:00', end: '23:00', activeMinutes: 61 }],
+  ],
+])('refuses %s', (_name, segments) => {
+  expect(() => resolveDuty(duty('2026-05-04', segments))).toThrow(RangeError);
+});
+
+test('a part can start in the second of the repeated hours without being told', () => {
+  const { segments } = resolveDuty(
+    duty('2027-10-31', [
+      { kind: 'work', start: '00:30', end: '01:50', endHour: 'later' },
+      { kind: 'work', start: '01:55', end: '03:00' },
+    ]),
+  );
+  expect(segments.map((s) => s.minutes)).toEqual([140, 65]);
+});
+
+test('refuses a date written another way', () => {
+  expect(() =>
+    resolveDuty(duty('4 May 2026', [{ kind: 'work', start: '09:00', end: '10:00' }])),
+  ).toThrow(RangeError);
+});
+
+test('refuses a date that is not a date', () => {
+  expect(() =>
+    resolveDuty(duty('2026-02-30', [{ kind: 'work', start: '09:00', end: '10:00' }])),
+  ).toThrow(RangeError);
+});
+
+const time = fc
+  .integer({ min: 0, max: 1439 })
+  .map((m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+const date = fc
+  .integer({ min: 0, max: 4000 })
+  .map((d) => new Date(Date.UTC(2024, 0, 1 + d)).toISOString().slice(0, 10));
+
+test('joined-up parts always add up to the whole duty', () => {
+  fc.assert(
+    fc.property(date, fc.uniqueArray(time, { minLength: 2, maxLength: 5 }), (day, times) => {
+      const segments = times
+        .slice(1)
+        .map((end, i): SegmentInput => ({ kind: 'work', start: times[i]!, end }));
+      const resolved = resolveDuty(duty(day, segments));
+      const sum = resolved.segments.reduce((total, s) => total + s.minutes, 0);
+      expect(sum).toBe(resolved.end - resolved.start);
+    }),
+  );
+});
+
+test('clock time and exact time agree in both directions', () => {
+  fc.assert(
+    fc.property(date, time, (day, at) => {
+      fc.pre(clockChange(day, at) === null);
+      expect(wallClock(toMinute(day, at))).toEqual({ date: day, time: at });
+    }),
+  );
+});
+
+test('clashes are found across jobs, and shifts that only touch do not clash', () => {
+  const a = duty('2026-05-04', [{ kind: 'work', start: '08:00', end: '16:00' }], 'a');
+  const touches = duty('2026-05-04', [{ kind: 'work', start: '16:00', end: '20:00' }], 'b');
+  const overlaps = {
+    ...duty('2026-05-04', [{ kind: 'work', start: '15:00', end: '17:00' }], 'c'),
+    jobId: 'other',
+  };
+  expect(findClashes([a, touches])).toEqual([]);
+  expect(findClashes([overlaps, touches, a])).toEqual([
+    { first: 'a', second: 'c', minutes: 60 },
+    { first: 'c', second: 'b', minutes: 60 },
+  ]);
+});

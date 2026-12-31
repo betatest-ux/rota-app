@@ -1,0 +1,66 @@
+[
+  {
+    "nations": ["england", "wales", "scotland"],
+    "effectiveFrom": "2024-01-01",
+    "effectiveTo": null,
+    "sourceUrl": "https://www.legislation.gov.uk/uksi/1998/1833/contents",
+    "verifiedOn": "2026-12-31",
+    "adult": {
+      "weeklyMinutes": 2880,
+      "averagingWeeks": 17,
+      "averagingWeeksRoundTheClockCare": 26,
+      "maxAgreedAveragingWeeks": 52,
+      "dailyRestMinutes": 660,
+      "weeklyRestMinutes": 1440,
+      "fortnightlyRestMinutes": 2880,
+      "breakAfterMinutes": 360,
+      "breakMinutes": 20,
+      "nightStart": "23:00",
+      "nightEnd": "06:00",
+      "nightWorkerMinutes": 180,
+      "nightAverageMinutes": 480
+    },
+    "young": {
+      "dailyMinutes": 480,
+      "weeklyMinutes": 2400,
+      "dailyRestMinutes": 720,
+      "weeklyRestMinutes": 2880,
+      "breakAfterMinutes": 270,
+      "breakMinutes": 30,
+      "nightStart": "22:00",
+      "nightEnd": "06:00"
+    }
+  },
+  {
+    "nations": ["northern_ireland"],
+    "effectiveFrom": "2024-01-01",
+    "effectiveTo": null,
+    "sourceUrl": "https://www.legislation.gov.uk/nisr/2016/49/contents",
+    "verifiedOn": "2026-12-31",
+    "adult": {
+      "weeklyMinutes": 2880,
+      "averagingWeeks": 17,
+      "averagingWeeksRoundTheClockCare": 26,
+      "maxAgreedAveragingWeeks": 52,
+      "dailyRestMinutes": 660,
+      "weeklyRestMinutes": 1440,
+      "fortnightlyRestMinutes": 2880,
+      "breakAfterMinutes": 360,
+      "breakMinutes": 20,
+      "nightStart": "23:00",
+      "nightEnd": "06:00",
+      "nightWorkerMinutes": 180,
+      "nightAverageMinutes": 480
+    },
+    "young": {
+      "dailyMinutes": 480,
+      "weeklyMinutes": 2400,
+      "dailyRestMinutes": 720,
+      "weeklyRestMinutes": 2880,
+      "breakAfterMinutes": 270,
+      "breakMinutes": 30,
+      "nightStart": "22:00",
+      "nightEnd": "06:00"
+    }
+  }
+]

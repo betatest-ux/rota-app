@@ -1,0 +1,22 @@
+[
+  {
+    "nations": ["england", "wales", "scotland"],
+    "effectiveFrom": "2024-04-01",
+    "effectiveTo": null,
+    "sourceUrl": "https://www.legislation.gov.uk/uksi/1998/1833/regulation/15B",
+    "verifiedOn": "2026-12-31",
+    "weeksTenths": 56,
+    "maxDays": 28,
+    "irregularAccrualBasisPoints": 1207
+  },
+  {
+    "nations": ["northern_ireland"],
+    "effectiveFrom": "2024-01-01",
+    "effectiveTo": null,
+    "sourceUrl": "https://www.legislation.gov.uk/nisr/2016/49/regulation/15",
+    "verifiedOn": "2026-12-31",
+    "weeksTenths": 56,
+    "maxDays": 28,
+    "irregularAccrualBasisPoints": null
+  }
+]

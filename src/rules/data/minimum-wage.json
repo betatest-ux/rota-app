@@ -1,0 +1,78 @@
+[
+  {
+    "nations": ["england", "wales", "scotland", "northern_ireland"],
+    "effectiveFrom": "2024-04-01",
+    "effectiveTo": "2025-03-31",
+    "sourceUrl": "https://www.gov.uk/national-minimum-wage-rates",
+    "verifiedOn": "2026-12-31",
+    "rates": {
+      "adult": 114400,
+      "age18to20": 86000,
+      "under18": 64000,
+      "apprentice": 64000
+    },
+    "ages": {
+      "adultFrom": 21,
+      "middleFrom": 18,
+      "apprenticeRateUnder": 19,
+      "apprenticeRateFirstYears": 1
+    }
+  },
+  {
+    "nations": ["england", "wales", "scotland", "northern_ireland"],
+    "effectiveFrom": "2025-04-01",
+    "effectiveTo": "2026-03-31",
+    "sourceUrl": "https://www.gov.uk/national-minimum-wage-rates",
+    "verifiedOn": "2026-12-31",
+    "rates": {
+      "adult": 122100,
+      "age18to20": 100000,
+      "under18": 75500,
+      "apprentice": 75500
+    },
+    "ages": {
+      "adultFrom": 21,
+      "middleFrom": 18,
+      "apprenticeRateUnder": 19,
+      "apprenticeRateFirstYears": 1
+    }
+  },
+  {
+    "nations": ["england", "wales", "scotland", "northern_ireland"],
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": "2027-03-31",
+    "sourceUrl": "https://www.gov.uk/national-minimum-wage-rates",
+    "verifiedOn": "2026-12-31",
+    "rates": {
+      "adult": 127100,
+      "age18to20": 108500,
+      "under18": 80000,
+      "apprentice": 80000
+    },
+    "ages": {
+      "adultFrom": 21,
+      "middleFrom": 18,
+      "apprenticeRateUnder": 19,
+      "apprenticeRateFirstYears": 1
+    }
+  },
+  {
+    "nations": ["england", "wales", "scotland", "northern_ireland"],
+    "effectiveFrom": "2027-04-01",
+    "effectiveTo": "2028-03-31",
+    "sourceUrl": "https://www.gov.uk/national-minimum-wage-rates",
+    "verifiedOn": "2026-12-31",
+    "rates": {
+      "adult": 132100,
+      "age18to20": 112700,
+      "under18": 83100,
+      "apprentice": 83100
+    },
+    "ages": {
+      "adultFrom": 21,
+      "middleFrom": 18,
+      "apprenticeRateUnder": 19,
+      "apprenticeRateFirstYears": 1
+    }
+  }
+]

@@ -34,6 +34,7 @@ jobs:
       - run: npm run format:check
       - run: npm test -- --ci --coverage
       - run: npm run check:purchases
+      - run: npm run check:rates
       - name: Package versions match the Expo SDK
         run: npx expo install --check
       - name: Native projects can be generated
@@ -52,3 +53,6 @@ jobs:
         with:
           node-version-file: package.json
       - run: npm run check:links
+      - name: The website uses the same rates
+        if: always()
+        run: npm run check:website-rates

@@ -15,6 +15,7 @@ import { Platform } from 'react-native';
 import { database } from '@/db/client';
 import { londonMinutes } from '@/domain/time/london';
 import { timeCases } from '@/domain/time/london.fixtures';
+import { workedExamples, wrongExamples } from '@/domain/worked-examples.fixtures';
 import { t } from '@/i18n/en-GB';
 import NextShiftWidget from '@/widgets/NextShiftWidget';
 
@@ -39,6 +40,13 @@ async function time() {
   return wrong.length === 0
     ? t.checks.timePass(timeCases.length)
     : t.checks.timeFail(wrong.map((c) => c.name).join(', '));
+}
+
+async function rules() {
+  const wrong = wrongExamples();
+  return wrong.length === 0
+    ? t.checks.rulesPass(workedExamples.length)
+    : t.checks.timeFail(wrong.join(', '));
 }
 
 async function databaseSurvives() {
@@ -103,6 +111,7 @@ async function backupFile() {
 
 export const probes = [
   { id: 'time', title: t.checks.time, run: time },
+  { id: 'rules', title: t.checks.rules, run: rules },
   { id: 'database', title: t.checks.database, run: databaseSurvives },
   { id: 'alarm', title: t.checks.alarm, run: alarm },
   { id: 'widget', title: t.checks.widget, run: widget },

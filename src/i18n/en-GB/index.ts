@@ -17,6 +17,8 @@ export const t = {
     time: 'Clock changes',
     timePass: (count: number) => `Passed: all ${count} shift lengths are right.`,
     timeFail: (names: string) => `Failed: ${names}`,
+    rules: 'Pay and hours',
+    rulesPass: (count: number) => `Passed: all ${count} worked examples are right.`,
     database: 'Database survives a restore',
     databaseFirst: (when: string) =>
       `First saved ${when}. After a restore, this date must not change.`,

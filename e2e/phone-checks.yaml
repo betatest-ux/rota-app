@@ -8,6 +8,8 @@ appId: com.socialcarekit.myshiftworkcalendar
 - tapOn: 'Open phone checks'
 - tapOn: 'Run: Clock changes'
 - assertVisible: 'Passed: all .* shift lengths are right.'
+- tapOn: 'Run: Pay and hours'
+- assertVisible: 'Passed: all .* worked examples are right.*'
 - tapOn: 'Run: Database survives a restore'
 - assertVisible: 'First saved .*'
 - takeScreenshot: 02-time-and-database

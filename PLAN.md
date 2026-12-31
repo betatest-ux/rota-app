@@ -105,8 +105,8 @@ Existing Shift Rota users must not have to start again.
 - Afterwards, remind the user to turn off shift reminders in the SocialCareKit app, so they are not reminded twice.
 
 ### 2.5 Keep the site and the app in agreement
-- Add a script that compares `src/rules` with the website's `site/src/data/rates.json` and reports any difference. The rates there matched section 6.3 on 31 December 2026.
-- The two will differ in one place: the website tool flags any single week over 48 hours, while this app uses the legal 17-week average. Explain this in the app's help text.
+- `npm run check:website-rates` compares `src/rules` with the website's `site/src/data/rates.json` and reports any difference. CI runs it. All 28 figures matched on 31 December 2026.
+- The two will differ in one place: the website tool flags any single week over 48 hours, while this app uses the legal average over 17 or 26 weeks. Explain this in the app's help text.
 
 ### 2.6 Changes needed on the website
 These belong in the separate `betatest-ux/socialcarekit` repository and need the owner's go-ahead.
@@ -276,7 +276,7 @@ This is the most important idea in the engine. Never reduce a shift to a single 
 
 | Count | Sleep-in hours included | Used for |
 |---|---|---|
-| **Working time** | All of it: the worker must be on site **[VERIFY]** | 48-hour average, rest gaps |
+| **Working time** | All of it: the worker must be on site | 48-hour average, rest gaps |
 | **Minimum wage hours** | Only time awake for the purposes of working, if suitable sleeping facilities are provided and the worker is expected to sleep for most of it | Minimum wage check |
 | **Paid hours** | Whatever the employer's terms say: usually a flat amount, plus an hourly rate if woken | Pay estimate, payslip check |
 
@@ -288,20 +288,20 @@ If the worker is repeatedly woken, show a note that the shift may count as a wak
 
 | Rule | Value |
 |---|---|
-| Weekly average | 48 hours over 17 weeks. Can be longer by agreement, up to 52 weeks. Opt-out must be voluntary and written, and can be cancelled with 7 days' notice (up to 3 months if agreed) |
+| Weekly average | 48 hours, usually over 17 weeks. **26 weeks for residential and other round-the-clock care** (reg. 4(5) and 21(c)). Up to 52 weeks by collective or workforce agreement. Opt-out must be voluntary and written, and can be cancelled with 7 days' notice (up to 3 months if agreed) |
 | All jobs | Hours from every job are added together |
 | Daily rest | 11 hours between working days |
-| Weekly rest | 24 hours each week, or 48 hours each fortnight |
+| Weekly rest | 24 hours each week, or 48 hours each fortnight. It should normally be on top of the 11 hours' daily rest, so 35 hours (reg. 11(7)) |
 | Break | 20 minutes when working more than 6 hours |
 | Night worker | Regularly works at least 3 hours between 11pm and 6am |
 | Night limit | Average 8 hours in 24, usually over 17 weeks, with no opt-out. Absolute 8-hour limit if the work involves special hazards or strain |
 | Compensatory rest | Equal to the rest that was missed |
 
-- **48-hour average formula (reg. 4) [VERIFY]:** `(A + B) / C`. `A` is hours in the period, `B` is hours from the next working days replacing leave and sickness days, `C` is weeks.
-- **Night average formula (reg. 6) [VERIFY]:** normal hours ÷ (days in the period − weekly rest days).
-- **Residential care exception (reg. 21) [VERIFY]:** residential institutions can delay rest if they give compensatory rest. A short gap is therefore "worth checking", not automatically a breach.
+- **48-hour average formula (reg. 4):** `(A + B) / C`. `A` is hours in the period, `B` is hours from the next working days replacing leave and sickness days, `C` is weeks.
+- **Night average formula (reg. 6):** normal hours ÷ (days in the period − weekly rest days).
+- **Residential care exception (reg. 21):** residential institutions can delay rest and breaks, and go over the night limit, if they give the same rest later. It does not remove the 48-hour limit, and it does not cover under 18s. A short gap is therefore "worth checking", not automatically a breach.
 - **Under 18:** 8 hours a day, 40 hours a week with no averaging, 12 hours daily rest, 48 hours weekly rest, 30-minute break after 4.5 hours.
-- **Northern Ireland** has its own regulations **[VERIFY]** each rule separately.
+- **Northern Ireland** has its own regulations (2016 No. 49). The limits above are the same.
 
 **Minimum wage**
 
@@ -312,14 +312,16 @@ If the worker is repeatedly woken, show a note that the shift may count as a wak
 | Under 18, and apprentices | £8.00 | £8.31 |
 
 - A new rate applies from the first pay period **starting** on or after 1 April.
-- Overtime, night and weekend premiums above the basic rate do not count towards minimum wage pay **[VERIFY]**.
-- Leave any flat sleep-in payment out of the check and tell the user, until its treatment is confirmed **[VERIFY]**.
+- The rate, including the age band, is the one that applies on the first day of the pay period.
+- Overtime, night and weekend premiums above the basic rate do not count towards minimum wage pay. Nor does pay for rest breaks (reg. 10(h) and (j)).
+- The check covers hourly paid work only. Salaried hours follow different rules, so say so.
+- Leave flat sleep-in, on-call and shift payments out of the check and tell the user. They are allowances, which do not count (reg. 10(k), HMRC manual NMWM09090).
 - Travel between clients or sites counts. Commuting does not.
 - Required training counts.
 
 **Holiday**
 - Regular hours: 5.6 weeks a year, capped at 28 days. Track it in hours, because 12-hour shifts make "days" misleading.
-- Irregular hours and part-year workers in Great Britain: 12.07% of hours worked in each pay period, rounded to the nearest hour. Northern Ireland differs **[VERIFY]**.
+- Irregular hours and part-year workers in Great Britain: 12.07% of hours worked in each pay period, rounded to the nearest hour. **Northern Ireland's regulations have no such rate**, so explain that and let the user enter their own figure.
 - Support rolled-up holiday pay as a separate payslip line.
 - Contracts can be more generous, so entitlement can always be edited.
 
@@ -332,7 +334,7 @@ If the worker is repeatedly woken, show a note that the shift may count as a wak
 **Changes to watch.** Design for these but do not build until confirmed.
 - **Employment Rights Act 2025:** guaranteed-hours offers, reasonable notice of shifts, and pay for shifts cancelled at short notice. No confirmed start date; sources disagree on whether 2027 still holds. From version 1.0, record *when* each shift was added, changed or cancelled, so users already have the history when the right begins.
 - **Adult social care Fair Pay Agreement (England):** first agreement expected by April 2028.
-- **Sick pay from day one:** reported in force since 6 April 2026 **[VERIFY]**.
+- **Sick pay from day one:** in force. GOV.UK says it is paid from the first full day of illness.
 
 ### 6.4 Wording
 - Say "worth checking", never "illegal" or "your employer owes you".
@@ -526,6 +528,8 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 **Done when:** all worked examples pass, branch coverage of `src/domain` is at least 95%, and no rate appears outside `src/rules`.
 
+**Status, 31 December 2026:** done. Decision note 10 lists the sources and the choices made. Checking payslips and reading rotas are not part of this phase.
+
 ### Phase 2: Database and backup
 - Schema, migrations, repositories, change log and undo.
 - Write the iPhone module that remembers the chosen backup file (decision note 6). Keep pictures out of the phone backup (note 5).
@@ -608,6 +612,7 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 |---|---|
 | Before Phase 0 ends | Create an Expo account. Have an Android phone and an iPhone available for testing, and follow `docs/phone-checks.md`. The iPhone build needs a paid Apple Developer account; the Android one does not |
 | Before Phase 9 | Collect 5 or more real rota photos or PDFs with different layouts. Cover every name first |
+| Before Phase 5 ends | Ask Acas or an employment adviser to read decision note 10 and the wording of the checks |
 | Before Phase 6 | Collect 3 or more anonymised payslips with matching rotas from people who agree to share them |
 | Before Phase 10 | Open an AdMob account and send the question in section 10 |
 | Before first store upload | Check "My Shift Work Calendar" on the UK trade mark register and reserve the store title on both stores, because similar names exist. Fix the app ID. **The ID can never change after publishing** |
