@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # Mondays: catches SocialCareKit links that break between changes.
+    - cron: '17 5 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run check:lint-rules
+      - run: npm run format:check
+      - run: npm test -- --ci --coverage
+      - run: npm run check:purchases
+      - name: Package versions match the Expo SDK
+        run: npx expo install --check
+      - name: Native projects can be generated
+        run: npx expo prebuild --no-install
+      - name: Widgets bundle on their own
+        run: npm run check:widgets
+      - name: Both apps bundle
+        run: npx expo export --platform ios --platform android
+
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+      - run: npm run check:links
