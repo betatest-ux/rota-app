@@ -1,0 +1,63 @@
+name: iPhone simulator
+
+# Slower than the main checks, so it runs only when something that affects the iPhone app changes.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/ios.yml
+      - app.json
+      - package-lock.json
+      - e2e/**
+      - scripts/ios-simulator-checks.sh
+      - src/app/**
+      - src/db/**
+      - src/probes/**
+      - src/widgets/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: '1'
+  MAESTRO_CLI_NO_ANALYTICS: '1'
+  MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - name: Install native libraries
+        run: pod install --project-directory=ios
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/MyShiftWorkCalendar.xcworkspace -scheme MyShiftWorkCalendar \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES > xcodebuild.log 2>&1 ||
+            { grep -E 'error:|BUILD FAILED' -A3 xcodebuild.log | head -60; tail -40 xcodebuild.log; exit 1; }
+      - name: Install Maestro
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Run the phone checks
+        run: scripts/ios-simulator-checks.sh build/Build/Products/Release-iphonesimulator/MyShiftWorkCalendar.app results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screenshots
+          path: results
+          retention-days: 14
+          if-no-files-found: ignore

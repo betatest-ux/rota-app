@@ -1,0 +1,28 @@
+# Runs on an iPhone simulator in CI (.github/workflows/ios.yml). It also works on Android.
+appId: com.socialcarekit.myshiftworkcalendar
+---
+- launchApp
+- assertVisible: 'My Shift Work Calendar'
+- assertVisible: 'Part of SocialCareKit.*'
+- takeScreenshot: 01-home
+- tapOn: 'Open phone checks'
+- tapOn: 'Run: Clock changes'
+- assertVisible: 'Passed: all .* shift lengths are right.'
+- tapOn: 'Run: Database survives a restore'
+- assertVisible: 'First saved .*'
+- takeScreenshot: 02-time-and-database
+- scrollUntilVisible:
+    element: 'Run: Update the widget'
+- tapOn: 'Run: Update the widget'
+- assertVisible: 'Sent .*'
+- takeScreenshot: 03-widget
+- tapOn: 'Run: Loud alarm in one minute'
+- tapOn:
+    text: 'Allow'
+    optional: true
+- assertVisible: 'Set. Turn on silent mode.*'
+- pressKey: Home
+- extendedWaitUntil:
+    visible: '.*Alarm test.*'
+    timeout: 90000
+- takeScreenshot: 04-alarm

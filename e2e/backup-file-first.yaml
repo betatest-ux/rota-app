@@ -1,0 +1,23 @@
+appId: com.socialcarekit.myshiftworkcalendar
+---
+- launchApp
+- tapOn: 'Open phone checks'
+- scrollUntilVisible:
+    element: 'Run: Backup file you choose'
+- tapOn: 'Run: Backup file you choose'
+- waitForAnimationToEnd
+- takeScreenshot: 05-picker
+- tapOn:
+    text: 'Browse'
+    optional: true
+- tapOn:
+    text: 'On My iPhone'
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 06-picker-files
+- tapOn: '.*rota-backup.*'
+- tapOn:
+    text: 'Open'
+    optional: true
+- assertVisible: 'Written. Now close the app fully.*'
+- takeScreenshot: 07-first-write

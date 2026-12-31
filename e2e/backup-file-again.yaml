@@ -1,0 +1,11 @@
+appId: com.socialcarekit.myshiftworkcalendar
+---
+- stopApp
+- launchApp
+- tapOn: 'Open phone checks'
+- scrollUntilVisible:
+    element: 'Run: Backup file you choose'
+- tapOn: 'Run: Backup file you choose'
+- waitForAnimationToEnd
+- takeScreenshot: 08-second-write
+- assertVisible: 'Passed: written again.*'
