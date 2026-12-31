@@ -16,7 +16,8 @@ export default function RootLayout() {
           headerTintColor: theme.text,
         }}
       >
-        <Stack.Screen name="index" options={{ headerShown: false }} />
+        {/* The title is never shown here. The back button on the next screen uses it. */}
+        <Stack.Screen name="index" options={{ title: t.app.home, headerShown: false }} />
         <Stack.Screen name="phone-checks" options={{ title: t.checks.title }} />
       </Stack>
     </>

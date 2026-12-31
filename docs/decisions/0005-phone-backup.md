@@ -6,6 +6,8 @@
 
 **What was tested.** On an Android 11 emulator with Android's own backup test service: save a record, back up, delete the app, reinstall it. The record came back exactly.
 
+On an iPhone simulator, the database sits in the Documents folder, which iCloud backs up, and nothing is marked to be left out. Installing an update over the top kept the data. An actual iCloud restore needs a real iPhone.
+
 **What Google's page says**
 - App files and databases are included. The limit is 25 MB per app. **Over that, nothing is backed up to the cloud.**
 - It runs roughly every night, when the phone is idle and on Wi-Fi, and at least 24 hours after the last one.

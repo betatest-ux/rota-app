@@ -1,6 +1,6 @@
 # 3. Dates and clock changes on the phone
 
-**Date:** 31 December 2026. **Status:** settled on Android. Not yet run on an iPhone.
+**Date:** 31 December 2026. **Status:** settled. Also passes on an iPhone simulator (iOS 26.5).
 
 **Decision:** use `temporal-polyfill` for all date and time work, always in `Europe/London`.
 
@@ -16,4 +16,4 @@ All six passed on an Android 11 emulator. A property test also checks random nig
 
 **Limits**
 - If the phone's own time zone data is out of date, results could differ. The phone check shows this.
-- If a shift starts or ends inside the hour that is skipped or repeated, the library picks a side. Phase 1 must decide what the user sees and test it.
+- If a shift starts or ends inside the hour that is skipped or repeated, the library picks a side. Decision note 10 says what the engine does.

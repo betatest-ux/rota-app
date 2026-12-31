@@ -3,6 +3,7 @@ export const t = {
   app: {
     name: 'My Shift Work Calendar',
     tagline: 'Rota planner',
+    home: 'Home',
     partOf: 'Part of SocialCareKit, free tools for UK care staff.',
     visitSite: 'Visit SocialCareKit',
     early: 'This is an early test build. The calendar comes in a later phase.',

@@ -6,6 +6,7 @@ appId: com.socialcarekit.myshiftworkcalendar
 - assertVisible: 'Part of SocialCareKit.*'
 - takeScreenshot: 01-home
 - tapOn: 'Open phone checks'
+- assertNotVisible: 'index'
 - tapOn: 'Run: Clock changes'
 - assertVisible: 'Passed: all .* shift lengths are right.'
 - tapOn: 'Run: Pay and hours'
