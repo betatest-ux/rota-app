@@ -49,7 +49,7 @@ The test rota is made up: five years, three jobs, something in every table.
 | Five years and three jobs restore exactly, with and without a passphrase | Yes | Yes | Yes | **No** |
 | A damaged file or wrong passphrase is refused and nothing changes | Yes | Yes | Yes | **No** |
 | The app saves to the chosen file again after being closed, without asking | n/a | Yes, in Downloads | Yes, in "On My iPhone" | **No** |
-| The saved file opens, shows a preview and restores | Yes | Yes | **Not yet:** the test stopped on the open screen | **No** |
+| The saved file opens, shows a preview and restores | Yes | Yes | Opens and shows a preview. The restore button was not pressed there | **No** |
 | A damaged rota is explained, and the newest copy brings it back | Yes | Yes | No | **No** |
 | Android's own backup holds the rota, without pictures or copies | n/a | Yes | n/a | **No** |
 
@@ -58,3 +58,5 @@ The test rota is made up: five years, three jobs, something in every table.
 Two faults were found this way and fixed:
 - Saving a shift was about five times slower than it needed to be.
 - On the Backup screen, messages appeared above the part of the page being looked at.
+
+**"Replace" in the iPhone's Files screen loses the older file.** On the simulator, saving over a file with the same name got stuck all three times it was tried. Two of those waited 150 seconds. The older file was gone and the new one never arrived. The app did not say "Backed up." We do not know if a real iPhone does this. Since 1 January 2027 every file has its own name, so Files has no reason to offer it. Someone who types an older file's name by hand could still meet it.
