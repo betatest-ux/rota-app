@@ -22,6 +22,7 @@ appId: com.socialcarekit.myshiftworkcalendar
 - takeScreenshot: calendar-3-month
 - scrollUntilVisible:
     element: 'Add a shift'
+    centerElement: true
 - tapOn: 'Add a shift'
 - assertVisible: 'Shift type'
 - tapOn: 'Sleep-in'

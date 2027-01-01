@@ -17,10 +17,12 @@ appId: com.socialcarekit.myshiftworkcalendar
 - takeScreenshot: pattern-2-build
 - scrollUntilVisible:
     element: 'One on'
+    centerElement: true
 - tapOn: 'One on'
 - assertVisible: 'Day 2 of 8'
 - scrollUntilVisible:
     element: '\d+ shifts added.*'
+    centerElement: true
 - takeScreenshot: pattern-3-preview
 - tapOn: 'Add to my rota'
 - tapOn: '4 on, 4 off.*'
@@ -28,6 +30,7 @@ appId: com.socialcarekit.myshiftworkcalendar
 - tapOn: 'Day 2, Early'
 - scrollUntilVisible:
     element: 'Nothing before .* changes.'
+    centerElement: true
 - assertVisible: '\d+ shifts changed.'
 - takeScreenshot: pattern-4-change
 - tapOn: 'Change my rota'

@@ -9,6 +9,7 @@ appId: com.socialcarekit.myshiftworkcalendar
 - tapOn: 'More'
 - scrollUntilVisible:
     element: 'Open phone checks'
+    centerElement: true
 - tapOn: 'Open phone checks'
 - assertNotVisible: 'index'
 - tapOn: 'Run: Clock changes'
@@ -20,11 +21,13 @@ appId: com.socialcarekit.myshiftworkcalendar
 - takeScreenshot: 02-time-and-database
 - scrollUntilVisible:
     element: 'Run: Update the widget'
+    centerElement: true
 - tapOn: 'Run: Update the widget'
 - assertVisible: 'Sent .*'
 - takeScreenshot: 03-widget
 - scrollUntilVisible:
     element: 'Run: Backup and restore'
+    centerElement: true
 - tapOn: 'Run: Backup and restore'
 - extendedWaitUntil:
     visible: 'Passed: five years and three jobs.*'

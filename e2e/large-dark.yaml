@@ -15,8 +15,10 @@ appId: com.socialcarekit.myshiftworkcalendar
 - tapOn: 'Month'
 - scrollUntilVisible:
     element: 'Add a shift'
+    centerElement: true
 - tapOn: 'Add a shift'
 - takeScreenshot: large-4-shift
 - scrollUntilVisible:
     element: 'Private notes'
+    centerElement: true
 - takeScreenshot: large-5-notes

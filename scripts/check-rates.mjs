@@ -14,7 +14,9 @@ for (const { rates } of load('minimum-wage')) {
   }
 }
 for (const { adult, young } of load('working-time')) {
-  for (const limit of [...Object.values(adult), ...Object.values(young)]) {
+  // These are 7 and 3. They are only ever shown as words, and would match every week in the code.
+  const { optOutNoticeDays: _days, optOutNoticeMostMonths: _months, ...limits } = adult;
+  for (const limit of [...Object.values(limits), ...Object.values(young)]) {
     if (typeof limit === 'number') banned.add(limit);
   }
 }

@@ -8,12 +8,14 @@ appId: com.socialcarekit.myshiftworkcalendar
 - tapOn: 'Month'
 - scrollUntilVisible:
     element: 'No break entered.*'
+    centerElement: true
 - tapOn: 'No break entered.*'
 - assertVisible: 'Why am I seeing this\?'
 - takeScreenshot: hours-2-why
 - tapOn: 'Close'
 - scrollUntilVisible:
     element: 'Check settings'
+    centerElement: true
 - tapOn: 'Check settings'
 - assertVisible: 'I am under 18'
 - takeScreenshot: hours-3-settings
