@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { use } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
-import { Text } from './Text';
+import { BarContext, Text } from './Text';
 import { corner, minimumTarget, space, useTheme, type Theme } from './theme';
 
 type Kind = 'primary' | 'secondary' | 'quiet' | 'danger';
@@ -27,6 +28,9 @@ type Props = {
 export function Button(props: Props) {
   const { label, onPress, kind = 'primary', icon, disabled = false, grow } = props;
   const { back, ink } = colours(useTheme(), kind);
+  // With large text the words need all the room a bar has.
+  const inBar = use(BarContext) !== undefined;
+  const wordsOnly = useWindowDimensions().fontScale > 1.3 && inBar;
   return (
     <Pressable
       accessibilityRole="button"
@@ -40,7 +44,7 @@ export function Button(props: Props) {
         { backgroundColor: back, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 },
       ]}
     >
-      {icon ? <Icon name={icon} size={22} color={ink} /> : null}
+      {icon && !wordsOnly ? <Icon name={icon} size={22} color={ink} /> : null}
       <Text kind="strong" color={ink} style={styles.label}>
         {label}
       </Text>
@@ -82,7 +86,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  grow: { flexGrow: 1, flexBasis: 0 },
+  grow: { flexGrow: 1 },
   label: { textAlign: 'center', flexShrink: 1 },
   iconButton: {
     width: minimumTarget,

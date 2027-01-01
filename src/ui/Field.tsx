@@ -1,5 +1,13 @@
-import { type ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, TextInput, type TextInputProps, View } from 'react-native';
+import { type ReactNode, useRef } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  Switch,
+  TextInput,
+  type TextInputInstance,
+  type TextInputProps,
+  View,
+} from 'react-native';
 
 import { t } from '@/i18n/en-GB';
 
@@ -7,10 +15,12 @@ import { Icon } from './Icon';
 import { Text } from './Text';
 import { corner, fonts, minimumTarget, space, useTheme } from './theme';
 
-export function Labelled({ label, help, children }: LabelledProps) {
+export function Labelled({ label, help, children, onLabel }: LabelledProps) {
   return (
     <View style={styles.field}>
-      <Text kind="label">{label}</Text>
+      <Text kind="label" onPress={onLabel}>
+        {label}
+      </Text>
       {children}
       {help ? (
         <Text kind="small" soft>
@@ -20,7 +30,13 @@ export function Labelled({ label, help, children }: LabelledProps) {
     </View>
   );
 }
-type LabelledProps = { label: string; help?: string; children: ReactNode };
+type LabelledProps = {
+  label: string;
+  help?: string;
+  children: ReactNode;
+  /** Tapping the words above a box opens the keyboard for it, as on a web page. */
+  onLabel?: () => void;
+};
 
 export function Field({
   label,
@@ -28,9 +44,11 @@ export function Field({
   ...input
 }: TextInputProps & { label: string; help?: string }) {
   const theme = useTheme();
+  const box = useRef<TextInputInstance>(null);
   return (
-    <Labelled label={label} help={help}>
+    <Labelled label={label} help={help} onLabel={() => box.current?.focus()}>
       <TextInput
+        ref={box}
         accessibilityLabel={label}
         placeholderTextColor={theme.textSoft}
         {...input}

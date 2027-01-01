@@ -2,6 +2,8 @@
 appId: com.socialcarekit.myshiftworkcalendar
 ---
 - assertVisible: 'Part of SocialCareKit.*'
+- scrollUntilVisible:
+    element: 'Job or workplace'
 - tapOn: 'Job or workplace'
 - inputText: 'Oak House'
 - takeScreenshot: setup-1

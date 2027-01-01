@@ -64,7 +64,9 @@ export default function SetupScreen() {
             <Icon name="month" size={34} color={theme.onPrimary} />
           </View>
           <View style={styles.grow}>
-            <Text kind="title">{t.app.name}</Text>
+            <Text kind="title" maxFontSizeMultiplier={1.5}>
+              {t.app.name}
+            </Text>
             <Text kind="strong" color={theme.primary}>
               {t.app.tagline}
             </Text>

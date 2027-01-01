@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@/i18n/en-GB';
 import { Icon } from '@/ui/Icon';
-import { fonts, useTheme } from '@/ui/theme';
+import { BarText, Text } from '@/ui/Text';
+import { useTheme } from '@/ui/theme';
 
 export default function TabLayout() {
   const theme = useTheme();
@@ -22,7 +23,13 @@ export default function TabLayout() {
           height: 62 + bottom,
           paddingTop: 4,
         },
-        tabBarLabelStyle: { fontFamily: fonts.strong, fontSize: 13 },
+        tabBarLabel: ({ color, children }) => (
+          <BarText>
+            <Text kind="label" color={color} numberOfLines={1}>
+              {children}
+            </Text>
+          </BarText>
+        ),
         sceneStyle: { backgroundColor: theme.background },
       }}
     >

@@ -10,7 +10,7 @@ import { readDays } from '@/services/calendar/days';
 import { Button, IconButton } from '@/ui/Button';
 import { Body, Card } from '@/ui/Card';
 import { Choices } from '@/ui/Field';
-import { Text } from '@/ui/Text';
+import { BarText, Text } from '@/ui/Text';
 import { AgendaView } from '@/ui/calendar/AgendaView';
 import { Bar, type Brush, PaintBar, SelectBar } from '@/ui/calendar/Bars';
 import { Entries } from '@/ui/calendar/Entries';
@@ -182,49 +182,51 @@ export default function CalendarScreen() {
         { paddingLeft: insets.left, paddingRight: insets.right },
       ]}
     >
-      <View style={styles.header}>
-        {view === 'list' ? null : (
-          <IconButton icon="left" label={t.calendar.previous[unit]} onPress={() => step(-1)} />
-        )}
-        <Text kind="heading" accessibilityLiveRegion="polite" style={styles.title}>
-          {view === 'list' ? t.calendar.tab : title}
-        </Text>
-        {view === 'list' ? null : (
-          <IconButton icon="right" label={t.calendar.next[unit]} onPress={() => step(1)} />
-        )}
-        <IconButton
-          icon="undo"
-          label={undo ? t.calendar.undo(t.lastChange(undo.label)) : t.calendar.nothingToUndo}
-          disabled={!undo}
-          onPress={() => void store.undo()}
-        />
-        {redo ? (
+      <BarText>
+        <View style={styles.header}>
+          {view === 'list' ? null : (
+            <IconButton icon="left" label={t.calendar.previous[unit]} onPress={() => step(-1)} />
+          )}
+          <Text kind="heading" accessibilityLiveRegion="polite" style={styles.title}>
+            {view === 'list' ? t.calendar.tab : title}
+          </Text>
+          {view === 'list' ? null : (
+            <IconButton icon="right" label={t.calendar.next[unit]} onPress={() => step(1)} />
+          )}
           <IconButton
-            icon="redo"
-            label={t.calendar.redo(t.lastChange(redo.label))}
-            onPress={() => void store.redo()}
+            icon="undo"
+            label={undo ? t.calendar.undo(t.lastChange(undo.label)) : t.calendar.nothingToUndo}
+            disabled={!undo}
+            onPress={() => void store.undo()}
           />
-        ) : null}
-        <IconButton
-          icon="search"
-          label={t.calendar.search}
-          onPress={() => router.push('/search')}
-        />
-      </View>
-      <View style={[styles.row, styles.views]}>
-        <Choices
-          label={t.calendar.view}
-          hideLabel
-          value={view}
-          onChange={changeView}
-          options={(['month', 'week', 'list'] as const).map((value) => ({
-            ...{ value, label: t.calendar.views[value] },
-          }))}
-        />
-        {view === 'list' || day === today ? null : (
-          <Button kind="quiet" label={t.calendar.today} onPress={() => setDay(today)} />
-        )}
-      </View>
+          {redo ? (
+            <IconButton
+              icon="redo"
+              label={t.calendar.redo(t.lastChange(redo.label))}
+              onPress={() => void store.redo()}
+            />
+          ) : null}
+          <IconButton
+            icon="search"
+            label={t.calendar.search}
+            onPress={() => router.push('/search')}
+          />
+        </View>
+        <View style={[styles.row, styles.views]}>
+          <Choices
+            label={t.calendar.view}
+            hideLabel
+            value={view}
+            onChange={changeView}
+            options={(['month', 'week', 'list'] as const).map((value) => ({
+              ...{ value, label: t.calendar.views[value] },
+            }))}
+          />
+          {view === 'list' || day === today ? null : (
+            <Button kind="quiet" label={t.calendar.today} onPress={() => setDay(today)} />
+          )}
+        </View>
+      </BarText>
 
       {view === 'list' ? (
         <AgendaView today={today} looks={looks} header={<View style={styles.gap}>{top}</View>} />

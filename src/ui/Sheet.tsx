@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '@/i18n/en-GB';
 
 import { IconButton } from './Button';
-import { Text } from './Text';
+import { PageText, Text } from './Text';
 import { corner, space, useTheme } from './theme';
 
 /** Slides up from the bottom, where a thumb can reach it. */
@@ -31,7 +31,7 @@ export function Sheet(props: { title: string; onClose: () => void; children: Rea
             contentContainerStyle={[styles.content, { paddingBottom: space.l + bottom }]}
             keyboardShouldPersistTaps="handled"
           >
-            {props.children}
+            <PageText>{props.children}</PageText>
           </ScrollView>
         </View>
       </KeyboardAvoidingView>

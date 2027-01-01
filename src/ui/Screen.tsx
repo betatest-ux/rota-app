@@ -3,6 +3,7 @@ import { type ReactNode, use } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BarText } from './Text';
 import { space, useTheme } from './theme';
 import { useKeyboardOpen } from './useKeyboardOpen';
 
@@ -41,7 +42,7 @@ export function Screen({ children, footer, top }: Props) {
             },
           ]}
         >
-          {footer}
+          <BarText>{footer}</BarText>
         </View>
       ) : null}
     </KeyboardAvoidingView>

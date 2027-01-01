@@ -10,7 +10,7 @@ import { Choices } from '@/ui/Field';
 import { Icon } from '@/ui/Icon';
 import { Sheet } from '@/ui/Sheet';
 import { ShiftMark, lookOf } from '@/ui/ShiftMark';
-import { Text } from '@/ui/Text';
+import { BarText, Text } from '@/ui/Text';
 import { corner, minimumTarget, space, useTheme } from '@/ui/theme';
 
 import type { Looks } from './useLooks';
@@ -20,7 +20,7 @@ export function Bar({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return (
     <View style={[styles.bar, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-      {children}
+      <BarText>{children}</BarText>
     </View>
   );
 }
