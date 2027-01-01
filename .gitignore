@@ -43,3 +43,6 @@ yarn-error.*
 # tests
 coverage/
 e2e/ios/*.xcodeproj
+
+# Built from modules/*/android by Gradle
+modules/*/android/build/
