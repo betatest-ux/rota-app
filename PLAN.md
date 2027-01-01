@@ -566,6 +566,8 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 **Done when:** at least 3 real, anonymised payslips from different employers match to the penny, or the difference is explained.
 
+**Status, 1 January 2027:** built, and tested with made-up rotas. Decision note 15 has the choices made. **Still open:** the payslips above. None has been tried yet, so the owner needs to collect them.
+
 ### Phase 7: Leave
 - Entitlement, accrual, bookings, sickness, leave planner.
 

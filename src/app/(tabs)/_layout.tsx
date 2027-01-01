@@ -48,6 +48,13 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="pay"
+        options={{
+          title: t.pay.tab,
+          tabBarIcon: ({ color }) => <Icon name="money" color={color as string} />,
+        }}
+      />
+      <Tabs.Screen
         name="more"
         options={{
           title: t.more.tab,

@@ -25,6 +25,8 @@ import {
   job,
   pattern,
   patternVersion,
+  payPeriod,
+  payRule,
   shift,
   shiftType,
   userTableNames,
@@ -239,6 +241,16 @@ export function createStore(options: { sql: Sql; now: () => number }) {
           .all()
           .map(({ id }) => id),
       ),
+    /** A job's pay rules, newest first. */
+    payRules: (jobId: string) =>
+      db
+        .select()
+        .from(payRule)
+        .where(eq(payRule.jobId, jobId))
+        .orderBy(desc(payRule.effectiveFrom), asc(payRule.id))
+        .all(),
+    payPeriods: (jobId: string) =>
+      db.select().from(payPeriod).where(eq(payPeriod.jobId, jobId)).all(),
     pictures: (shiftId: string) =>
       db
         .select()

@@ -53,6 +53,9 @@ function Screens() {
         <Stack.Screen name="patterns" options={{ title: t.patterns.title }} />
         <Stack.Screen name="pattern/[id]" options={{ title: t.patterns.edit }} />
         <Stack.Screen name="checks" options={{ title: t.hours.settings }} />
+        <Stack.Screen name="my-pay/[id]" options={{ title: t.pay.setupTitle }} />
+        <Stack.Screen name="pay-rule/[id]" options={{ title: t.pay.addExtra }} />
+        <Stack.Screen name="payslip/[id]" options={{ title: t.pay.payslip }} />
         <Stack.Screen name="search" options={{ title: t.search.title }} />
         <Stack.Screen name="settings" options={{ title: t.more.settings }} />
       </Stack.Protected>

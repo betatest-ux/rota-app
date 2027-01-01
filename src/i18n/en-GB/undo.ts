@@ -16,5 +16,7 @@ export const undoLabels = {
   removeAppointment: 'remove appointment',
   pattern: 'change pattern',
   removePattern: 'remove pattern',
+  pay: 'change pay',
+  payslip: 'change payslip',
   settings: 'change setting',
 } as const;

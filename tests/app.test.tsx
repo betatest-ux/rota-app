@@ -334,3 +334,59 @@ it('warns about a short rest before a shift is saved', async () => {
   await act(async () => router.push('/shift/new?date=2027-01-08'));
   screen.getByRole('button', { name: /^Rest between shifts/ });
 });
+
+it('estimates pay, and finds the shift missing from a payslip', async () => {
+  await setUp();
+  const work = (start: string, end: string) => [{ kind: 'work' as const, start, end }];
+  const rota = store();
+  rota.change('shift', () => {
+    const jobId = rota.jobs()[0]!.id;
+    const shift = {
+      jobId,
+      status: 'worked' as const,
+      origin: 'manual' as const,
+      userEdited: false,
+    };
+    rota.save('shift', {
+      ...shift,
+      id: 'mon',
+      date: '2027-01-04',
+      segments: work('08:00', '16:00'),
+    });
+    rota.save('shift', {
+      ...shift,
+      id: 'sun',
+      date: '2027-01-03',
+      segments: work('08:00', '14:00'),
+    });
+  });
+  await openTab('Pay');
+  await press('Set up my pay');
+  await press('Add an hourly rate');
+  await fireEvent.changeText(screen.getByLabelText('Pounds an hour'), '12.x');
+  expect(screen.getByText('Enter an amount, such as 12.71.')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Pounds an hour'), '13');
+  expect(screen.getByLabelText('Starts on').props.value).toBe('2027-01-03');
+  await press('Save');
+  await press('Add extra pay');
+  await press('Sundays', 'radio');
+  await fireEvent.changeText(screen.getByLabelText('Extra pounds an hour'), '1.50');
+  expect(screen.getByText('£1.50 an hour more, Sundays')).toBeTruthy();
+  await press('Save');
+  await act(async () => router.back());
+  expect(screen.getByText('£191.00')).toBeTruthy();
+  expect(screen.getByText(/^Nothing stands out. £13.00 an hour on average/)).toBeTruthy();
+
+  await press('Check my payslip');
+  await fireEvent.changeText(screen.getByLabelText('Gross pay'), '87.00');
+  expect(screen.getByText(/£104.00 less than the app expects/)).toBeTruthy();
+  expect(screen.getByText(/the pay for this shift, so it may have been missed/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^Monday 4 January 2027/ })).toBeTruthy();
+  await press('Add a deduction');
+  await fireEvent.changeText(screen.getByLabelText('Name, such as Tax'), 'Tax');
+  await fireEvent.changeText(screen.getByLabelText('Amount'), '7');
+  await fireEvent.changeText(screen.getByLabelText('Net pay'), '79');
+  expect(screen.getByText(/comes to £80.00/)).toBeTruthy();
+  await press('Save');
+  expect(screen.getByText('Payslip saved: £87.00')).toBeTruthy();
+});

@@ -40,7 +40,10 @@ export const workedExamples: { name: string; actual: () => unknown; expected: un
       grossPay({
         duties: [sleepInDuty],
         period: { start: '2026-05-01', end: '2026-05-31' },
-        terms: { baseRates: basic(13), flatPayments: { sleep_in: pounds(60) } },
+        terms: {
+          baseRates: basic(13),
+          flatPayments: [{ id: 'sleep-in', per: 'sleep_in', amount: pounds(60) }],
+        },
       }).total,
     expected: pounds(277.75),
   },

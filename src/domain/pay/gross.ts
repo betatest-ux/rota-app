@@ -12,8 +12,10 @@ import { addDays, mondayOf, weekday, type Period } from '../time/periods';
 
 /** Money is in ten-thousandths of a pound. 5000 basis points is half as much again. */
 export type Extra = { type: 'amount'; amount: number } | { type: 'percent'; basisPoints: number };
+/** The shifts a rule is for, by the date they start. Left out means for ever. */
+export type Dated = { startsOn?: string; endsOn?: string };
 export type BaseRate = { amount: number; effectiveFrom: string; kind?: SegmentKind };
-export type Enhancement = {
+export type Enhancement = Dated & {
   id: string;
   extra: Extra;
   /** 0 is Monday, 6 is Sunday. Hours after midnight belong to the new day. */
@@ -25,23 +27,28 @@ export type Enhancement = {
   /** The whole shift follows the day and time it starts, instead of hour by hour. */
   wholeShift?: boolean;
 };
-export type Overtime = {
+export type Overtime = Dated & {
+  id?: string;
   per: 'day' | 'week' | 'month' | 'pay_period';
   afterMinutes: number;
   extra: Extra;
 };
+export type FlatPayment = Dated & {
+  id: string;
+  /** Once for each part of this kind, or once for the whole shift. */
+  per: SegmentKind | 'shift';
+  amount: number;
+};
 export type PayTerms = CountOptions & {
   baseRates: BaseRate[];
   enhancements?: Enhancement[];
-  /** For contracted hours, use a weekly threshold equal to them. */
-  overtime?: Overtime;
+  /**
+   * For contracted hours, use a weekly threshold equal to them. Where several apply to the same
+   * minute, such as after 40 hours and after 48, only the highest is paid.
+   */
+  overtime?: Overtime | Overtime[];
   combine?: 'stack' | 'highest';
-  flatPayments?: {
-    sleep_in?: number;
-    on_call_home?: number;
-    on_call_site?: number;
-    shift?: number;
-  };
+  flatPayments?: FlatPayment[];
   /** Some employers pay a flat night when the clocks change. */
   clockChangePay?: 'real' | 'flat';
 };
@@ -70,10 +77,14 @@ const toPence = (amount: number) => Math.round(amount / PENNY) * PENNY;
 /** Multiplies before dividing, so each line is rounded once and only once. */
 const perHour = (rate: number, minutes: number) => toPence((rate * minutes) / 60);
 
+const isOn = (rule: Dated, date: string) =>
+  (!rule.startsOn || date >= rule.startsOn) && (!rule.endsOn || date <= rule.endsOn);
+
 const extraRate = (extra: Extra, base: number) =>
   extra.type === 'amount' ? extra.amount : (base * extra.basisPoints) / 10_000;
 
-function baseRate(rates: BaseRate[], date: string, kind: SegmentKind): number {
+/** Null when the user has not said what they are paid on that date. */
+export function rateOn(rates: BaseRate[], date: string, kind: SegmentKind): number | null {
   const latest = (own: BaseRate[]) =>
     own
       .filter((rate) => rate.effectiveFrom <= date)
@@ -81,8 +92,12 @@ function baseRate(rates: BaseRate[], date: string, kind: SegmentKind): number {
   const found =
     latest(rates.filter((rate) => rate.kind === kind)) ??
     latest(rates.filter((rate) => !rate.kind));
-  if (!found) throw new RangeError(`No hourly rate for ${date}`);
-  return found.amount;
+  return found?.amount ?? null;
+}
+function baseRate(rates: BaseRate[], date: string, kind: SegmentKind): number {
+  const rate = rateOn(rates, date, kind);
+  if (rate === null) throw new RangeError(`No hourly rate for ${date}`);
+  return rate;
 }
 
 function applies(
@@ -137,7 +152,7 @@ export function grossPay(options: {
   bankHolidays?: ReadonlySet<string>;
 }): GrossPay {
   const { period, terms, bankHolidays = new Set<string>() } = options;
-  const { enhancements = [], overtime, combine = 'stack', flatPayments = {} } = terms;
+  const { combine = 'stack', flatPayments = [] } = terms;
   const lines = new Map<string, PayLine>();
   const add = (kind: PayLine['kind'], id: string, rate: number, minutes: number, count = 0) => {
     const key = `${kind}|${id}|${rate}`;
@@ -155,7 +170,12 @@ export function grossPay(options: {
     .sort((a, b) => a.start - b.start);
   for (const duty of duties) {
     const inPeriod = duty.date >= period.start;
-    const key = overtime && overtimeKey(overtime.per, duty, period);
+    const enhancements = (terms.enhancements ?? []).filter((rule) => isOn(rule, duty.date));
+    const overtimes = [terms.overtime ?? []].flat().map((rule, i) => ({
+      ...{ rule, on: isOn(rule, duty.date) },
+      // Hours worked before a rule starts still count towards its threshold.
+      key: `${i} ${overtimeKey(rule.per, duty, period)}`,
+    }));
     for (const segment of duty.segments) {
       const counts = countSegment(segment, terms);
       const flat = terms.clockChangePay === 'flat' && counts.paidMinutes > 0;
@@ -175,13 +195,18 @@ export function grossPay(options: {
         slices.map((slice) => slice.minutes),
       );
       slices.forEach((slice, i) => {
-        const before = key ? (soFar.get(key) ?? 0) : 0;
         const all = minutes[i]!;
-        if (key) soFar.set(key, before + all);
+        /** How much of the end of this slice is past each threshold, longest first. */
+        const over = overtimes
+          .map(({ rule, on, key }) => {
+            const total = (soFar.get(key) ?? 0) + all;
+            soFar.set(key, total);
+            const past = on ? Math.min(all, Math.max(0, total - rule.afterMinutes)) : 0;
+            return { rule, past, rate: extraRate(rule.extra, base) };
+          })
+          .filter(({ past }) => past > 0)
+          .sort((a, b) => b.past - a.past);
         if (!inPeriod) return;
-        const over = overtime
-          ? Math.min(all, Math.max(0, before + all - overtime.afterMinutes))
-          : 0;
         const matching = enhancements.filter((rule) =>
           applies(rule, rule.wholeShift ? duty.start : slice.start, segment.kind, bankHolidays),
         );
@@ -190,18 +215,21 @@ export function grossPay(options: {
           id: rule.id,
           rate: extraRate(rule.extra, base),
         }));
-        const addExtras = (length: number, isOvertime: boolean) => {
+        const addExtras = (length: number, reached: typeof over) => {
           const own: { kind: PayLine['kind']; id: string; rate: number }[] = [...extras];
-          if (isOvertime && overtime) {
-            own.push({ kind: 'overtime', id: 'overtime', rate: extraRate(overtime.extra, base) });
+          const best = [...reached].sort((a, b) => b.rate - a.rate)[0];
+          if (best) {
+            own.push({ kind: 'overtime', id: best.rule.id ?? 'overtime', rate: best.rate });
           }
           own.sort((a, b) => b.rate - a.rate);
           for (const extra of combine === 'highest' ? own.slice(0, 1) : own) {
             if (length > 0) add(extra.kind, extra.id, extra.rate, length);
           }
         };
-        addExtras(all - over, false);
-        addExtras(over, true);
+        addExtras(all - (over[0]?.past ?? 0), []);
+        over.forEach(({ past }, at) =>
+          addExtras(past - (over[at + 1]?.past ?? 0), over.slice(0, at + 1)),
+        );
       });
       if (!inPeriod) continue;
       add('basic', 'basic', base, paid);
@@ -210,11 +238,11 @@ export function grossPay(options: {
       countedPay += (base * Math.min(paid - breakMinutes, counts.minimumWageMinutes)) / 60;
     }
     if (!inPeriod) continue;
-    if (flatPayments.shift) add('flat', 'shift', flatPayments.shift, 0, 1);
-    for (const kind of ['sleep_in', 'on_call_home', 'on_call_site'] as const) {
-      const amount = flatPayments[kind];
-      const count = duty.segments.filter((segment) => segment.kind === kind).length;
-      if (amount && count > 0) add('flat', kind, amount, 0, count);
+    for (const payment of flatPayments.filter((each) => isOn(each, duty.date))) {
+      const { id, per, amount } = payment;
+      const count =
+        per === 'shift' ? 1 : duty.segments.filter((segment) => segment.kind === per).length;
+      if (amount > 0 && count > 0) add('flat', id, amount, 0, count);
     }
   }
 

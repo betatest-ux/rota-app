@@ -3,6 +3,7 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { PayTerms } from '@/domain/pay/gross';
 import type { Cycle } from '@/domain/patterns/pattern';
 import type { SegmentInput, SegmentKind } from '@/domain/shifts/duty';
+import type { Payday } from '@/domain/time/paydays';
 import type { PeriodRule } from '@/domain/time/periods';
 import type { Nation } from '@/rules';
 
@@ -26,6 +27,9 @@ export type PayOptions = Pick<
 > & {
   /** When pay periods start and how long they are. Left out until the user says. */
   period?: PeriodRule;
+  payday?: Payday;
+  /** Left out means leave is estimated at the hourly rate. */
+  leavePaid?: boolean;
 };
 
 export const job = sqliteTable('job', {

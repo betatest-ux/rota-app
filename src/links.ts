@@ -31,6 +31,7 @@ export const official = {
     weeklyHours: 'https://www.gov.uk/maximum-weekly-working-hours',
     nights: 'https://www.gov.uk/night-working-hours',
     young: 'https://www.gov.uk/rest-breaks-work/young-workers',
+    minimumWage: 'https://www.gov.uk/national-minimum-wage',
     advice: 'https://www.acas.org.uk/contact',
   },
   northernIreland: {
@@ -38,6 +39,7 @@ export const official = {
     weeklyHours: 'https://www.nidirect.gov.uk/articles/working-time-limits-48-hour-week',
     nights: 'https://www.nidirect.gov.uk/articles/working-night',
     young: 'https://www.nidirect.gov.uk/articles/rest-breaks',
+    minimumWage: 'https://www.nidirect.gov.uk/articles/national-minimum-wage-and-living-wage',
     advice: 'https://www.lra.org.uk/contact',
   },
 } as const;

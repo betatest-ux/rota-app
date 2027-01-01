@@ -208,7 +208,11 @@ describe('flat payments', () => {
       duty('2026-05-06', '09:00', '10:00'),
     ];
     const result = pay(duties, {
-      flatPayments: { sleep_in: pounds(60), on_call_home: pounds(20), shift: pounds(5) },
+      flatPayments: [
+        { id: 'sleep_in', per: 'sleep_in', amount: pounds(60) },
+        { id: 'on_call_home', per: 'on_call_home', amount: pounds(20) },
+        { id: 'shift', per: 'shift', amount: pounds(5) },
+      ],
     });
     expect(result.total).toBe(pounds(60 + 20 + 15 + 12));
     expect(result.leftOutOfMinimumWage).toBe(pounds(95));
@@ -355,7 +359,7 @@ test('hourly rates on a line are whole units of money', () => {
 describe('edges', () => {
   test('kinds of flat payment that did not happen are not listed', () => {
     const result = pay([duty('2026-05-04', '09:00', '10:00')], {
-      flatPayments: { sleep_in: pounds(60) },
+      flatPayments: [{ id: 'sleep_in', per: 'sleep_in', amount: pounds(60) }],
     });
     expect(result.lines.map((l) => l.kind)).toEqual(['basic']);
   });
@@ -430,4 +434,65 @@ describe('order and thresholds', () => {
       line(pay([duty('2026-05-04', '08:00', '18:00')], { enhancements: [all] }), 'enhancement'),
     ).toEqual([[600, pounds(10)]]);
   });
+});
+
+describe('rules that change', () => {
+  const days = ['2026-05-09', '2026-05-10'].map((date) => duty(date, '09:00', '17:00'));
+  const before = { endsOn: '2026-05-09' };
+  const after = { startsOn: '2026-05-10' };
+  const amount = (value: number) => ({ type: 'amount' as const, amount: pounds(value) });
+  test('a new extra rate or flat payment leaves earlier shifts alone', () => {
+    const result = pay(days, {
+      enhancements: [
+        { id: 'old', extra: amount(1), ...before },
+        { id: 'new', extra: amount(2), ...after },
+      ],
+      flatPayments: [
+        { id: 'then', per: 'shift', amount: pounds(5), ...before },
+        { id: 'now', per: 'shift', amount: pounds(7), ...after },
+      ],
+    });
+    expect(result.lines.map(({ id, amount: paid }) => [id, paid / 10_000])).toEqual(
+      expect.arrayContaining([
+        ...[
+          ['old', 8],
+          ['new', 16],
+          ['then', 5],
+          ['now', 7],
+        ],
+      ]),
+    );
+    expect(result.total).toBe(pounds(192 + 24 + 12));
+  });
+  test('overtime starts from its date, but earlier hours still count towards it', () => {
+    const overtime = { per: 'week' as const, afterMinutes: 600, extra: amount(6) };
+    const week = ['2026-05-04', '2026-05-05', '2026-05-06'].map((d) => duty(d, '09:00', '17:00'));
+    expect(line(pay(week, { overtime }), 'overtime')).toEqual([[840, pounds(84)]]);
+    expect(
+      line(pay(week, { overtime: { ...overtime, startsOn: '2026-05-06' } }), 'overtime'),
+    ).toEqual([[480, pounds(48)]]);
+  });
+});
+
+test('with several overtime rules, each minute gets only the highest', () => {
+  const week = [0, 1, 2, 3, 4].map((d) => duty(addDays('2026-05-04', d), '08:00', '18:00'));
+  const half = { type: 'percent' as const, basisPoints: 5000 };
+  const double = { type: 'percent' as const, basisPoints: 10_000 };
+  const overtime = [
+    { id: 'after-40', per: 'week' as const, afterMinutes: 40 * 60, extra: half },
+    { id: 'after-48', per: 'week' as const, afterMinutes: 48 * 60, extra: double },
+  ];
+  const result = pay(week, { overtime });
+  const found = result.lines.map(({ id, minutes, amount }) => [id, minutes, amount / 10_000]);
+  expect(found).toEqual(
+    expect.arrayContaining([
+      ['after-40', 480, 48],
+      ['after-48', 120, 24],
+    ]),
+  );
+  expect(pay(week, { overtime: [...overtime].reverse() }).total).toBe(result.total);
+  // The same answer as counting it in two goes.
+  const daily = { id: 'day', per: 'day' as const, afterMinutes: 540, extra: double };
+  const both = pay(week, { overtime: [overtime[0]!, daily] });
+  expect(both.total).toBe(pounds(600 + 5 * 12 + 9 * 6));
 });

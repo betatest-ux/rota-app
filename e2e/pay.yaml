@@ -1,0 +1,36 @@
+# An hourly rate, a sleep-in payment, the estimate and a payslip check. Run after hours.yaml.
+appId: com.socialcarekit.myshiftworkcalendar
+---
+- launchApp
+- tapOn: 'Pay'
+- tapOn: 'Set up my pay'
+- tapOn: 'Add an hourly rate'
+- tapOn: 'Pounds an hour'
+- inputText: '13.10'
+- takeScreenshot: pay-1-rate
+- tapOn: 'Save'
+- assertVisible: '£13.10 an hour.*'
+- scrollUntilVisible:
+    element: 'Add extra pay'
+    centerElement: true
+- tapOn: 'Add extra pay'
+- tapOn: 'Each sleep-in'
+- tapOn: 'Amount, in pounds'
+- inputText: '60'
+- takeScreenshot: pay-2-extra
+- tapOn: 'Save'
+- assertVisible: '£60.00 for each sleep-in.*'
+- takeScreenshot: pay-3-my-pay
+- stopApp
+- launchApp
+- tapOn: 'Pay'
+- assertVisible: 'Estimated pay'
+- takeScreenshot: pay-4-estimate
+- scrollUntilVisible:
+    element: 'Check my payslip'
+    centerElement: true
+- tapOn: 'Check my payslip'
+- tapOn: 'Gross pay'
+- inputText: '100'
+- assertVisible: 'Compared with your rota'
+- takeScreenshot: pay-5-payslip
