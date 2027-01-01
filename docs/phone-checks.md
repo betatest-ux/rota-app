@@ -1,6 +1,6 @@
 # Checks to do on real phones
 
-These need about 30 minutes per phone. A build made before 1 January 2027 does not have the backup parts, so make a new one. Nothing here goes to a store.
+These need about 45 minutes per phone. Make a new build first: older ones do not have the calendar. Nothing here goes to a store.
 
 ## Get the app onto the phone
 
@@ -17,9 +17,22 @@ npx eas-cli@latest build --profile preview --platform android
 
 For the iPhone, use `--platform ios`. It needs a paid Apple Developer account. Run `npx eas-cli@latest device:create` first, to register the phone.
 
-## The checks
+## Using the calendar
 
-Open the app and tap **Open phone checks**.
+Start as a new user would, and time yourself.
+
+1. Open the app, type your workplace, pick your shifts and tap **Open my calendar**.
+2. Tap **Add shifts** and put in a whole month of your real rota. **Write down how long it took from opening the app.** The aim is under two minutes.
+3. Swipe quickly through a year of months, then scroll the list. Say if it ever sticks.
+4. Open a shift, change its times with the phone's own clock, add a picture with the camera, and save.
+5. Turn on the dark theme and the largest text size you would ever use. Say if anything is cut off.
+6. If you can, turn on TalkBack or VoiceOver and add one shift.
+
+Say which words, colours or shift types are not what people at work would use.
+
+## The built-in checks
+
+Tap **More**, then **Open phone checks**.
 
 | Check | What to do | Good result |
 |---|---|---|
@@ -34,7 +47,7 @@ Only do the last check with a spare phone. **Do not reset a phone you rely on.**
 
 ## Keeping a backup in the cloud
 
-This is the most useful check, because only a real phone with your own account can show it. Go back to the first screen and tap **Back up or restore**.
+This is the most useful check, because only a real phone with your own account can show it. Go back to **More** and tap **Back up or restore**.
 
 1. Tap **Choose where to keep it** and pick Google Drive on Android, or iCloud Drive on iPhone. The app should say "Backed up."
 2. Close the app fully, open it again, go back to the same screen and tap **Back up now**. It should say "Backed up." without asking where.
