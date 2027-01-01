@@ -3,6 +3,7 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { PayTerms } from '@/domain/pay/gross';
 import type { Cycle } from '@/domain/patterns/pattern';
 import type { SegmentInput, SegmentKind } from '@/domain/shifts/duty';
+import type { PeriodRule } from '@/domain/time/periods';
 import type { Nation } from '@/rules';
 
 /*
@@ -19,6 +20,14 @@ const stamped = { id: text('id').primaryKey(), updatedAt: integer('updated_at').
 const yesNo = (name: string) => integer(name, { mode: 'boolean' });
 const json = <T>(name: string) => text(name, { mode: 'json' }).$type<T>();
 
+export type PayOptions = Pick<
+  PayTerms,
+  'hourly' | 'suitableSleepingFacilities' | 'combine' | 'clockChangePay'
+> & {
+  /** When pay periods start and how long they are. Left out until the user says. */
+  period?: PeriodRule;
+};
+
 export const job = sqliteTable('job', {
   ...stamped,
   name: text('name').notNull(),
@@ -31,10 +40,7 @@ export const job = sqliteTable('job', {
   startDate: text('start_date'),
   endDate: text('end_date'),
   /** How this job pays, apart from the rates themselves, which are in `pay_rule`. */
-  payOptions:
-    json<Pick<PayTerms, 'hourly' | 'suitableSleepingFacilities' | 'combine' | 'clockChangePay'>>(
-      'pay_options',
-    ).notNull(),
+  payOptions: json<PayOptions>('pay_options').notNull(),
   position: integer('position').notNull(),
 });
 

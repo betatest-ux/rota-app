@@ -9,6 +9,7 @@ import {
   isNull,
   lte,
   max,
+  min,
   or,
   sql as raw,
 } from 'drizzle-orm';
@@ -189,6 +190,12 @@ export function createStore(options: { sql: Sql; now: () => number }) {
     shiftTypes: () => ready.shiftTypes.all(),
     /** Includes both dates. A night that starts the day before is not included. */
     shiftsBetween: (from: string, to: string) => ready.shiftsBetween.all({ from, to }),
+    /** The date of the first shift in the app. */
+    firstShift: () =>
+      db
+        .select({ date: min(shift.date) })
+        .from(shift)
+        .all()[0]?.date ?? null,
     /** Every appointment that covers any of the days. */
     appointmentsBetween: (from: string, to: string) => ready.appointmentsBetween.all({ from, to }),
     patterns: () => db.select().from(pattern).orderBy(asc(pattern.name), asc(pattern.id)).all(),

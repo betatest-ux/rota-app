@@ -275,3 +275,62 @@ it('stops a pattern, and makes new times reach the shifts to come', async () => 
   screen.getByText('Repeats every 4 days · Stops on Friday 15 January');
   expect(shifts().map(({ date }) => date.slice(8))).toEqual(['06', '07', '10', '11', '14']);
 });
+
+const shiftOn = (date: string, start: string, end: string, more = {}) => {
+  const rota = store();
+  const segments = [{ kind: 'work' as const, start, end, ...more }];
+  rota.change('add', () =>
+    rota.save('shift', {
+      ...{ id: `test-${date}`, jobId: rota.jobs()[0]!.id, date, shiftTypeId: null },
+      ...{ status: 'planned', origin: 'manual', segments, userEdited: true },
+    }),
+  );
+};
+const reopen = async () => {
+  await screen.unmount();
+  await openApp();
+};
+
+it('adds up the week, and lets a shift say what really happened', async () => {
+  await setUp();
+  shiftOn('2027-01-04', '07:00', '14:30', { unpaidBreakMinutes: 30 });
+  shiftOn('2027-01-08', '07:00', '14:30', { unpaidBreakMinutes: 30 });
+  await reopen();
+  await openTab('Hours');
+  expect(screen.getAllByText('14 hours')).not.toHaveLength(0);
+  screen.getByText('2 shifts');
+
+  await act(async () => router.push('/shift/test-2027-01-04'));
+  await press('45 minutes', 'radio');
+  await fireEvent(screen.getByRole('switch', { name: 'I missed my break' }), 'valueChange', true);
+  await press('Save');
+  expect(shifts()[0]).toMatchObject({
+    status: 'worked',
+    actualSegments: [{ end: '15:15', unpaidBreakMinutes: 0 }],
+  });
+  expect(screen.getAllByText('15 hours 15 minutes')).not.toHaveLength(0);
+  screen.getByText('1 shift did not go to plan: 1 hour 15 minutes more paid time.');
+});
+
+it('points out a short rest and explains it, and can be told to stop', async () => {
+  await setUp();
+  shiftOn('2027-01-07', '14:00', '22:00', { unpaidBreakMinutes: 30 });
+  shiftOn('2027-01-08', '07:00', '14:30', { unpaidBreakMinutes: 30 });
+  await reopen();
+  await openTab('Hours');
+  await press(/^Rest between shifts, Fri 8 Jan: 9 hours between these shifts/);
+  screen.getByText('Why am I seeing this?');
+  screen.getByText(/right to 11 hours of rest/);
+  screen.getByRole('link', { name: /Acas: 0300 123 1100/ });
+  await press('Stop showing this check');
+  expect(screen.queryByText(/Rest between shifts/)).toBeNull();
+  screen.getByText('Nothing stands out.');
+});
+
+it('warns about a short rest before a shift is saved', async () => {
+  await setUp();
+  shiftOn('2027-01-07', '14:00', '22:00', { unpaidBreakMinutes: 30 });
+  await reopen();
+  await act(async () => router.push('/shift/new?date=2027-01-08'));
+  screen.getByRole('button', { name: /^Rest between shifts/ });
+});

@@ -33,9 +33,10 @@ const numberOrNone = (text: string) => {
 export function PartsEditor(props: {
   segments: SegmentInput[];
   date: string | null;
+  title?: string;
   onChange: (segments: SegmentInput[]) => void;
 }) {
-  const { segments, date, onChange } = props;
+  const { segments, date, onChange, title = t.edit.parts } = props;
   const [open, setOpen] = useState<number | null>(segments.length > 1 ? null : 0);
   const [details, setDetails] = useState(false);
   const change = (at: number, part: Partial<SegmentInput>) =>
@@ -46,7 +47,7 @@ export function PartsEditor(props: {
   const many = segments.length > 1;
 
   return (
-    <Card title={t.edit.parts}>
+    <Card title={title}>
       {segments.map((part, i) => {
         const minutes = (field: 'unpaidBreakMinutes' | 'paidBreakMinutes' | 'activeMinutes') => ({
           value: part[field] === undefined ? '' : String(part[field]),

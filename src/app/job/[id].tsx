@@ -11,6 +11,7 @@ import { Body, Notice } from '@/ui/Card';
 import { ColourPicker } from '@/ui/ColourPicker';
 import { Choices, Field, Labelled } from '@/ui/Field';
 import { Screen } from '@/ui/Screen';
+import { PayPeriodFields, isPeriod } from '@/ui/hours/PayPeriodFields';
 import { DateField } from '@/ui/TimeField';
 import { confirm } from '@/ui/confirm';
 import { useLeaveCheck } from '@/ui/useLeaveCheck';
@@ -57,6 +58,7 @@ export default function JobScreen() {
   const { row, hours } = draft;
   const change = (part: Partial<NewRow<'job'>>) => setDraft({ hours, row: { ...row, ...part } });
   const minutes = minutesFrom(hours);
+  const badPeriod = !isPeriod(row.payOptions.period);
   const badDates = !!row.startDate && !!row.endDate && row.endDate < row.startDate;
 
   return (
@@ -80,7 +82,7 @@ export default function JobScreen() {
           <Button
             grow
             label={t.edit.save}
-            disabled={row.name.trim() === '' || minutes === undefined || badDates}
+            disabled={row.name.trim() === '' || minutes === undefined || badDates || badPeriod}
             onPress={() => {
               leave();
               store.change('job', () =>
@@ -130,6 +132,10 @@ export default function JobScreen() {
         maxLength={6}
       />
       {minutes === undefined ? <Notice>{t.edit.badHours}</Notice> : null}
+      <PayPeriodFields
+        value={row.payOptions.period}
+        onChange={(period) => change({ payOptions: { ...row.payOptions, period } })}
+      />
       <Field
         label={t.edit.employer}
         value={row.employer ?? ''}

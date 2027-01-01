@@ -41,6 +41,13 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="hours"
+        options={{
+          title: t.hours.tab,
+          tabBarIcon: ({ color }) => <Icon name="clock" color={color as string} />,
+        }}
+      />
+      <Tabs.Screen
         name="more"
         options={{
           title: t.more.tab,

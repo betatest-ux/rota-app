@@ -23,3 +23,22 @@ export const links = {
   reportError: 'https://socialcarekit.com/report-error/',
   contact: 'https://socialcarekit.com/contact/',
 } as const;
+
+/** Official guidance, and who to ring. Northern Ireland has its own. */
+export const official = {
+  greatBritain: {
+    rest: 'https://www.gov.uk/rest-breaks-work',
+    weeklyHours: 'https://www.gov.uk/maximum-weekly-working-hours',
+    nights: 'https://www.gov.uk/night-working-hours',
+    young: 'https://www.gov.uk/rest-breaks-work/young-workers',
+    advice: 'https://www.acas.org.uk/contact',
+  },
+  northernIreland: {
+    rest: 'https://www.nidirect.gov.uk/articles/rest-breaks',
+    weeklyHours: 'https://www.nidirect.gov.uk/articles/working-time-limits-48-hour-week',
+    nights: 'https://www.nidirect.gov.uk/articles/working-night',
+    young: 'https://www.nidirect.gov.uk/articles/rest-breaks',
+    advice: 'https://www.lra.org.uk/contact',
+  },
+} as const;
+export type Official = keyof typeof official.greatBritain;

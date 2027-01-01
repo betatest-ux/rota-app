@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { differenceFrom } from '@/domain/hours/actual';
 import { t } from '@/i18n/en-GB';
 import type { Appointment, Day, Shift } from '@/services/calendar/days';
 import { Icon } from '@/ui/Icon';
@@ -23,6 +24,7 @@ export function ShiftRow(props: {
   const jobName = looks.jobName(shift.jobId);
   const jobColour = looks.jobColour(shift.jobId);
   const spoken = describe(shift, looks, clash);
+  const different = differenceFrom(shift, shift.actualSegments);
   const details = [
     withDate ? t.dates.dayAndYear(shift.date) : undefined,
     jobName,
@@ -48,6 +50,7 @@ export function ShiftRow(props: {
             {t.calendar.parts(shift.segments)}
           </Text>
         ) : null}
+        {different ? <Text kind="small">{t.happened.summary(different)}</Text> : null}
         {details.length > 0 ? (
           <Text kind="small" soft>
             {details.join(' · ')}

@@ -16,6 +16,7 @@ import {
   statuses,
 } from './calendar';
 import * as dates from './dates';
+import { checkWords, happened, hours, nextSteps, payPeriods } from './hours';
 import { icons } from './icons';
 import { patterns } from './patterns';
 import { undoLabels } from './undo';
@@ -73,6 +74,7 @@ export const t = {
   dates,
   icons,
   patterns,
+  ...{ hours, checkWords, nextSteps, happened, payPeriods },
   ...{ calendar, edit, setup, search, more, kinds, statuses, nations, starterNames },
   app: {
     name: 'My Shift Work Calendar',

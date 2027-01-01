@@ -5,8 +5,9 @@ import { resolveDuty, type Duty } from '../shifts/duty';
 import { addDays, daysBetween } from '../time/periods';
 import { limitsOn, minutesInWindow } from './rest';
 
-/** Working time for each date that has a shift. A night counts on the date it starts. */
-function workingByDate(duties: Duty[]): [string, number][] {
+/** Working time for each date that has a shift, in order. A night counts on the date it starts. */
+export type WorkingByDate = [date: string, minutes: number][];
+export function workingByDate(duties: Duty[]): WorkingByDate {
   const dates = new Map<string, number>();
   for (const duty of duties) {
     const { workingMinutes } = countHours(duty);
@@ -14,8 +15,7 @@ function workingByDate(duties: Duty[]): [string, number][] {
   }
   return [...dates].sort(([a], [b]) => a.localeCompare(b));
 }
-const sum = (entries: [string, number][]) =>
-  entries.reduce((total, [, minutes]) => total + minutes, 0);
+const sum = (entries: WorkingByDate) => entries.reduce((total, [, minutes]) => total + minutes, 0);
 
 export type AverageWeek = {
   periodStart: string;
@@ -33,8 +33,10 @@ export type AverageWeek = {
  * one for each day of leave or sickness, and C is the number of weeks.
  * Pass the shifts from every job, including those after the period.
  */
-export function averageWeek(options: {
-  duties: Duty[];
+export const averageWeek = ({ duties, ...options }: AverageOptions & { duties: Duty[] }) =>
+  averageOf(workingByDate(duties), options);
+
+export type AverageOptions = {
   nation: Nation;
   periodEnd: string;
   /** Residential and other care that needs staff all day and night averages over longer. */
@@ -45,7 +47,9 @@ export function averageWeek(options: {
   employmentStart?: string;
   /** Dates of annual leave, sickness and family leave in the period. */
   excludedDays?: ReadonlySet<string>;
-}): AverageWeek {
+};
+/** The same, for working out many periods from one list. */
+export function averageOf(worked: WorkingByDate, options: AverageOptions): AverageWeek {
   const { periodEnd, agreedWeeks, employmentStart, excludedDays = new Set<string>() } = options;
   const { adult } = limitsOn(options.nation, periodEnd);
   const usual = options.roundTheClockCare
@@ -61,7 +65,6 @@ export function averageWeek(options: {
   const periodStart = joinedLater ? employmentStart : fullStart;
   const days = daysBetween(periodStart, periodEnd) + 1;
 
-  const worked = workingByDate(options.duties);
   const excluded = [...excludedDays].filter((d) => d >= periodStart && d <= periodEnd).length;
   const inPeriod = worked.filter(
     ([date]) => date >= periodStart && date <= periodEnd && !excludedDays.has(date),

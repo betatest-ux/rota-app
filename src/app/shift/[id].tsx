@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { ShiftStatus } from '@/db/schema';
 import type { NewRow } from '@/db/store';
 import { dateOf, dayNumber } from '@/domain/calendar/grid';
-import { findClashes } from '@/domain/shifts/duty';
+import { findClashes, resolveDuty } from '@/domain/shifts/duty';
 import { t } from '@/i18n/en-GB';
 import { useCalendar } from '@/services/calendar/CalendarProvider';
 import { isOn } from '@/services/calendar/days';
@@ -17,8 +17,10 @@ import { Screen } from '@/ui/Screen';
 import { ShiftMark, lookOf } from '@/ui/ShiftMark';
 import { DateField } from '@/ui/TimeField';
 import { describe, useLooks } from '@/ui/calendar/useLooks';
+import { Happened } from '@/ui/hours/Happened';
+import { ShiftChecks } from '@/ui/hours/Checks';
 import { useLeaveCheck } from '@/ui/useLeaveCheck';
-import { useToday } from '@/ui/useNow';
+import { useNow, useToday } from '@/ui/useNow';
 
 const ANY = { start: '09:00', end: '17:00' };
 
@@ -26,6 +28,7 @@ export default function ShiftScreen() {
   const { id, date } = useLocalSearchParams<{ id: string; date?: string }>();
   const { store, actions } = useCalendar();
   const today = useToday();
+  const now = useNow();
   const looks = useLooks();
   const isNew = id === 'new';
 
@@ -58,7 +61,10 @@ export default function ShiftScreen() {
   const { row, pictures } = draft;
   const change = (part: Partial<NewRow<'shift'>>) =>
     setDraft({ pictures, row: { ...row, ...part } });
-  const fits = lengthOf(row.segments, row.date) !== null;
+  const fits =
+    lengthOf(row.segments, row.date) !== null &&
+    (!row.actualSegments || lengthOf(row.actualSegments, row.date) !== null);
+  const begun = fits && resolveDuty(row).start <= now;
   const around = store
     .shiftsBetween(dateOf(dayNumber(row.date) - 3), dateOf(dayNumber(row.date) + 3))
     .filter((shift) => shift.id !== row.id && isOn(shift.status));
@@ -105,6 +111,15 @@ export default function ShiftScreen() {
       }
     >
       <Stack.Screen options={{ title: isNew ? t.edit.newShift : t.edit.shift }} />
+      {/* People open a finished shift to say how it went. */}
+      {!isNew && isOn(row.status) && (begun || row.actualSegments) ? (
+        <Happened
+          row={row}
+          onChange={(actual) =>
+            change({ ...actual, ...(actual.actualSegments ? { status: 'worked' } : {}) })
+          }
+        />
+      ) : null}
       {looks.jobs.length > 1 ? (
         <Choices
           label={t.edit.job}
@@ -122,7 +137,8 @@ export default function ShiftScreen() {
         }))}
         onChange={(shiftTypeId) => {
           const type = usable.find((each) => each.id === shiftTypeId)!;
-          change({ shiftTypeId, segments: type.segments, status: type.status });
+          const { segments, status } = type;
+          change({ shiftTypeId, segments, status, actualSegments: null, actualReason: null });
         }}
       />
       <DateField label={t.edit.date} value={row.date} onChange={(next) => change({ date: next })} />
@@ -142,8 +158,12 @@ export default function ShiftScreen() {
         key={row.shiftTypeId}
         segments={row.segments}
         date={row.date}
-        onChange={(segments) => change({ segments })}
+        onChange={(segments) =>
+          // The quick entries are worked out from the plan, so a new plan starts them again.
+          change({ segments, actualSegments: null, actualReason: null })
+        }
       />
+      {fits && isOn(row.status) ? <ShiftChecks row={row} /> : null}
       <Choices
         label={t.edit.status}
         value={row.status}

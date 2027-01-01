@@ -559,6 +559,8 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 **Done when:** each check has a test for the exact limit, just below it and just above it, and its text has been compared with GOV.UK.
 
+**Status, 1 January 2027:** built, with those tests and that comparison done. Decision note 14 has the choices made. **Still open:** an employment adviser or Acas to read notes 10 and 14.
+
 ### Phase 6: Pay
 - Rates, automatic overtime, enhancements, pay periods, gross estimate, minimum wage check, payslip check.
 

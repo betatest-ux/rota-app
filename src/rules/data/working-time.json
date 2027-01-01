@@ -18,7 +18,9 @@
       "nightStart": "23:00",
       "nightEnd": "06:00",
       "nightWorkerMinutes": 180,
-      "nightAverageMinutes": 480
+      "nightAverageMinutes": 480,
+      "optOutNoticeDays": 7,
+      "optOutNoticeMostMonths": 3
     },
     "young": {
       "dailyMinutes": 480,
@@ -50,7 +52,9 @@
       "nightStart": "23:00",
       "nightEnd": "06:00",
       "nightWorkerMinutes": 180,
-      "nightAverageMinutes": 480
+      "nightAverageMinutes": 480,
+      "optOutNoticeDays": 7,
+      "optOutNoticeMostMonths": 3
     },
     "young": {
       "dailyMinutes": 480,

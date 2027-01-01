@@ -129,7 +129,7 @@ export const edit = {
   type: 'Shift type',
   job: 'Job',
   date: 'Date',
-  status: 'What happened',
+  status: 'Mark this shift as',
   parts: 'Times',
   part: (number: number) => `Part ${number}`,
   partKind: 'Type of work',

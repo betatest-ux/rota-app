@@ -40,6 +40,9 @@ export type AdultLimits = {
   nightEnd: string;
   nightWorkerMinutes: number;
   nightAverageMinutes: number;
+  /** To cancel an opt-out: at least these days, and up to these months if the agreement says so. */
+  optOutNoticeDays: number;
+  optOutNoticeMostMonths: number;
 };
 export type YoungLimits = {
   dailyMinutes: number;

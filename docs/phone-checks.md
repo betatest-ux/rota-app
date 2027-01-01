@@ -27,7 +27,8 @@ Start as a new user would, and time yourself.
 4. Open a shift, change its times with the phone's own clock, add a picture with the camera, and save.
 5. Turn on the dark theme and the largest text size you would ever use. Say if anything is cut off.
 6. Set up your real pattern in **More**, **Patterns**. Say if the app's words for it are not the ones you use, or if your pattern cannot be entered.
-7. If you can, turn on TalkBack or VoiceOver and add one shift.
+7. Open **Hours**. Compare the week with what you know you worked, and read one of the checks. Say if anything in it is wrong or hard to follow.
+8. If you can, turn on TalkBack or VoiceOver and add one shift.
 
 Say which words, colours or shift types are not what people at work would use.
 

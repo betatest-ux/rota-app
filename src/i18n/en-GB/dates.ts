@@ -68,7 +68,8 @@ export const shiftTimes = (segments: SegmentInput[]) =>
 export const spokenShiftTimes = (segments: SegmentInput[]) =>
   `${spokenTime(segments[0]!.start)} to ${spokenTime(segments.at(-1)!.end)}${later(segments)}`;
 
-const some = (number: number, one: string) => `${number} ${one}${number === 1 ? '' : 's'}`;
+const some = (number: number, one: string) =>
+  `${number.toLocaleString('en-GB')} ${one}${number === 1 ? '' : 's'}`;
 /** 3 hours 20 minutes */
 export const length = (minutes: number) => {
   const hours = Math.floor(minutes / 60);

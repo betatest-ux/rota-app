@@ -1,0 +1,19 @@
+# Hours, a check with its explanation, and saying what really happened. Run after pattern.yaml.
+appId: com.socialcarekit.myshiftworkcalendar
+---
+- launchApp
+- tapOn: 'Hours'
+- assertVisible: 'Paid hours'
+- takeScreenshot: hours-1-week
+- tapOn: 'Month'
+- scrollUntilVisible:
+    element: 'No break entered.*'
+- tapOn: 'No break entered.*'
+- assertVisible: 'Why am I seeing this\?'
+- takeScreenshot: hours-2-why
+- tapOn: 'Close'
+- scrollUntilVisible:
+    element: 'Check settings'
+- tapOn: 'Check settings'
+- assertVisible: 'I am under 18'
+- takeScreenshot: hours-3-settings

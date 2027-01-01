@@ -52,6 +52,7 @@ function Screens() {
         <Stack.Screen name="shift-type/[id]" options={{ title: t.edit.shiftType }} />
         <Stack.Screen name="patterns" options={{ title: t.patterns.title }} />
         <Stack.Screen name="pattern/[id]" options={{ title: t.patterns.edit }} />
+        <Stack.Screen name="checks" options={{ title: t.hours.settings }} />
         <Stack.Screen name="search" options={{ title: t.search.title }} />
         <Stack.Screen name="settings" options={{ title: t.more.settings }} />
       </Stack.Protected>
