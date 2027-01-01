@@ -56,7 +56,7 @@ The test rota is made up: five years, three jobs, something in every table.
 **Never tried:** Google Drive, iCloud Drive, a file in a cloud bin, no signal while saving, and moving between two real phones. `docs/phone-checks.md` has the steps.
 
 Two faults were found this way and fixed:
-- Saving a shift was about five times slower than it needed to be.
+- Saving shifts was about four times slower than it needed to be (2.3 seconds to fill the test rota, now 0.5).
 - On the Backup screen, messages appeared above the part of the page being looked at.
 
-**"Replace" in the iPhone's Files screen loses the older file.** On the simulator, saving over a file with the same name got stuck all three times it was tried. Two of those waited 150 seconds. The older file was gone and the new one never arrived. The app did not say "Backed up." We do not know if a real iPhone does this. Since 1 January 2027 every file has its own name, so Files has no reason to offer it. Someone who types an older file's name by hand could still meet it.
+**"Replace" in the iPhone's Files screen loses the older file.** On the simulator, saving over a file with the same name got stuck all three times it was tried. Two of those waited 150 seconds. The older file was gone and the new one never arrived. The app did not say "Backed up." We do not know if a real iPhone does this. Since 1 January 2027 every file has its own name, so Files has no reason to offer it. The iPhone test now saves twice in the same place and checks this. Someone who types an older file's name by hand could still meet it.
