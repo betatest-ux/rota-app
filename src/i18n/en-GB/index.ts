@@ -4,6 +4,21 @@ import type { CopyReason } from '@/services/backup/copies';
 import type { BackupProblem } from '@/services/backup/errors';
 import type { OpenProblem } from '@/services/calendar/open';
 
+import {
+  calendar,
+  edit,
+  kinds,
+  more,
+  nations,
+  search,
+  setup,
+  starterNames,
+  statuses,
+} from './calendar';
+import * as dates from './dates';
+import { icons } from './icons';
+import { undoLabels } from './undo';
+
 const when = (at: number) =>
   new Date(at).toLocaleString('en-GB', {
     timeZone: 'Europe/London',
@@ -45,16 +60,23 @@ const openProblems: Record<OpenProblem, string> = {
   failed: 'Something went wrong. Your rota has not been changed.',
 };
 
+/** Words for the last thing done. An older or newer version may have saved one we do not know. */
+const lastChange = (label: string) =>
+  (undoLabels as Record<string, string>)[label] ?? 'last change';
+
 // Every visible string lives in this folder. Plain British English: "rota", not "roster".
 export const t = {
   when,
+  lastChange,
+  dates,
+  icons,
+  ...{ calendar, edit, setup, search, more, kinds, statuses, nations, starterNames },
   app: {
     name: 'My Shift Work Calendar',
     tagline: 'Rota planner',
     home: 'Home',
     partOf: 'Part of SocialCareKit, free tools for UK care staff.',
     visitSite: 'Visit SocialCareKit',
-    early: 'This is an early test build. The calendar comes in a later phase.',
   },
   trouble: {
     title: 'Your rota could not be opened',

@@ -6,6 +6,7 @@ import type { Sql } from '@/db/sql';
 import { createStore } from '@/db/store';
 import { createBackups } from '@/services/backup/backups';
 import type { Crypto } from '@/services/backup/format';
+import { createActions } from '@/services/calendar/actions';
 
 import { openNodeSqlite, openTestCalendar } from './node-sqlite';
 
@@ -83,10 +84,13 @@ export function createTestPhone(options: { sql?: Sql; now?: number } = {}) {
       write: (_, bytes) => write(bytes),
     },
   });
+  const store = createStore({ sql, now });
+  let ids = 0;
   return {
     sql,
     backups,
-    store: createStore({ sql, now }),
+    store,
+    actions: createActions(store, () => `new-${++ids}`),
     pictures,
     cloud,
     copies,

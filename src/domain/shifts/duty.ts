@@ -1,4 +1,4 @@
-import { toMinute, wallClock, type RepeatedHour } from '../time/london';
+import { clockChange, toMinute, wallClock, type RepeatedHour } from '../time/london';
 import { addDays } from '../time/periods';
 import { dayNumber } from '../calendar/grid';
 
@@ -150,4 +150,20 @@ export function findClashesQuickly(duties: Duty[]): Clash[] {
     }
   });
   return findClashes(duties.filter((duty) => near.has(duty)));
+}
+
+export type ClockQuestion = { part: number; edge: 'start' | 'end'; kind: 'repeated' | 'skipped' };
+/** Times to ask about, because on that night the clock shows them twice, or not at all. */
+export function clockQuestions(duty: Duty): ClockQuestion[] {
+  const { segments } = resolveDuty(duty);
+  return segments.flatMap((segment, part) =>
+    (['start', 'end'] as const).flatMap((edge): ClockQuestion[] => {
+      const { date, time } = wallClock(segment[edge]);
+      const wanted = duty.segments[part]![edge];
+      if (time !== wanted) return [{ part, edge, kind: 'skipped' }];
+      // A part that follows straight on is at the same moment as the end before it.
+      if (edge === 'start' && segment.start === segments[part - 1]?.end) return [];
+      return clockChange(date, time) === 'repeated' ? [{ part, edge, kind: 'repeated' }] : [];
+    }),
+  );
 }

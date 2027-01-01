@@ -1,4 +1,12 @@
-import { type ReactNode, createContext, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  type ReactNode,
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { AppState } from 'react-native';
 
 import type { Sql } from '@/db/sql';
@@ -6,10 +14,12 @@ import { type Store, createStore } from '@/db/store';
 import { wallClock } from '@/domain/time/london';
 import { type Backups, createBackups } from '@/services/backup/backups';
 import { type Copy, listCopies, takeDailyCopy } from '@/services/backup/copies';
+import { unusedPictures } from '@/services/backup/tidy-pictures';
+import { type Actions, createActions } from '@/services/calendar/actions';
 import { type OpenProblem, type Opened, openCalendar } from '@/services/calendar/open';
 import * as phone from '@/services/calendar/phone';
 
-export type Calendar = { store: Store; backups: Backups };
+export type Calendar = { store: Store; backups: Backups; actions: Actions };
 export type Trouble = {
   problem: OpenProblem;
   /** Newest first. Only worth offering when the rota is damaged. */
@@ -34,7 +44,8 @@ function build(sql: Sql): Calendar {
     pictures: phone.pictureFolder(),
     chosenFile: phone.chosenFile,
   });
-  return { store: createStore({ sql, now }), backups };
+  const store = createStore({ sql, now });
+  return { store, backups, actions: createActions(store, phone.newId) };
 }
 
 const Context = createContext<Calendar | null>(null);
@@ -42,6 +53,14 @@ export function useCalendar(): Calendar {
   const calendar = useContext(Context);
   if (!calendar) throw new Error('useCalendar needs a CalendarProvider');
   return calendar;
+}
+/** Reads from the rota, and again whenever it changes. */
+export function useLive<T>(read: (store: Store) => T, needs: unknown[] = []): T {
+  const { store } = useCalendar();
+  const version = useSyncExternalStore(store.subscribe, store.version, store.version);
+  // `read` is a new function every time, so what it depends on is given in `needs`.
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
+  return useMemo(() => read(store), [store, version, ...needs]);
 }
 /** For tests. */
 export const CalendarContext = Context;
@@ -59,7 +78,14 @@ export function CalendarProvider(props: {
     if (!sql || !calendar) return;
     const lookAfter = () => {
       try {
-        takeDailyCopy(sql, phone.copyFolder(), now(), londonDate);
+        const copies = phone.copyFolder();
+        // Once a day is often enough to look for pictures nothing uses any more.
+        if (takeDailyCopy(sql, copies, now(), londonDate)) {
+          const files = phone.listPictures();
+          unusedPictures({ files, sql, copies, openCopy: phone.openCopy, now: now() }).forEach(
+            (file) => phone.pictureFolder().remove(file),
+          );
+        }
       } catch {
         // The phone may be full. There are older copies, and it tries again next time.
       }

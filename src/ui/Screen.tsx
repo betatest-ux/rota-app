@@ -1,0 +1,63 @@
+import { type ReactNode } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { space, useTheme } from './theme';
+
+/** A page that scrolls, with room for the keyboard and an optional bar of buttons at the bottom. */
+export function Screen({ children, footer, top }: Props) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'ios' && !top ? 64 + insets.top : 0}
+      style={[styles.screen, { backgroundColor: theme.background }]}
+    >
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: space.m + (top ? insets.top : 0) },
+          { paddingBottom: space.l + (footer ? 0 : insets.bottom) },
+          { paddingLeft: space.m + insets.left, paddingRight: space.m + insets.right },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
+        {children}
+      </ScrollView>
+      {footer ? (
+        <View
+          style={[
+            styles.footer,
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.line,
+              paddingBottom: space.s + insets.bottom,
+            },
+          ]}
+        >
+          {footer}
+        </View>
+      ) : null}
+    </KeyboardAvoidingView>
+  );
+}
+type Props = {
+  children: ReactNode;
+  footer?: ReactNode;
+  /** For screens without a header of their own. */
+  top?: boolean;
+};
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  content: { gap: space.m, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  footer: {
+    borderTopWidth: 1,
+    paddingTop: space.s,
+    paddingHorizontal: space.m,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.s,
+  },
+});

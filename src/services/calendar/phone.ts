@@ -7,6 +7,7 @@ import type { ChosenFile, PictureFolder } from '@/services/backup/backups';
 import type { CopyFolder } from '@/services/backup/copies';
 import { BackupError } from '@/services/backup/errors';
 import { type Crypto, fromHex, toHex } from '@/services/backup/format';
+import { newPictureName } from '@/services/backup/tidy-pictures';
 
 import BackupFile from '../../../modules/backup-file';
 
@@ -20,6 +21,7 @@ function folder(name: string): Directory {
 }
 
 const DATABASE = 'calendar.db';
+export const newId = () => ExpoCrypto.randomUUID();
 export const openRota = (): Sql => openDatabaseSync(DATABASE);
 /** In memory, and gone when closed. */
 export const openSpare = (): Sql => openDatabaseSync(':memory:', { useNewConnection: true });
@@ -58,6 +60,19 @@ export const pictureFolder = (name = 'pictures'): PictureFolder => {
     remove: (file) => new File(directory, file).delete(),
   };
 };
+
+/** For showing a picture on screen. */
+export const pictureUri = (file: string) => new File(folder('pictures'), file).uri;
+export const listPictures = () =>
+  folder('pictures')
+    .list()
+    .map((entry) => entry.name);
+/** Keeps our own copy, because the phone may clear the one the camera or the picker made. */
+export async function keepPicture(uri: string): Promise<string> {
+  const name = newPictureName(Date.now(), ExpoCrypto.randomUUID());
+  await new File(uri).copy(new File(folder('pictures'), name));
+  return name;
+}
 
 export const phoneCrypto: Crypto = {
   sha256: async (data) =>

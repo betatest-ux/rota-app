@@ -1,4 +1,5 @@
 import { createStore, type NewRow } from '@/db/store';
+import { dateOf, dayNumber } from '@/domain/calendar/grid';
 import { starterTypeId, starters } from '@/domain/calendar/starter';
 import { createActions } from '@/services/calendar/actions';
 
@@ -64,13 +65,14 @@ it('cancels a shift from a pattern instead of deleting it, so the pattern leaves
 
 it('copies a week without notes, leave or cancelled shifts, as one step', () => {
   const { actions, type, on, store } = setUp();
+  const week = Array.from({ length: 7 }, (_, i) => dateOf(dayNumber('2027-01-04') + i));
   actions.paint(type('early'), 'j', '2027-01-04');
   actions.paint(type('late'), 'j', DAY);
   actions.paint(type('sick'), 'j', '2027-01-06');
   store.change('note', () =>
     store.shiftsBetween(DAY, DAY).forEach((s) => store.save('shift', { ...s, note: 'Keys' })),
   );
-  expect(actions.copyDays('2027-01-04', 7, '2027-02-01')).toBe(2);
+  expect(actions.copyDays(week, '2027-02-01')).toBe(2);
   expect(on('2027-02-01')).toEqual([['starter-early', 'planned']]);
   expect(store.shiftsBetween('2027-02-07', '2027-02-07')).toMatchObject([{ note: null }]);
   store.undo();
@@ -88,4 +90,27 @@ it('changes many shifts at once', () => {
   store.undo();
   store.undo();
   expect(on(DAY)).toEqual([['starter-early', 'planned']]);
+});
+
+it('saves a shift with its pictures as one step, and puts types in a new order', () => {
+  const { actions, type, store } = setUp();
+  actions.paint(type('early'), 'j', DAY);
+  const [shift] = store.shiftsBetween(DAY, DAY);
+  const picture = (id: string) => ({ id, file: `${id}.jpg`, addedAt: 1 });
+  actions.saveShift(shift!, [picture('a'), picture('b')]);
+  actions.saveShift(shift!, [picture('b'), picture('c')]);
+  expect(store.pictures(shift!.id).map(({ id }) => id)).toEqual(['b', 'c']);
+  store.undo();
+  expect(store.pictures(shift!.id).map(({ id }) => id)).toEqual(['a', 'b']);
+
+  actions.move('shift_type', starterTypeId('late'), -1);
+  actions.move('shift_type', starterTypeId('late'), -1);
+  expect(store.shiftTypes()[0]!.id).toBe('starter-late');
+});
+
+it('never changes a shift type that somebody has already made their own', () => {
+  const { actions, type, store } = setUp();
+  store.change('edit', () => store.save('shift_type', { ...type('early'), name: 'Mornings' }));
+  actions.addStarters(starters, () => ({ name: 'x', code: 'x' }));
+  expect(type('early').name).toBe('Mornings');
 });

@@ -18,7 +18,7 @@ const MINIMUM_PASSPHRASE = 8;
 export default function BackupScreen() {
   const theme = useTheme();
   const { bottom } = useSafeAreaInsets();
-  const { backups } = useCalendar();
+  const { backups, store } = useCalendar();
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -87,6 +87,7 @@ export default function BackupScreen() {
     const restore = (how: 'replace' | 'merge') =>
       run(() => {
         backups.restore(preview, how);
+        store.changed();
         setPreview(null);
         return t.backup.restored;
       });

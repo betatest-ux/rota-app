@@ -1,7 +1,14 @@
 import * as fc from 'fast-check';
 
 import { clockChange, toMinute, wallClock } from '../time/london';
-import { findClashes, findClashesQuickly, resolveDuty, type Duty, type SegmentInput } from './duty';
+import {
+  clockQuestions,
+  findClashes,
+  findClashesQuickly,
+  resolveDuty,
+  type Duty,
+  type SegmentInput,
+} from './duty';
 
 const duty = (date: string, segments: SegmentInput[], id = date): Duty => ({
   id,
@@ -233,4 +240,18 @@ test('the quick clash check always agrees with the full one, clock changes inclu
     }),
     { numRuns: 400 },
   );
+});
+
+test('only asks about times the clocks show twice, or skip', () => {
+  const ask = (date: string, ...parts: [string, string][]) =>
+    clockQuestions(
+      duty(
+        date,
+        parts.map(([start, end]) => ({ kind: 'work', start, end })),
+      ),
+    ).map(({ part, edge, kind }) => `${part} ${edge} ${kind}`);
+  expect(ask('2027-10-30', ['21:00', '07:00'])).toEqual([]);
+  expect(ask('2027-10-30', ['21:00', '01:30'], ['01:30', '07:00'])).toEqual(['0 end repeated']);
+  expect(ask('2027-10-31', ['01:00', '07:00'])).toEqual(['0 start repeated']);
+  expect(ask('2027-03-28', ['01:30', '07:00'])).toEqual(['0 start skipped']);
 });

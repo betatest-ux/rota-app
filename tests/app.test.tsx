@@ -1,0 +1,209 @@
+import { router } from 'expo-router';
+import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
+
+import type { Sql } from '@/db/sql';
+import { createStore } from '@/db/store';
+
+import { openNodeSqlite } from './support/node-sqlite';
+
+/* The whole app, with its real screens and a real database. Only the phone is pretend. */
+
+let mockRota: Sql;
+jest.mock('@/services/calendar/phone', () => {
+  let ids = 0;
+  const folder = { list: () => [], path: String, rename: jest.fn(), remove: jest.fn() };
+  return {
+    newId: () => `id-${++ids}`,
+    openRota: () => mockRota,
+    copyFolder: () => folder,
+    pictureFolder: () => ({ read: async () => null, has: () => false }),
+    listPictures: () => [],
+    pictureUri: (file: string) => `file:///${file}`,
+    keepPicture: async () => 'kept.jpg',
+    phoneCrypto: {},
+    chosenFile: {},
+  };
+});
+jest.mock('@/services/backup/copies', () => ({
+  ...jest.requireActual<object>('@/services/backup/copies'),
+  takeDailyCopy: () => null,
+}));
+jest.mock('@/probes/probes', () => ({ probes: [] }));
+jest.mock('@/ui/TimeField', () => {
+  const { Field } = jest.requireActual<typeof import('@/ui/Field')>('@/ui/Field');
+  const Typed = (props: { label: string; value: string; onChange: (value: string) => void }) => (
+    <Field label={props.label} value={props.value} onChangeText={props.onChange} />
+  );
+  return { TimeField: Typed, DateField: Typed };
+});
+const mockChosen = { canceled: false, assets: [{ uri: 'file:///chosen.jpg' }] };
+jest.mock('expo-image-picker', () => ({
+  requestCameraPermissionsAsync: async () => ({ granted: false }),
+  launchImageLibraryAsync: async () => mockChosen,
+}));
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: new Date('2027-01-06T10:00:00Z') });
+  mockRota = openNodeSqlite();
+});
+afterEach(() => jest.useRealTimers());
+
+const store = () => createStore({ sql: mockRota, now: Date.now });
+const shifts = () => store().shiftsBetween('2027-01-01', '2027-12-31');
+const press = (name: string | RegExp, role = 'button') =>
+  fireEvent.press(screen.getByRole(role, { name }));
+/** Months to each side are ready for a swipe, but hidden. */
+const day = (number: number) => new RegExp(`^\\w+ ${number} January`);
+
+const openTab = (name: string) => fireEvent.press(screen.getByText(name));
+
+async function openApp() {
+  await renderRouter('./src/app');
+  await act(async () => jest.runOnlyPendingTimers());
+}
+/** The month only draws once it knows how wide it is. */
+const layOut = async () => {
+  const weekdays = screen.getByText('Mon', { includeHiddenElements: true });
+  await fireEvent(weekdays.parent!.parent!, 'layout', {
+    nativeEvent: { layout: { width: 350, height: 500, x: 0, y: 0 } },
+  });
+};
+async function setUp() {
+  await openApp();
+  await fireEvent.changeText(screen.getByLabelText('Job or workplace'), 'Oak House');
+  await press('Next');
+  await press('Open my calendar');
+  await act(async () => jest.runOnlyPendingTimers());
+  await layOut();
+}
+
+it('starts by saying what it is, and that it is part of SocialCareKit', async () => {
+  await openApp();
+  screen.getByRole('header', { name: 'My Shift Work Calendar' });
+  screen.getByText('Rota planner');
+  screen.getByText(/Part of SocialCareKit/);
+  screen.getByRole('button', { name: 'I have a backup' });
+});
+
+it('gets a new user to a full month in a few taps', async () => {
+  await setUp();
+  expect(store().jobs()).toMatchObject([{ name: 'Oak House', nation: 'england' }]);
+  let taps = 0;
+  const tap = async (name: string | RegExp, role?: string) => {
+    taps++;
+    await press(name, role);
+  };
+  await tap('Add shifts');
+  for (const date of [7, 8, 11, 12]) await tap(day(date));
+  await tap('Waking night', 'radio');
+  for (const date of [15, 16, 19, 20]) await tap(day(date));
+  await tap('Late', 'radio');
+  for (const date of [23, 24, 27, 28]) await tap(day(date));
+  await tap('Done');
+  expect(shifts()).toHaveLength(12);
+  // One to start, one for each shift, one for each type, one to finish.
+  expect(taps).toBe(16);
+  screen.getByRole('button', { name: /^Next shift: Early, Thursday 7 January, 7am to 2.30pm/ });
+  screen.getByRole('button', {
+    name: /^Friday 15 January, Waking night, 9pm to 7am$/,
+  });
+  await press('Undo: change on a day');
+  expect(shifts()).toHaveLength(11);
+});
+
+it('saves a longer duty with a note, and asks before losing changes', async () => {
+  await setUp();
+  await press('Add a shift');
+  await press(/^Sleep-in/, 'radio');
+  await press('Add another part');
+  screen.getByText('Lasts 12 hours 30 minutes.');
+  // Once under the notes, and once by the pictures.
+  expect(screen.getAllByText("Don't include residents' names or details.")).toHaveLength(2);
+  await fireEvent.changeText(screen.getByLabelText('Private notes'), 'Bring the keys');
+  await press('Save');
+  await act(async () => jest.runOnlyPendingTimers());
+  expect(shifts()).toMatchObject([
+    { date: '2027-01-06', note: 'Bring the keys', segments: [{ kind: 'sleep_in' }, {}] },
+  ]);
+  // Times that cannot be right are never saved.
+  await press(/^Sleep-in, 10.30pm to 11am, has a note/);
+  await press('Breaks and pay, Part 1');
+  await fireEvent.changeText(screen.getByLabelText('Unpaid break, in minutes'), '9999');
+  screen.getByText(/do not fit together/);
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+});
+
+it('says why it needs the camera permission, and keeps a chosen picture', async () => {
+  await setUp();
+  await press('Add a shift');
+  await press('Take a picture');
+  screen.getByText(/not allowed to use the camera/);
+  await press('Choose a picture');
+  screen.getByRole('imagebutton', { name: 'Picture 1' });
+  await press('Save');
+  const [shift] = shifts();
+  expect(store().pictures(shift!.id)).toMatchObject([{ file: 'kept.jpg' }]);
+});
+
+it('copies selected days somewhere else', async () => {
+  await setUp();
+  await press('Add shifts');
+  await press(day(7));
+  await press(day(8));
+  await press('Done');
+  await press('Select days');
+  await press(day(7));
+  await press(day(8));
+  screen.getByText('2 days');
+  await press('Copy');
+  await press(day(21));
+  screen.getByText('2 shifts added.');
+  expect(shifts().map(({ date }) => date.slice(8))).toEqual(['07', '08', '21', '22']);
+});
+
+it('warns about a clash with another job', async () => {
+  await setUp();
+  await press('Add shifts');
+  await press(day(7));
+  await press('Done');
+  await openTab('More');
+  await press('Jobs');
+  await press('Add a job');
+  await fireEvent.changeText(screen.getByLabelText('Job or workplace'), 'Elm Lodge');
+  await press('Save');
+  await act(async () => jest.runOnlyPendingTimers());
+  await act(async () => router.back());
+  await openTab('Calendar');
+  await press('Add a shift');
+  await press('Elm Lodge', 'radio');
+  await fireEvent.changeText(screen.getByLabelText('Date'), '2027-01-07');
+  screen.getByText(/^This overlaps Early, Oak House, 7am to 2.30pm \(Thu 7 Jan\)\./);
+});
+
+it('has SocialCareKit in More, and its own job, shift type and about pages', async () => {
+  await setUp();
+  await openTab('More');
+  screen.getByRole('link', { name: 'Visit SocialCareKit' });
+  await press('About this app');
+  await act(async () => jest.runOnlyPendingTimers());
+  screen.getByText(/SocialCareKit gives UK social care staff free tools/);
+});
+
+it('adds a shift type of your own, which can then be painted', async () => {
+  await setUp();
+  await openTab('More');
+  await press('Shift types');
+  await press('Add a shift type');
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  await fireEvent.changeText(screen.getByLabelText('Name'), 'Twilight');
+  await fireEvent.changeText(screen.getByLabelText('Short code'), 'TW');
+  await press('Plum', 'radio');
+  await press('Icon, Star');
+  await press('Moon');
+  await press('Save');
+  await act(async () => jest.runOnlyPendingTimers());
+  expect(store().shiftTypes().at(-1)).toMatchObject({
+    ...{ name: 'Twilight', shortCode: 'TW', colour: '#8f2d56', icon: 'moon' },
+  });
+  within(screen.getByRole('button', { name: /^Twilight/ })).getByText('TW');
+});

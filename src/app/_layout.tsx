@@ -1,28 +1,64 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { Appearance, Platform } from 'react-native';
 
 import { t } from '@/i18n/en-GB';
-import { CalendarProvider } from '@/services/calendar/CalendarProvider';
+import { CalendarProvider, useLive } from '@/services/calendar/CalendarProvider';
 import { TroubleScreen } from '@/ui/TroubleScreen';
-import { useTheme } from '@/ui/theme';
+import { useLoadedFonts } from '@/ui/loaded-fonts';
+import { fonts, useTheme } from '@/ui/theme';
 
 export default function RootLayout() {
-  const theme = useTheme();
+  if (!useLoadedFonts()) return null;
   return (
     <CalendarProvider trouble={(trouble) => <TroubleScreen {...trouble} />}>
       <StatusBar style="auto" />
-      <Stack
-        screenOptions={{
-          contentStyle: { backgroundColor: theme.background },
-          headerStyle: { backgroundColor: theme.surface },
-          headerTintColor: theme.text,
-        }}
-      >
-        {/* The title is never shown here. The back button on the next screen uses it. */}
-        <Stack.Screen name="index" options={{ title: t.app.home, headerShown: false }} />
-        <Stack.Screen name="backup" options={{ title: t.backup.title }} />
-        <Stack.Screen name="phone-checks" options={{ title: t.checks.title }} />
-      </Stack>
+      <Screens />
     </CalendarProvider>
+  );
+}
+
+export type AppearanceSetting = 'system' | 'light' | 'dark';
+
+function Screens() {
+  const theme = useTheme();
+  // Nothing else makes sense until there is a job, so setting up comes first.
+  const ready = useLive((store) => store.jobs().length > 0);
+  const appearance = useLive((store) => store.setting<AppearanceSetting>('appearance', 'system'));
+  useEffect(() => {
+    // The browser preview has no such setting.
+    if (Platform.OS === 'web') return;
+    Appearance.setColorScheme(appearance === 'system' ? 'unspecified' : appearance);
+  }, [appearance]);
+
+  return (
+    <Stack
+      screenOptions={{
+        contentStyle: { backgroundColor: theme.background },
+        headerStyle: { backgroundColor: theme.surface },
+        headerTintColor: theme.primary,
+        headerTitleStyle: { fontFamily: fonts.heading, color: theme.text },
+      }}
+    >
+      <Stack.Protected guard={ready} redirectTo="setup">
+        {/* The title is only used by the back button on the next screen. */}
+        <Stack.Screen name="(tabs)" options={{ title: t.app.home, headerShown: false }} />
+        <Stack.Screen name="shift/[id]" options={{ title: t.edit.shift }} />
+        <Stack.Screen name="appointment/[id]" options={{ title: t.edit.appointment }} />
+        <Stack.Screen name="jobs" options={{ title: t.edit.jobs }} />
+        <Stack.Screen name="job/[id]" options={{ title: t.edit.job }} />
+        <Stack.Screen name="shift-types" options={{ title: t.edit.shiftTypes }} />
+        <Stack.Screen name="shift-type/[id]" options={{ title: t.edit.shiftType }} />
+        <Stack.Screen name="search" options={{ title: t.search.title }} />
+        <Stack.Screen name="settings" options={{ title: t.more.settings }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!ready} redirectTo="(tabs)">
+        <Stack.Screen name="setup" options={{ title: t.app.home, headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Screen name="backup" options={{ title: t.backup.title }} />
+      <Stack.Screen name="about" options={{ title: t.more.about }} />
+      <Stack.Screen name="phone-checks" options={{ title: t.checks.title }} />
+    </Stack>
   );
 }
