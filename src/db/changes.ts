@@ -74,15 +74,7 @@ export function change<T>(db: Sql, label: string, now: number, work: () => T): T
   return inTransaction(db, () => {
     // Doing something new after undoing means there is nothing left to redo.
     db.runSync('DELETE FROM change_action WHERE undone = 1');
-    const at = nextMark(db, now);
-    const id = db.runSync(
-      'INSERT INTO change_action (label, at) VALUES (?, ?)',
-      label,
-      at,
-    ).lastInsertRowId;
-    db.runSync('UPDATE change_state SET action_id = ?', id);
-    const result = work();
-    db.runSync('UPDATE change_state SET action_id = NULL');
+    const { id, result } = record(db, label, now, work);
     db.runSync(
       `DELETE FROM change_action WHERE id <= ?
        OR (id = ? AND NOT EXISTS (SELECT 1 FROM change_log WHERE action_id = ?))`,
@@ -90,6 +82,29 @@ export function change<T>(db: Sql, label: string, now: number, work: () => T): T
       id,
       id,
     );
+    return result;
+  });
+}
+
+function record<T>(db: Sql, label: string, now: number, work: () => T): { id: number; result: T } {
+  const at = nextMark(db, now);
+  const id = db.runSync(
+    'INSERT INTO change_action (label, at) VALUES (?, ?)',
+    label,
+    at,
+  ).lastInsertRowId;
+  db.runSync('UPDATE change_state SET action_id = ?', id);
+  const result = work();
+  db.runSync('UPDATE change_state SET action_id = NULL');
+  return { id, result };
+}
+
+/** For what the app does by itself. Nobody wants to undo that by accident, or lose their redo. */
+export function changeQuietly<T>(db: Sql, now: number, work: () => T): T {
+  if (isChanging(db)) return work();
+  return inTransaction(db, () => {
+    const { id, result } = record(db, '', now, work);
+    db.runSync('DELETE FROM change_action WHERE id = ?', id);
     return result;
   });
 }

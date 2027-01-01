@@ -43,6 +43,11 @@ export function ShiftRow(props: {
       <View style={styles.grow}>
         <Text kind="strong">{look.name}</Text>
         <Text kind="time">{t.dates.shiftTimes(shift.segments)}</Text>
+        {shift.segments.length > 1 ? (
+          <Text kind="small" soft>
+            {t.calendar.parts(shift.segments)}
+          </Text>
+        ) : null}
         {details.length > 0 ? (
           <Text kind="small" soft>
             {details.join(' · ')}

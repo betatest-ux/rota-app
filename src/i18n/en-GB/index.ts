@@ -18,6 +18,7 @@ import {
 import * as dates from './dates';
 import { icons } from './icons';
 import { undoLabels } from './undo';
+import { widget } from './widget';
 
 const when = (at: number) =>
   new Date(at).toLocaleString('en-GB', {
@@ -153,7 +154,7 @@ export const t = {
       'Made for you every day you make changes. They go if you lose the phone or delete the app.',
     copy: (at: number, reason: CopyReason) => `${when(at)}, ${copyReasons[reason]}`,
   },
-  widget: { title: 'Next shift', empty: 'Open the app to add shifts' },
+  widget,
   checks: {
     title: 'Phone checks',
     open: 'Open phone checks',

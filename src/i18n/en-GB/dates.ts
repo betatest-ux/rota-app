@@ -46,12 +46,27 @@ export const spokenTime = (time: string) => {
   const minutes = time.slice(3) === '00' ? '' : `.${time.slice(3)}`;
   return `${hour % 12 || 12}${minutes}${hour < 12 ? 'am' : 'pm'}`;
 };
-const ends = (segments: SegmentInput[]) => [segments[0]!.start, segments.at(-1)!.end] as const;
-export const shiftTimes = (segments: SegmentInput[]) => clockRange(...ends(segments));
-export const spokenShiftTimes = (segments: SegmentInput[]) => {
-  const [start, end] = ends(segments);
-  return `${spokenTime(start)} to ${spokenTime(end)}`;
+const minuteOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+/** From one clock time to the next, going past midnight if it has to. */
+const until = (from: string, to: string) => (minuteOf(to) - minuteOf(from) + 1440) % 1440;
+/** Whole days between the start and the end. 14:00 to 14:30 can be a whole day and a bit. */
+function wholeDays(segments: SegmentInput[]): number {
+  let total = 0;
+  let last = segments[0]!.start;
+  for (const { start, end } of segments) {
+    total += until(last, start) + (until(start, end) || 1440);
+    last = end;
+  }
+  return Math.floor(total / 1440);
+}
+const later = (segments: SegmentInput[]) => {
+  const days = wholeDays(segments);
+  return days === 0 ? '' : days === 1 ? ' next day' : ` ${days} days later`;
 };
+export const shiftTimes = (segments: SegmentInput[]) =>
+  clockRange(segments[0]!.start, segments.at(-1)!.end) + later(segments);
+export const spokenShiftTimes = (segments: SegmentInput[]) =>
+  `${spokenTime(segments[0]!.start)} to ${spokenTime(segments.at(-1)!.end)}${later(segments)}`;
 
 const some = (number: number, one: string) => `${number} ${one}${number === 1 ? '' : 's'}`;
 /** 3 hours 20 minutes */

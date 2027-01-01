@@ -27,7 +27,8 @@ export function createActions(store: Store, newId: NewId) {
   /** A pattern would put a deleted shift back, so one of its own is cancelled instead. */
   const takeAway = (shift: Shift) => {
     if (shift.patternVersionId === null) store.remove('shift', shift.id);
-    else store.save('shift', { ...shift, status: 'cancelled', userEdited: true });
+    else if (shift.status !== 'cancelled')
+      store.save('shift', { ...shift, status: 'cancelled', userEdited: true });
   };
   const edit = (shift: Shift, changes: Partial<NewRow<'shift'>>) =>
     store.save('shift', { ...shift, ...changes, userEdited: true });
@@ -72,7 +73,12 @@ export function createActions(store: Store, newId: NewId) {
         const same = own.find(
           (shift) => shift.shiftTypeId === type.id && shift.status !== 'cancelled',
         );
+        // Somebody who painted over a shift they had taken off wants that one back.
+        const taken = own.find(
+          (shift) => shift.shiftTypeId === type.id && shift.patternVersionId !== null,
+        );
         if (same) takeAway(same);
+        else if (taken) edit(taken, { status: 'planned' });
         else store.save('shift', fromType(type, jobId, date));
       });
     },

@@ -362,6 +362,23 @@ describe('the history of a shift', () => {
   });
 });
 
+it('can save something that undo leaves alone', () => {
+  const { store } = setUp();
+  store.change('add', () => store.save('job', aJob('j')));
+  store.change('edit', () => store.save('job', aJob('j', 'Elm')));
+  store.undo();
+  store.quietly(() => store.save('shift', aShift('s', 'j')));
+  expect(store.get('shift', 's')).toBeDefined();
+  expect([store.nextUndo()?.label, store.nextRedo()?.label]).toEqual(['add', 'edit']);
+  expect(() =>
+    store.quietly(() => {
+      store.save('job', aJob('k'));
+      throw new Error('no');
+    }),
+  ).toThrow('no');
+  expect(store.jobs()).toHaveLength(1);
+});
+
 it('tells the screens after every change, undo and redo, but not after a failure', () => {
   const { store } = setUp();
   const heard = jest.fn();

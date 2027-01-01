@@ -61,6 +61,11 @@ it('cancels a shift from a pattern instead of deleting it, so the pattern leaves
   });
   actions.rubOut([DAY]);
   expect(store.shiftsBetween(DAY, DAY)).toMatchObject([{ status: 'cancelled', userEdited: true }]);
+  const steps = store.nextUndo();
+  actions.rubOut([DAY]);
+  expect(store.nextUndo()).toEqual(steps);
+  actions.paint(type('late'), 'j', DAY);
+  expect(store.shiftsBetween(DAY, DAY)).toMatchObject([{ id: shift!.id, status: 'planned' }]);
 });
 
 it('copies a week without notes, leave or cancelled shifts, as one step', () => {

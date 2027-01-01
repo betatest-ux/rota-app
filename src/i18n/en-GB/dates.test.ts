@@ -1,5 +1,19 @@
 import * as dates from './dates';
 
+test('a duty longer than a day says so', () => {
+  const duty = (...times: [string, string][]) =>
+    dates.shiftTimes(times.map(([start, end]) => ({ kind: 'work', start, end })));
+  expect(duty(['21:00', '07:00'])).toBe('21:00 to 07:00');
+  expect(duty(['14:00', '22:30'], ['22:30', '07:00'], ['07:00', '14:30'])).toBe(
+    '14:00 to 14:30 next day',
+  );
+  expect(duty(['07:00', '11:00'], ['17:00', '21:00'])).toBe('07:00 to 21:00');
+  expect(duty(['08:00', '08:00'])).toBe('08:00 to 08:00 next day');
+  expect(duty(['08:00', '08:00'], ['08:00', '09:00'], ['09:00', '08:30'])).toBe(
+    '08:00 to 08:30 2 days later',
+  );
+});
+
 test('dates and times read the way people say them', () => {
   expect(dates.day('2027-05-04')).toBe('Tuesday 4 May');
   expect(dates.shortDay('2027-05-04')).toBe('Tue 4 May');

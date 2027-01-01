@@ -32,7 +32,8 @@ export default function SetupScreen() {
   const [changing, setChanging] = useState<StarterId | null>(null);
 
   const finish = () => {
-    store.change('setUp', () => {
+    // Not a step to undo, or one tap in the calendar would lead straight back here.
+    store.quietly(() => {
       actions.addStarters(
         list.filter(({ id }) => chosen.has(id)),
         ({ id }) => t.starterNames[id],

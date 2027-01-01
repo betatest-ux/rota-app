@@ -136,6 +136,13 @@ export function createStore(options: { sql: Sql; now: () => number }) {
       if (!nested) changed();
       return result;
     },
+    /** For what the app does by itself, which undo leaves alone. */
+    quietly<T>(work: () => T): T {
+      const nested = changes.isChanging(sql);
+      const result = changes.changeQuietly(sql, now(), work);
+      if (!nested) changed();
+      return result;
+    },
     undo() {
       const step = changes.undo(sql, now());
       changed();

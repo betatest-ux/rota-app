@@ -1,6 +1,6 @@
 import type { ShiftStatus } from '@/db/schema';
 import type { StarterId } from '@/domain/calendar/starter';
-import type { SegmentKind } from '@/domain/shifts/duty';
+import type { SegmentInput, SegmentKind } from '@/domain/shifts/duty';
 import type { Nation } from '@/rules';
 
 import * as dates from './dates';
@@ -77,6 +77,8 @@ export const calendar = {
   clashes: (names: string[]) => `This overlaps ${names.join(' and ')}.`,
   more: (number: number) => `+${number}`,
   hasNote: 'has a note',
+  parts: (segments: SegmentInput[]) =>
+    segments.map(({ kind, start, end }) => `${kinds[kind]} ${start} to ${end}`).join(', '),
   shift: 'Shift',
   allDay: 'All day',
 
