@@ -67,9 +67,15 @@ const base = {
   until: '2026-08-01',
 };
 const apply = (rows: PatternRow[], change: ReturnType<typeof regeneratePattern>) =>
-  [...rows.filter((r) => !change.remove.includes(r)), ...change.add].sort((a, b) =>
-    a.date.localeCompare(b.date),
-  );
+  [
+    ...rows
+      .filter((row) => !change.remove.includes(row))
+      .map((row) => {
+        const swap = change.replace.find((each) => each.row === row);
+        return swap ? { ...row, template: swap.template } : row;
+      }),
+    ...change.add.map((day) => ({ ...day, id: `p:${day.date}`, patternId: 'p', locked: false })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
 
 test('a change dated in the past still leaves past shifts alone', () => {
   const past: PatternRow = {
@@ -109,9 +115,33 @@ test('edited shifts, other patterns and shifts that already match are left alone
     template: 'day',
     locked: false,
   };
-  const { remove, add } = regeneratePattern({ ...base, existing: [edited, other, same] });
-  expect(remove).toEqual([]);
+  const { remove, add, replace, kept } = regeneratePattern({
+    ...base,
+    existing: [edited, other, same],
+  });
+  expect([remove, replace]).toEqual([[], []]);
+  expect(kept).toEqual([edited]);
   expect(add.map((r) => r.date).slice(0, 3)).toEqual(['2026-06-03', '2026-06-04', '2026-06-09']);
+});
+
+test('a day that is still worked keeps its row, and a shift in the way is left alone', () => {
+  const late = { id: 'l', patternId: 'p', date: '2026-06-01', template: 'late', locked: false };
+  const off = { ...late, id: 'f', date: '2026-06-06' };
+  const change = regeneratePattern({
+    ...base,
+    existing: [late, off],
+    isTaken: (date) => date === '2026-06-02',
+  });
+  expect(change.replace).toEqual([{ row: late, template: 'day' }]);
+  expect(change.remove).toEqual([off]);
+  expect(change.taken).toEqual(['2026-06-02']);
+  expect(change.add[0]).toEqual({ date: '2026-06-03', template: 'day' });
+});
+test('an empty cycle ends the pattern', () => {
+  const row = { id: 'l', patternId: 'p', date: '2026-06-01', template: 'day', locked: false };
+  const ended = { ...fourOnFour, cycle: [] };
+  const change = regeneratePattern({ ...base, pattern: ended, existing: [row] });
+  expect(change).toMatchObject({ remove: [row], add: [] });
 });
 
 test('for any change: the past is untouched, edits are kept, and doing it twice changes nothing', () => {
@@ -145,7 +175,10 @@ test('for any change: the past is untouched, edits are kept, and doing it twice 
         expect(kept(once)).toEqual(
           kept([...existing].sort((a, b) => a.date.localeCompare(b.date))),
         );
-        expect(regeneratePattern({ ...args, existing: once })).toEqual({ remove: [], add: [] });
+        expect(regeneratePattern({ ...args, existing: once })).toEqual({
+          ...{ remove: [], add: [], replace: [], taken: [] },
+          kept: expect.any(Array),
+        });
         expect(new Set(once.map((r) => r.date)).size).toBe(once.length);
       },
     ),

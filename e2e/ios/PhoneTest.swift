@@ -47,7 +47,8 @@ class PhoneTest: XCTestCase {
       job.tap()
       job.typeText("Oak House")
       tapOurs("Next")
-      tapOurs("Open my calendar")
+      tapOurs("Next")
+      tapOurs("No, I will add shifts myself")
     }
     tap(more, "more", in: app)
     tapOurs(label)

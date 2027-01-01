@@ -14,5 +14,7 @@ export const undoLabels = {
   removeShiftType: 'remove shift type',
   appointment: 'edit appointment',
   removeAppointment: 'remove appointment',
+  pattern: 'change pattern',
+  removePattern: 'remove pattern',
   settings: 'change setting',
 } as const;

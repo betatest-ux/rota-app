@@ -1,4 +1,17 @@
-import { and, asc, desc, eq, getTableColumns, gte, lte, or, sql as raw } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  gt,
+  gte,
+  isNull,
+  lte,
+  max,
+  or,
+  sql as raw,
+} from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/expo-sqlite/driver';
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -9,6 +22,8 @@ import {
   appointment,
   attachment,
   job,
+  pattern,
+  patternVersion,
   shift,
   shiftType,
   userTableNames,
@@ -162,6 +177,37 @@ export function createStore(options: { sql: Sql; now: () => number }) {
     shiftsBetween: (from: string, to: string) => ready.shiftsBetween.all({ from, to }),
     /** Every appointment that covers any of the days. */
     appointmentsBetween: (from: string, to: string) => ready.appointmentsBetween.all({ from, to }),
+    patterns: () => db.select().from(pattern).orderBy(asc(pattern.name), asc(pattern.id)).all(),
+    /** Oldest first. Each lasts until the next one starts. */
+    patternVersions: (patternId: string) =>
+      db
+        .select()
+        .from(patternVersion)
+        .where(eq(patternVersion.patternId, patternId))
+        .orderBy(asc(patternVersion.effectiveFrom), asc(patternVersion.id))
+        .all(),
+    /** The last day a pattern has been filled in to. */
+    patternFilledTo: (patternId: string) =>
+      db
+        .select({ date: max(shift.patternDate) })
+        .from(shift)
+        .innerJoin(patternVersion, eq(shift.patternVersionId, patternVersion.id))
+        .where(eq(patternVersion.patternId, patternId))
+        .all()[0]?.date ?? null,
+    /** Shifts a pattern added after a date, left behind when undo took the pattern away. */
+    lostPatternShifts: (after: string) =>
+      db
+        .select({ id: shift.id })
+        .from(shift)
+        .where(
+          and(
+            gt(shift.date, after),
+            eq(shift.origin, 'pattern'),
+            isNull(shift.patternVersionId),
+            eq(shift.userEdited, false),
+          ),
+        )
+        .all(),
     pictures: (shiftId: string) =>
       db
         .select()

@@ -7,6 +7,7 @@ import { createStore } from '@/db/store';
 import { createBackups } from '@/services/backup/backups';
 import type { Crypto } from '@/services/backup/format';
 import { createActions } from '@/services/calendar/actions';
+import { createPatterns } from '@/services/calendar/patterns';
 
 import { openNodeSqlite, openTestCalendar } from './node-sqlite';
 
@@ -91,6 +92,7 @@ export function createTestPhone(options: { sql?: Sql; now?: number } = {}) {
     backups,
     store,
     actions: createActions(store, () => `new-${++ids}`),
+    patterns: createPatterns({ store, newId: () => `new-${++ids}`, now, keepCopy: () => {} }),
     pictures,
     cloud,
     copies,

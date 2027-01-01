@@ -24,14 +24,14 @@ const ALWAYS: StarterId[] = ['training', 'supervision', 'annual_leave', 'sick'];
 export default function SetupScreen() {
   const theme = useTheme();
   const { store, actions } = useCalendar();
-  const [step, setStep] = useState<'job' | 'shifts'>('job');
+  const [step, setStep] = useState<'job' | 'shifts' | 'pattern'>('job');
   const [name, setName] = useState('');
   const [nation, setNation] = useState<Nation>('england');
   const [chosen, setChosen] = useState<ReadonlySet<StarterId>>(new Set([...USUAL, ...ALWAYS]));
   const [list, setList] = useState<Starter[]>(starters);
   const [changing, setChanging] = useState<StarterId | null>(null);
 
-  const finish = () => {
+  const finish = (withPattern: boolean) => {
     // Not a step to undo, or one tap in the calendar would lead straight back here.
     store.quietly(() => {
       actions.addStarters(
@@ -44,6 +44,7 @@ export default function SetupScreen() {
       });
     });
     router.replace('/');
+    if (withPattern) router.push({ pathname: '/pattern/[id]', params: { id: 'new' } });
   };
 
   if (step === 'job') {
@@ -103,6 +104,22 @@ export default function SetupScreen() {
     );
   }
 
+  if (step === 'pattern') {
+    return (
+      <Screen
+        key="pattern"
+        top
+        footer={<Button kind="quiet" label={t.setup.back} onPress={() => setStep('shifts')} />}
+      >
+        <Text kind="title">{t.setup.patternTitle}</Text>
+        <Body>{t.setup.patternHelp}</Body>
+        <Button icon="week" label={t.setup.patternYes} onPress={() => finish(true)} />
+        <Button kind="secondary" label={t.setup.patternNo} onPress={() => finish(false)} />
+        <Body soft>{t.setup.patternLater}</Body>
+      </Screen>
+    );
+  }
+
   return (
     <Screen
       key="shifts" // Without this it opens as far down as the first page was scrolled.
@@ -110,7 +127,12 @@ export default function SetupScreen() {
       footer={
         <>
           <Button kind="quiet" label={t.setup.back} onPress={() => setStep('job')} />
-          <Button grow label={t.setup.finish} disabled={chosen.size === 0} onPress={finish} />
+          <Button
+            grow
+            label={t.setup.next}
+            disabled={chosen.size === 0}
+            onPress={() => setStep('pattern')}
+          />
         </>
       }
     >

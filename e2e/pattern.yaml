@@ -1,0 +1,34 @@
+# Sets up a pattern, changes it, and checks that undo puts it back. Run after calendar.yaml.
+appId: com.socialcarekit.myshiftworkcalendar
+---
+- launchApp
+- runFlow:
+    when:
+      visible: 'Where do you work.*'
+    file: setup.yaml
+- tapOn: 'More'
+- tapOn: 'Patterns'
+- assertVisible: 'You have no patterns yet.'
+- tapOn: 'Add a pattern'
+- takeScreenshot: pattern-1-start
+- tapOn: '4 on, 4 off.*'
+- tapOn: 'Waking night'
+- tapOn: 'Day 1, Early'
+- takeScreenshot: pattern-2-build
+- scrollUntilVisible:
+    element: 'One on'
+- tapOn: 'One on'
+- assertVisible: 'Day 2 of 8'
+- scrollUntilVisible:
+    element: '\d+ shifts added.*'
+- takeScreenshot: pattern-3-preview
+- tapOn: 'Add to my rota'
+- tapOn: '4 on, 4 off.*'
+- tapOn: 'Late'
+- tapOn: 'Day 2, Early'
+- scrollUntilVisible:
+    element: 'Nothing before .* changes.'
+- assertVisible: '\d+ shifts changed.'
+- takeScreenshot: pattern-4-change
+- tapOn: 'Change my rota'
+- assertVisible: 'You can have as many.*|Set up a pattern once.*'

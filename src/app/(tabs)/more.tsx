@@ -29,6 +29,7 @@ export default function MoreScreen() {
         {t.more.tab}
       </Text>
       <Card title={t.more.rota}>
+        {page(t.patterns.title, 'week', '/patterns')}
         {page(t.edit.jobs, 'work', '/jobs')}
         {page(t.edit.shiftTypes, 'paint', '/shift-types')}
         {page(t.backup.open, 'backup', '/backup')}

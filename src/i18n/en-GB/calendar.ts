@@ -179,7 +179,7 @@ export const edit = {
   needsCode: 'Give it a short code first.',
 
   shiftTypes: 'Shift types',
-  shiftTypesHelp: 'Changing a type does not alter shifts already on your calendar.',
+  shiftTypesHelp: 'Changing a type does not alter shifts you added yourself.',
   newShiftType: 'Add a shift type',
   shiftType: 'Shift type',
   startsAs: 'Counts as',
@@ -235,7 +235,12 @@ export const setup = {
   shiftsTitle: 'Which shifts do you work?',
   shiftsHelp: 'Change the times to match yours. You can add more shift types later.',
   changeTimes: (name: string) => `Change the times for ${name}`,
-  finish: 'Open my calendar',
+  patternTitle: 'Do your shifts follow a pattern?',
+  patternHelp:
+    'For example 4 on, 4 off, or a rota that repeats every few weeks. Set it up once and the app fills in your shifts.',
+  patternYes: 'Yes, set up my pattern',
+  patternNo: 'No, I will add shifts myself',
+  patternLater: 'You can add or change patterns at any time, in More.',
   partsLater: 'Has three parts. You can change their times later, in More.',
 } as const;
 

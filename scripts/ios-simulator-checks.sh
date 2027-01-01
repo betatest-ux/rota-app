@@ -45,6 +45,7 @@ container() { xcrun simctl get_app_container "$phone" "$@"; }
 
 check_app() {
   flow calendar
+  flow pattern
   # Large text and the dark theme, to look at afterwards.
   xcrun simctl ui "$phone" appearance dark
   xcrun simctl ui "$phone" content_size accessibility-large

@@ -27,6 +27,7 @@ jest.mock('@/services/calendar/phone', () => {
 jest.mock('@/services/backup/copies', () => ({
   ...jest.requireActual<object>('@/services/backup/copies'),
   takeDailyCopy: () => null,
+  takeCopy: () => null,
 }));
 jest.mock('@/probes/probes', () => ({ probes: [] }));
 jest.mock('@/ui/TimeField', () => {
@@ -72,7 +73,8 @@ async function setUp() {
   await openApp();
   await fireEvent.changeText(screen.getByLabelText('Job or workplace'), 'Oak House');
   await press('Next');
-  await press('Open my calendar');
+  await press('Next');
+  await press('No, I will add shifts myself');
   await act(async () => jest.runOnlyPendingTimers());
   await layOut();
 }
@@ -206,4 +208,70 @@ it('adds a shift type of your own, which can then be painted', async () => {
     ...{ name: 'Twilight', shortCode: 'TW', colour: '#8f2d56', icon: 'moon' },
   });
   within(screen.getByRole('button', { name: /^Twilight/ })).getByText('TW');
+});
+
+it('sets up a pattern, shows what it will do, changes it, and undoes it', async () => {
+  await openApp();
+  await fireEvent.changeText(screen.getByLabelText('Job or workplace'), 'Oak House');
+  await press('Next');
+  await press('Next');
+  await press('Yes, set up my pattern');
+  await act(async () => jest.runOnlyPendingTimers());
+  await press('4 on, 4 off, Repeats every 8 days');
+  screen.getByText('About 26 hours 15 minutes a week on average, with breaks and sleep-ins.');
+  // Two earlies, then two nights.
+  await press('Waking night', 'radio');
+  await press('Day 3, Early');
+  await press('Day 4, Early');
+  // Today is the second day of it.
+  await press('One on');
+  screen.getByText('Day 2 of 8');
+  screen.getByLabelText(/^Wednesday 6 January, Early, new$/);
+  screen.getByLabelText(/^Thursday 7 January, Waking night, new$/);
+  expect(shifts()).toEqual([]);
+  await press('Add to my rota');
+  await act(async () => jest.runOnlyPendingTimers());
+  const planned = shifts();
+  expect(planned.slice(0, 4).map(({ date }) => date.slice(5))).toEqual([
+    ...['01-06', '01-07', '01-08', '01-13'],
+  ]);
+
+  await openTab('More');
+  await press('Patterns');
+  await press('4 on, 4 off, Repeats every 8 days');
+  await act(async () => jest.runOnlyPendingTimers());
+  await press('Late', 'radio');
+  await press('Day 1, Early');
+  await act(async () => jest.runOnlyPendingTimers());
+  screen.getByText('Nothing before Thursday 7 January changes.');
+  screen.getByText(/^\d+ shifts changed\.$/);
+  await press('Change my rota');
+  await act(async () => jest.runOnlyPendingTimers());
+  const late = shifts().find(({ date }) => date === '2027-01-13')!;
+  expect(late).toMatchObject({ shiftTypeId: 'starter-late', history: [{ status: 'planned' }] });
+  store().undo();
+  expect(shifts().map(({ id, shiftTypeId }) => [id, shiftTypeId])).toEqual(
+    planned.map(({ id, shiftTypeId }) => [id, shiftTypeId]),
+  );
+});
+
+it('stops a pattern, and makes new times reach the shifts to come', async () => {
+  await setUp();
+  await openTab('More');
+  await press('Patterns');
+  screen.getByText('You have no patterns yet.');
+  await press('Add a pattern');
+  await press('2 on, 2 off, Repeats every 4 days');
+  await press('Add to my rota');
+  await act(async () => jest.runOnlyPendingTimers());
+
+  await press('2 on, 2 off, Repeats every 4 days');
+  await act(async () => jest.runOnlyPendingTimers());
+  await press('Stop this pattern');
+  await fireEvent.changeText(screen.getByLabelText('First day without it'), '2027-01-15');
+  await act(async () => jest.runOnlyPendingTimers());
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Stop this pattern' }).at(-1)!);
+  await act(async () => jest.runOnlyPendingTimers());
+  screen.getByText('Repeats every 4 days · Stops on Friday 15 January');
+  expect(shifts().map(({ date }) => date.slice(8))).toEqual(['06', '07', '10', '11', '14']);
 });

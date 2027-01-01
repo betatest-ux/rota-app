@@ -22,7 +22,7 @@ const ANY_JOB = '';
 
 export default function ShiftTypeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { store, actions } = useCalendar();
+  const { store, actions, patterns } = useCalendar();
   const isNew = id === 'new';
   const [jobs] = useState(() => store.jobs());
   const [first] = useState((): NewRow<'shift_type'> | null => {
@@ -35,6 +35,7 @@ export default function ShiftTypeScreen() {
     };
   });
   const [row, setRow] = useState(first);
+  const [followers] = useState(() => (isNew ? 0 : patterns.following(id)));
   const leave = useLeaveCheck(JSON.stringify(row) !== JSON.stringify(first));
   if (!row) {
     return (
@@ -76,11 +77,9 @@ export default function ShiftTypeScreen() {
             disabled={missing !== null || !fits}
             onPress={() => {
               leave();
-              store.change('shiftType', () =>
-                store.save('shift_type', {
-                  ...{ ...row, name: row.name.trim(), shortCode: row.shortCode.trim() },
-                }),
-              );
+              patterns.saveType({
+                ...{ ...row, name: row.name.trim(), shortCode: row.shortCode.trim() },
+              });
               router.back();
             }}
           />
@@ -122,6 +121,9 @@ export default function ShiftTypeScreen() {
         date={null}
         onChange={(segments) => change({ segments })}
       />
+      {followers > 0 && JSON.stringify(row.segments) !== JSON.stringify(first?.segments) ? (
+        <Body>{t.patterns.follow(followers)}</Body>
+      ) : null}
       <ColourPicker value={row.colour} onChange={(colour) => change({ colour })} />
       <IconPicker value={row.icon ?? null} onChange={(icon) => change({ icon })} />
       <Choices

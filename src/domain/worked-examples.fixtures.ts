@@ -139,18 +139,18 @@ export const workedExamples: { name: string; actual: () => unknown; expected: un
         template: 'early',
         locked: false,
       }));
-      const { remove, add } = regeneratePattern({
+      const { remove, add, replace } = regeneratePattern({
         pattern: { id: 'p', cycle: ['late'], anchor: '2026-06-01' },
         existing,
         changeFrom: '2026-06-01',
         today: '2026-05-10',
         until: '2026-06-02',
       });
-      return { removed: remove.map((row) => row.date), added: add.map((row) => row.date) };
+      return { replaced: replace.map(({ row }) => row.date), others: remove.length + add.length };
     },
     expected: {
-      removed: ['2026-06-01', '2026-06-02'],
-      added: ['2026-06-01', '2026-06-02'],
+      replaced: ['2026-06-01', '2026-06-02'],
+      others: 0,
     },
   },
 ];

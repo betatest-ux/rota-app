@@ -10,5 +10,8 @@ appId: com.socialcarekit.myshiftworkcalendar
 - tapOn: 'Next'
 - assertVisible: 'Which shifts do you work.*'
 - takeScreenshot: setup-2
-- tapOn: 'Open my calendar'
+- tapOn: 'Next'
+- assertVisible: 'Do your shifts follow a pattern.*'
+- takeScreenshot: setup-3
+- tapOn: 'No, I will add shifts myself'
 - assertVisible: 'Add shifts'

@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { ShiftStatus } from '@/db/schema';
 import type { Row } from '@/db/store';
@@ -7,11 +7,11 @@ import { t } from '@/i18n/en-GB';
 import { Button } from '@/ui/Button';
 import { LinkRow } from '@/ui/Card';
 import { Choices } from '@/ui/Field';
-import { Icon } from '@/ui/Icon';
 import { Sheet } from '@/ui/Sheet';
 import { ShiftMark, lookOf } from '@/ui/ShiftMark';
+import { ShiftStrip } from '@/ui/ShiftStrip';
 import { BarText, Text } from '@/ui/Text';
-import { corner, minimumTarget, space, useTheme } from '@/ui/theme';
+import { space, useTheme } from '@/ui/theme';
 
 import type { Looks } from './useLooks';
 
@@ -34,7 +34,6 @@ export function PaintBar(props: {
   onBrush: (brush: Brush) => void;
   onDone: () => void;
 }) {
-  const theme = useTheme();
   const { brush, looks, onBrush, onDone } = props;
   const { jobs, types } = looks;
   const usable = types.filter(
@@ -45,33 +44,6 @@ export function PaintBar(props: {
     : brush.type.status === 'planned'
       ? t.calendar.paintHelp(brush.type.name)
       : t.calendar.paintLeaveHelp(brush.type.name);
-  const option = (
-    key: string,
-    checked: boolean,
-    label: string,
-    mark: ReactNode,
-    type: Brush['type'],
-  ) => (
-    <Pressable
-      key={key}
-      accessibilityRole="radio"
-      accessibilityState={{ checked }}
-      accessibilityLabel={label}
-      onPress={() => onBrush({ ...brush, type })}
-      style={[
-        styles.option,
-        {
-          borderColor: checked ? theme.primary : 'transparent',
-          backgroundColor: checked ? theme.tint : 'transparent',
-        },
-      ]}
-    >
-      {mark}
-      <Text kind="small" numberOfLines={2} style={styles.optionName}>
-        {label}
-      </Text>
-    </Pressable>
-  );
   return (
     <Bar>
       {jobs.length > 1 ? (
@@ -88,32 +60,13 @@ export function PaintBar(props: {
           }
         />
       ) : null}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        accessibilityRole="radiogroup"
-        accessibilityLabel={t.calendar.shiftTypes}
-        contentContainerStyle={styles.options}
-      >
-        {usable.map((type) =>
-          option(
-            type.id,
-            brush.type?.id === type.id,
-            type.name,
-            <ShiftMark look={lookOf(type, undefined)} status={type.status} />,
-            type,
-          ),
-        )}
-        {option(
-          'rubber',
-          brush.type === null,
-          t.calendar.rubber,
-          <View style={styles.rubber}>
-            <Icon name="rubber" color={theme.text} />
-          </View>,
-          null,
-        )}
-      </ScrollView>
+      <ShiftStrip
+        label={t.calendar.shiftTypes}
+        types={usable}
+        value={brush.type?.id ?? null}
+        onChange={(type) => onBrush({ ...brush, type })}
+        none={t.calendar.rubber}
+      />
       <View style={styles.row}>
         <Text kind="small" soft style={styles.grow} accessibilityLiveRegion="polite">
           {help}
@@ -203,16 +156,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   wrap: { flexWrap: 'wrap' },
   grow: { flex: 1, minWidth: 90 },
-  options: { gap: space.xs },
-  option: {
-    width: 96,
-    minHeight: minimumTarget + 32,
-    borderWidth: 2,
-    borderRadius: corner.m,
-    padding: space.xs,
-    alignItems: 'center',
-    gap: 2,
-  },
-  optionName: { textAlign: 'center', lineHeight: 17 },
-  rubber: { height: 40, justifyContent: 'center' },
 });

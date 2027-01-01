@@ -40,7 +40,7 @@ const weekOf = (date: string, firstWeekday: number) => {
 export default function CalendarScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { store, actions, backups } = useCalendar();
+  const { store, actions, backups, patterns } = useCalendar();
   const now = useNow();
   const today = useToday();
   const looks = useLooks();
@@ -197,13 +197,19 @@ export default function CalendarScreen() {
             icon="undo"
             label={undo ? t.calendar.undo(t.lastChange(undo.label)) : t.calendar.nothingToUndo}
             disabled={!undo}
-            onPress={() => void store.undo()}
+            onPress={() => {
+              store.undo();
+              patterns.fill();
+            }}
           />
           {redo ? (
             <IconButton
               icon="redo"
               label={t.calendar.redo(t.lastChange(redo.label))}
-              onPress={() => void store.redo()}
+              onPress={() => {
+                store.redo();
+                patterns.fill();
+              }}
             />
           ) : null}
           <IconButton

@@ -7,7 +7,7 @@
 - **Fonts and icons are in the app**, added when it is built, so text never changes shape as it loads. Inter and Plus Jakarta Sans are under the SIL Open Font Licence. Icons come from Material Design Icons (Apache 2.0). `scripts/make-icons.py` keeps only the ones we use, which takes the font from 1.3 MB to 18 KB. Icon names are saved in rotas, so never rename or remove one.
 - **Any colour.** The writing on a shift turns black or white, whichever is easier to read. A test tries thousands of colours and every one reaches 4.5 to 1.
 - **Never colour alone.** Every shift shows its short code. Leave and sickness are outlines. Cancelled and swapped shifts are outlines with the code crossed out.
-- **Setting up is two short pages:** the job, then the usual shifts. A pattern can be added in Phase 4. Contracted hours and pay wait until they are needed.
+- **Setting up is short:** the job, then the usual shifts. Phase 4 adds a question about patterns. Contracted hours and pay wait until they are needed.
 - **Painting leave or sickness over a planned shift marks that shift**, because that is the shift being missed. On an empty day it adds one.
 - **Taking off a shift that came from a pattern cancels it.** Deleting it would let the pattern put it back.
 - **Each shift remembers when it was added and what it was before each change** of date, times or status. The database does this, so no screen can forget. Section 6.3 explains why it matters.

@@ -17,9 +17,10 @@ import { type Copy, listCopies, takeDailyCopy } from '@/services/backup/copies';
 import { unusedPictures } from '@/services/backup/tidy-pictures';
 import { type Actions, createActions } from '@/services/calendar/actions';
 import { type OpenProblem, type Opened, openCalendar } from '@/services/calendar/open';
+import { type Patterns, createPatterns } from '@/services/calendar/patterns';
 import * as phone from '@/services/calendar/phone';
 
-export type Calendar = { store: Store; backups: Backups; actions: Actions };
+export type Calendar = { store: Store; backups: Backups; actions: Actions; patterns: Patterns };
 export type Trouble = {
   problem: OpenProblem;
   /** Newest first. Only worth offering when the rota is damaged. */
@@ -45,7 +46,17 @@ function build(sql: Sql): Calendar {
     chosenFile: phone.chosenFile,
   });
   const store = createStore({ sql, now });
-  return { store, backups, actions: createActions(store, phone.newId) };
+  const patterns = createPatterns({
+    ...{ store, now, newId: phone.newId },
+    keepCopy() {
+      try {
+        backups.takeCopy('pattern');
+      } catch {
+        // The phone may be full. Undo still puts a pattern back.
+      }
+    },
+  });
+  return { store, backups, patterns, actions: createActions(store, phone.newId) };
 }
 
 const Context = createContext<Calendar | null>(null);
@@ -77,6 +88,11 @@ export function CalendarProvider(props: {
   useEffect(() => {
     if (!sql || !calendar) return;
     const lookAfter = () => {
+      try {
+        calendar.patterns.fill();
+      } catch {
+        // The rota still opens, and it tries again next time.
+      }
       try {
         const copies = phone.copyFolder();
         // Once a day is often enough to look for pictures nothing uses any more.

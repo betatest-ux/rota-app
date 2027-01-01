@@ -1,4 +1,5 @@
-import { addDays, daysBetween, wrap } from '../time/periods';
+import { dateOf, dayNumber } from '../calendar/grid';
+import { wrap } from '../time/periods';
 
 /** Each entry is a shift template, or null for a day off. A cycle can be any length. */
 export type Cycle = (string | null)[];
@@ -36,7 +37,7 @@ export const templates = {
 /** 0 is the first day of the cycle. */
 export function dayOfCycle(pattern: Pattern, date: string): number {
   if (pattern.cycle.length === 0) throw new RangeError('A pattern needs at least one day');
-  return wrap(daysBetween(pattern.anchor, date), pattern.cycle.length);
+  return wrap(dayNumber(date) - dayNumber(pattern.anchor), pattern.cycle.length);
 }
 
 /** For "which day of the cycle are you on?" */
@@ -44,7 +45,7 @@ export function anchorFor(date: string, day: number, cycleLength: number): strin
   if (!Number.isInteger(day) || day < 0 || day >= cycleLength) {
     throw new RangeError(`Not a day of the cycle: ${day}`);
   }
-  return addDays(date, -day);
+  return dateOf(dayNumber(date) - day);
 }
 
 export function patternDays(
@@ -53,10 +54,12 @@ export function patternDays(
   until: string,
 ): { date: string; template: string }[] {
   const days: { date: string; template: string }[] = [];
+  // An empty cycle is a pattern that has ended.
+  if (pattern.cycle.length === 0) return days;
   let position = dayOfCycle(pattern, from);
-  for (let date = from; date <= until; date = addDays(date, 1)) {
+  for (let day = dayNumber(from); day <= dayNumber(until); day++) {
     const template = pattern.cycle[position]!;
-    if (template !== null) days.push({ date, template });
+    if (template !== null) days.push({ date: dateOf(day), template });
     position = (position + 1) % pattern.cycle.length;
   }
   return days;

@@ -21,7 +21,7 @@ For the iPhone, use `--platform ios`. It needs a paid Apple Developer account. R
 
 Start as a new user would, and time yourself.
 
-1. Open the app, type your workplace, pick your shifts and tap **Open my calendar**.
+1. Open the app, type your workplace, pick your shifts, and say whether you work a pattern.
 2. Tap **Add shifts** and put in a whole month of your real rota. **Write down how long it took from opening the app.** The aim is under two minutes.
 3. Swipe quickly through a year of months, then scroll the list. Say if it ever sticks.
 4. Open a shift, change its times with the phone's own clock, add a picture with the camera, and save.
