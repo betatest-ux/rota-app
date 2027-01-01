@@ -29,7 +29,10 @@ class PhoneTest: XCTestCase {
   /// Scrolls down to a button of our own and taps it.
   func tapOurs(_ label: String) {
     let button = app.buttons[label]
-    XCTAssertTrue(button.waitForExistence(timeout: 15), "Not found: \(label)")
+    // Long, because a new simulator can take most of a minute to open the app.
+    let found = button.waitForExistence(timeout: 60)
+    if !found { record("missing", in: app) }
+    XCTAssertTrue(found, "Not found: \(label)")
     for _ in 0..<10 where !button.isHittable { app.swipeUp() }
     button.tap()
   }

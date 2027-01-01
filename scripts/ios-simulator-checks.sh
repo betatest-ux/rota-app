@@ -58,14 +58,18 @@ check_app() {
 }
 
 xcode_test() { # the name of a test in e2e/ios
+  tries=$((${tries:-0} + 1))
+  local results="$out/try-$tries"
+  mkdir -p "$results"
   (
     cd "$flows/ios" && xcodegen generate --quiet &&
-      TEST_RUNNER_RESULTS="$out" xcodebuild test -project PhoneTests.xcodeproj -scheme PhoneTests \
+      TEST_RUNNER_RESULTS="$results" xcodebuild test -project PhoneTests.xcodeproj -scheme PhoneTests \
         -only-testing:"PhoneTests/$1" -destination "id=$phone" \
-        -derivedDataPath "$TMPDIR/phone-tests" >"$out/xcodebuild.log" 2>&1
-  ) && return
-  grep -E "error:|Not found|failed" "$out/xcodebuild.log" | head -20
-  return 1
+        -derivedDataPath "$TMPDIR/phone-tests" >"$results/xcodebuild.log" 2>&1
+  )
+  local result=$?
+  grep -E "^TOOK|error:|Test Case.*(passed|failed)" "$results/xcodebuild.log" | sort -u | head -30
+  return $result
 }
 check_widget() { try_twice "the widget shows what the app sent" xcode_test WidgetCheck; }
 check_backup() {

@@ -3,23 +3,42 @@ import XCTest
 /// Keeps a backup in the Files app, then checks that the app can still save to it after a restart.
 final class BackupCheck: PhoneTest {
   /// Older messages go when a button is pressed, so this one is always new.
-  private func expect(_ text: String, _ name: String) {
-    let found = labelled(app.staticTexts, text).waitForExistence(timeout: 30)
+  private func expect(_ text: String, _ name: String, within seconds: TimeInterval = 30) {
+    let started = Date()
+    let found = labelled(app.staticTexts, text).waitForExistence(timeout: seconds)
+    print("TOOK \(name): \(Int(Date().timeIntervalSince(started))) seconds, found: \(found)")
     record(name, in: app)
     XCTAssertTrue(found, "Not shown: \(text)")
+  }
+
+  /// Saves in "On My iPhone". Returns true if there was an older file there to replace.
+  @discardableResult
+  private func chooseFile() -> Bool {
+    let another = app.buttons["Choose another place"]
+    tapOurs(another.waitForExistence(timeout: 3) ? "Choose another place" : "Choose where to keep it")
+    tap(app.buttons["Save"].firstMatch, "save-to", in: app)
+    let replace = app.buttons["Replace"].firstMatch
+    guard replace.waitForExistence(timeout: 5) else { return false }
+    record("replace", in: app)
+    replace.tap()
+    return true
+  }
+
+  /// Files deletes the older file first, so it matters that the new one always arrives.
+  func testSavingOverAnOlderFile() {
+    app.launch()
+    tapOurs("Back up or restore")
+    chooseFile()
+    expect("Backed up.", "first", within: 150)
+    XCTAssertTrue(chooseFile(), "Files did not ask about the older file")
+    expect("Backed up.", "replaced", within: 150)
   }
 
   func testChosenFileIsSavedToAgainAfterARestart() {
     app.launch()
     tapOurs("Back up or restore")
-    // An earlier try may have chosen a file already.
-    let another = app.buttons["Choose another place"]
-    tapOurs(another.waitForExistence(timeout: 3) ? "Choose another place" : "Choose where to keep it")
-    tap(app.buttons["Save"].firstMatch, "save-to", in: app)
-    // The simulator keeps its files from an earlier try.
-    let replace = app.buttons["Replace"].firstMatch
-    if replace.waitForExistence(timeout: 3) { replace.tap() }
-    expect("Backed up.", "chosen")
+    chooseFile()
+    expect("Backed up.", "chosen", within: 150)
 
     app.terminate()
     app.launch()
