@@ -51,6 +51,7 @@ export const calendar = {
   view: 'View',
   views: { month: 'Month', week: 'Week', list: 'List' },
   today: 'Today',
+  tomorrow: 'Tomorrow',
   previous: { month: 'Previous month', week: 'Previous week' },
   next: { month: 'Next month', week: 'Next week' },
   undo: (what: string) => `Undo: ${what}`,
@@ -259,6 +260,13 @@ export const more = {
   appearance: 'Light or dark',
   appearances: { system: 'Same as phone', light: 'Light', dark: 'Dark' },
   weekStart: 'Weeks start on',
+  widgets: 'Home screen widgets',
+  widgetsHelp: {
+    button: 'See your shifts without opening the app.',
+    byHand:
+      'See your shifts without opening the app. Hold your finger on an empty part of your home screen, tap Edit or Widgets, and search for My Shift.',
+  },
+  addWidget: { next: 'Add the Next shift widget', week: 'Add the This week widget' },
   kit: 'SocialCareKit',
   kitHelp: 'These open in your browser.',
   courses: 'Free courses',

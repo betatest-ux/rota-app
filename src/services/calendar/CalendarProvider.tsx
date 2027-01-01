@@ -19,8 +19,17 @@ import { type Actions, createActions } from '@/services/calendar/actions';
 import { type OpenProblem, type Opened, openCalendar } from '@/services/calendar/open';
 import { type Patterns, createPatterns } from '@/services/calendar/patterns';
 import * as phone from '@/services/calendar/phone';
+import { phone as realPhone } from '@/services/phone';
+import { type Keeper, createKeeper } from '@/services/phone/keeper';
+import type { OtherEvent } from '@/services/phone-calendar/sync';
 
-export type Calendar = { store: Store; backups: Backups; actions: Actions; patterns: Patterns };
+export type Calendar = {
+  store: Store;
+  backups: Backups;
+  actions: Actions;
+  patterns: Patterns;
+  keeper: Keeper;
+};
 export type Trouble = {
   problem: OpenProblem;
   /** Newest first. Only worth offering when the rota is damaged. */
@@ -56,7 +65,8 @@ function build(sql: Sql): Calendar {
       }
     },
   });
-  return { store, backups, patterns, actions: createActions(store, phone.newId) };
+  const keeper = createKeeper({ store, sql, now, phone: realPhone });
+  return { store, backups, patterns, keeper, actions: createActions(store, phone.newId) };
 }
 
 const Context = createContext<Calendar | null>(null);
@@ -72,6 +82,13 @@ export function useLive<T>(read: (store: Store) => T, needs: unknown[] = []): T 
   // `read` is a new function every time, so what it depends on is given in `needs`.
   // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
   return useMemo(() => read(store), [store, version, ...needs]);
+}
+const NO_EVENTS: OtherEvent[] = [];
+/** Events from the phone's other calendars, for each day. */
+export function useOthers(): (date: string) => OtherEvent[] {
+  const { keeper } = useCalendar();
+  const { others } = useSyncExternalStore(keeper.subscribe, keeper.state, keeper.state);
+  return useMemo(() => (date: string) => others.get(date) ?? NO_EVENTS, [others]);
 }
 /** For tests. */
 export const CalendarContext = Context;
@@ -108,10 +125,18 @@ export function CalendarProvider(props: {
       void calendar.backups.updateFileIfNeeded();
     };
     lookAfter();
+    const { keeper, store } = calendar;
+    void keeper.refresh();
+    const stop = store.subscribe(keeper.soon);
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'background') lookAfter();
+      // Going away, the last change may still be waiting. Coming back, time has passed.
+      if (state !== 'inactive') void keeper.refresh();
     });
-    return () => subscription.remove();
+    return () => {
+      stop();
+      subscription.remove();
+    };
   }, [sql, calendar]);
 
   if (calendar) return <Context.Provider value={calendar}>{props.children}</Context.Provider>;

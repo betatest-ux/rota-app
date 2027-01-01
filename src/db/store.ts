@@ -29,6 +29,7 @@ import {
   patternVersion,
   payPeriod,
   payRule,
+  reminder,
   shift,
   shiftType,
   userTableNames,
@@ -266,6 +267,7 @@ export function createStore(options: { sql: Sql; now: () => number }) {
         .where(eq(shift.leaveBookingId, bookingId))
         .orderBy(asc(shift.date))
         .all(),
+    reminders: () => db.select().from(reminder).orderBy(asc(reminder.kind), asc(reminder.id)).all(),
     /** Newest first. */
     leaveYears: (jobId: string) =>
       db

@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { differenceFrom } from '@/domain/hours/actual';
 import { t } from '@/i18n/en-GB';
 import type { Appointment, Day, Shift } from '@/services/calendar/days';
+import { useOthers } from '@/services/calendar/CalendarProvider';
+import type { OtherEvent } from '@/services/phone-calendar/sync';
 import { Icon } from '@/ui/Icon';
 import { ShiftMark } from '@/ui/ShiftMark';
 import { Text } from '@/ui/Text';
@@ -114,7 +116,28 @@ export function Holiday({ title }: { title: string }) {
   );
 }
 
+/** From another calendar on the phone. It can only be changed there. */
+function OtherRow({ event }: { event: OtherEvent }) {
+  const theme = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityLabel={t.calendars.event(event.title, event.times)}
+      style={[styles.row, styles.short, { borderColor: theme.line, borderStyle: 'dashed' }]}
+    >
+      <View style={[styles.dot, { backgroundColor: event.colour }]} />
+      <View style={styles.grow}>
+        <Text>{event.title}</Text>
+        <Text kind="small" soft>
+          {event.times ?? t.calendar.allDay}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 export function Entries({ day, looks }: { day: Day; looks: Looks }) {
+  const others = useOthers()(day.date);
   return (
     <View style={styles.list}>
       {day.holiday ? <Holiday title={day.holiday} /> : null}
@@ -128,6 +151,9 @@ export function Entries({ day, looks }: { day: Day; looks: Looks }) {
       ))}
       {day.appointments.map((appointment) => (
         <AppointmentRow key={appointment.id} appointment={appointment} />
+      ))}
+      {others.map((event) => (
+        <OtherRow key={event.key} event={event} />
       ))}
     </View>
   );

@@ -122,7 +122,7 @@ export function findClashes(duties: Duty[]): Clash[] {
   return clashes;
 }
 
-/** Start and end counted on the clock faces, so never early by more than the clock change. */
+/** Start and end counted on the clock faces. Never early by more than the clock change. */
 function roughly(duty: Duty): { start: number; end: number } {
   const start =
     dayNumber(duty.date) * 1440 + (clockMinutesBetween('00:00', duty.segments[0]!.start) % 1440);
@@ -133,6 +133,9 @@ function roughly(duty: Duty): { start: number; end: number } {
     end += clockMinutesBetween(segment.start, segment.end);
     time = segment.end;
   }
+  // A part that ends in the hour skipped in March ends later than its clock time says. That can
+  // push the next part to the day after.
+  if (duty.segments.length > 1 && duty.date.slice(5, 7) === '03') end += 1440;
   return { start, end };
 }
 

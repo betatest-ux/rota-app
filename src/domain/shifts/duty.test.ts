@@ -238,8 +238,24 @@ test('the quick clash check always agrees with the full one, clock changes inclu
       const sorted = (clashes: object[]) => clashes.map((clash) => JSON.stringify(clash)).sort();
       expect(sorted(findClashesQuickly(duties))).toEqual(sorted(findClashes(duties)));
     }),
-    { numRuns: 400 },
+    { numRuns: 1000 },
   );
+});
+
+test('the quick clash check allows for a part pushed to the next day by the March change', () => {
+  // 01:15 does not exist on 28 March, so that part ends at 02:15, and 02:00 is then a day later.
+  const long = duty(
+    '2027-03-27',
+    [
+      { kind: 'work', start: '01:15', end: '01:15' },
+      { kind: 'work', start: '02:00', end: '02:15' },
+      { kind: 'work', start: '00:00', end: '00:15' },
+    ],
+    'long',
+  );
+  const next = duty('2027-03-30', [{ kind: 'work', start: '00:00', end: '00:00' }], 'next');
+  expect(findClashes([long, next])).toHaveLength(1);
+  expect(findClashesQuickly([long, next])).toEqual(findClashes([long, next]));
 });
 
 test('only asks about times the clocks show twice, or skip', () => {

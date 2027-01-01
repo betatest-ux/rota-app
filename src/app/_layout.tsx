@@ -1,10 +1,11 @@
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Appearance, Platform } from 'react-native';
 
 import { t } from '@/i18n/en-GB';
 import { CalendarProvider, useLive } from '@/services/calendar/CalendarProvider';
+import { onReminderTapped } from '@/services/phone';
 import { TroubleScreen } from '@/ui/TroubleScreen';
 import { useLoadedFonts } from '@/ui/loaded-fonts';
 import { fonts, useTheme } from '@/ui/theme';
@@ -31,6 +32,16 @@ function Screens() {
     if (Platform.OS === 'web') return;
     Appearance.setColorScheme(appearance === 'system' ? 'unspecified' : appearance);
   }, [appearance]);
+  useEffect(() => {
+    if (!ready) return;
+    return onReminderTapped(({ kind, id }) =>
+      router.push(
+        kind === 'shift'
+          ? { pathname: '/shift/[id]', params: { id } }
+          : { pathname: '/appointment/[id]', params: { id } },
+      ),
+    );
+  }, [ready]);
 
   return (
     <Stack
@@ -59,6 +70,9 @@ function Screens() {
         <Stack.Screen name="my-leave/[id]" options={{ title: t.leave.settings }} />
         <Stack.Screen name="time-off/[id]" options={{ title: t.leave.editTitle }} />
         <Stack.Screen name="leave-planner/[id]" options={{ title: t.leave.plannerTitle }} />
+        <Stack.Screen name="reminders" options={{ title: t.reminders.title }} />
+        <Stack.Screen name="reminder/[id]" options={{ title: t.reminders.edit }} />
+        <Stack.Screen name="calendars" options={{ title: t.calendars.title }} />
         <Stack.Screen name="search" options={{ title: t.search.title }} />
         <Stack.Screen name="settings" options={{ title: t.more.settings }} />
       </Stack.Protected>

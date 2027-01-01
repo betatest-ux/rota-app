@@ -32,6 +32,8 @@ export default function MoreScreen() {
         {page(t.patterns.title, 'week', '/patterns')}
         {page(t.edit.jobs, 'work', '/jobs')}
         {page(t.edit.shiftTypes, 'paint', '/shift-types')}
+        {page(t.reminders.title, 'bell', '/reminders')}
+        {page(t.calendars.title, 'calendar', '/calendars')}
         {page(t.backup.open, 'backup', '/backup')}
         {page(t.more.settings, 'settings', '/settings')}
       </Card>

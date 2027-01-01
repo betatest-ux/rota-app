@@ -37,8 +37,8 @@ class PhoneTest: XCTestCase {
     button.tap()
   }
 
-  /// Goes through the first two screens on a new phone, then opens something from More.
-  func openFromMore(_ label: String) {
+  /// Goes through the first screens on a new phone.
+  func setUpIfNew() {
     let job = app.textFields["Job or workplace"]
     let more = labelled(app.buttons, "More")
     // Long, because a new simulator can take most of a minute to open the app.
@@ -50,7 +50,11 @@ class PhoneTest: XCTestCase {
       tapOurs("Next")
       tapOurs("No, I will add shifts myself")
     }
-    tap(more, "more", in: app)
+  }
+
+  func openFromMore(_ label: String) {
+    setUpIfNew()
+    tap(labelled(app.buttons, "More"), "more", in: app)
     tapOurs(label)
   }
 

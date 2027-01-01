@@ -133,6 +133,10 @@ export function fillWithSampleRota(store: Store): void {
       endTime: '10:00',
       colour: '#000000',
     });
+    store.save('reminder', {
+      ...{ id: 'hour-before', jobId: 'job-a', kind: 'shift', shiftTypeIds: [], enabled: true },
+      ...{ lead: { minutesBefore: 60 }, loud: true, sound: 'bells' },
+    });
     store.save('setting', { id: 'weekStart', value: { day: 0 } });
   });
   // So that there is a deletion to carry across too.

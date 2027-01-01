@@ -255,9 +255,10 @@ docs/decisions/       short decision records
 | `leave_year`, `leave_booking` | entitlement, unit, carry-over, linked shifts |
 | `appointment` | personal events: title, start, end, colour |
 | `attachment` | shift, picture file, added date |
-| `calendar_link` | job, phone calendar, event IDs, so events are updated and not duplicated |
 | `setting`, `change_log` | `change_log` powers undo |
-| `reminder` | added in Phase 8, with `calendar_link` |
+| `reminder` | what it is for, job, shift types, how long before, loud or not, sound, on or off |
+
+There is no table for calendar events. Each event in the phone's calendar carries its shift's id, so events are updated and not duplicated, even on a new phone (decision note 17).
 
 **Segment kinds:** `work`, `waking_night`, `sleep_in`, `on_call_home`, `on_call_site`, `training`, `supervision`, `travel_between_sites`.
 
@@ -584,6 +585,8 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 - Update existing calendar events rather than duplicating them.
 
 **Done when:** reminders fire correctly across a restart, a clock change and an edited shift, and a shift change reaches a second person's phone through a shared calendar.
+
+**Status, 1 January 2027:** built, and tested on a computer. Decision note 17 has the choices made. **Still open:** the emulator and iPhone simulator runs, and the owner's checks that an alarm is heard and that a change reaches a second phone (`docs/phone-checks.md`).
 
 ### Phase 9: Sharing and import
 - Image, PDF, text, calendar and CSV output. Hours and pay reports.

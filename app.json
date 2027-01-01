@@ -12,7 +12,11 @@
       "bundleIdentifier": "com.socialcarekit.myshiftworkcalendar",
       "supportsTablet": true,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSAlarmKitUsageDescription": "Sets the loud alarms you ask for before your shifts."
+      },
+      "entitlements": {
+        "com.apple.developer.usernotifications.time-sensitive": true
       }
     },
     "android": {
@@ -43,6 +47,7 @@
       "expo-sharing",
       "./plugins/with-backup-rules",
       "./plugins/with-optional-camera",
+      "./plugins/with-exact-alarms",
       [
         "expo-font",
         {
@@ -67,7 +72,15 @@
         "expo-notifications",
         {
           "icon": "./assets/android-icon-monochrome.png",
-          "color": "#0f5257"
+          "color": "#0f5257",
+          "sounds": [
+            "./assets/sounds/chime.wav",
+            "./assets/sounds/chime_long.wav",
+            "./assets/sounds/bells.wav",
+            "./assets/sounds/bells_long.wav",
+            "./assets/sounds/beeps.wav",
+            "./assets/sounds/beeps_long.wav"
+          ]
         }
       ],
       [
@@ -99,9 +112,30 @@
                 "targetCellHeight": 2,
                 "initialLayout": "./src/widgets/NextShiftWidget.android.tsx"
               }
+            },
+            {
+              "name": "WeekWidget",
+              "displayName": "This week",
+              "description": "Shows your shifts for this week",
+              "ios": {
+                "supportedFamilies": ["systemMedium"],
+                "initialLayout": "./src/widgets/WeekWidget.tsx"
+              },
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "initialLayout": "./src/widgets/WeekWidget.android.tsx"
+              }
             }
           ],
           "bundleIdentifier": "com.socialcarekit.myshiftworkcalendar.widgets"
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Puts your shifts in a calendar you choose, and shows your other events beside them.",
+          "remindersPermission": false
         }
       ]
     ],

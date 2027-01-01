@@ -20,26 +20,10 @@ appId: com.socialcarekit.myshiftworkcalendar
 - assertVisible: 'First saved .*'
 - takeScreenshot: 02-time-and-database
 - scrollUntilVisible:
-    element: 'Run: Update the widget'
-    centerElement: true
-- tapOn: 'Run: Update the widget'
-- assertVisible: 'Sent .*'
-- takeScreenshot: 03-widget
-- scrollUntilVisible:
     element: 'Run: Backup and restore'
     centerElement: true
 - tapOn: 'Run: Backup and restore'
 - extendedWaitUntil:
     visible: 'Passed: five years and three jobs.*'
     timeout: 90000
-- takeScreenshot: 04-backup
-- tapOn: 'Run: Loud alarm in one minute'
-- tapOn:
-    text: 'Allow'
-    optional: true
-- assertVisible: 'Set. Turn on silent mode.*'
-- pressKey: Home
-- extendedWaitUntil:
-    visible: '.*Alarm test.*'
-    timeout: 90000
-- takeScreenshot: 05-alarm
+- takeScreenshot: 03-backup

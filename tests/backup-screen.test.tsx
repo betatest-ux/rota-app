@@ -2,12 +2,14 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 
 import BackupScreen from '@/app/backup';
 import { BackupError } from '@/services/backup/errors';
+import type { Keeper } from '@/services/phone/keeper';
 import { CalendarContext } from '@/services/calendar/CalendarProvider';
 import { TroubleScreen } from '@/ui/TroubleScreen';
 
 import { createTestPhone, removeTestFolders } from './support/backup';
 
 let mockPicked: Uint8Array | null = null;
+jest.mock('@/services/phone', () => ({ phone: {} }));
 jest.mock('@/services/calendar/phone', () => ({
   pickBackup: async () => mockPicked,
   withTemporaryFile: jest.fn(),
@@ -20,7 +22,7 @@ jest.mock('react-native-safe-area-context', () => ({
 afterAll(removeTestFolders);
 
 async function show() {
-  const phone = createTestPhone();
+  const phone = { ...createTestPhone(), keeper: {} as Keeper };
   const job = { name: 'Oak House', colour: '#000', nation: 'wales' as const, position: 0 };
   const add = (id: string) =>
     phone.store.change('add', () =>

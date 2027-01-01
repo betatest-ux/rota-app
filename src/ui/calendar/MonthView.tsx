@@ -3,8 +3,9 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { monthGrid, monthOf } from '@/domain/calendar/grid';
 import { t } from '@/i18n/en-GB';
-import { useLive } from '@/services/calendar/CalendarProvider';
+import { useLive, useOthers } from '@/services/calendar/CalendarProvider';
 import { type Day, readDays } from '@/services/calendar/days';
+import type { OtherEvent } from '@/services/phone-calendar/sync';
 import { Icon } from '@/ui/Icon';
 import { ShiftMark } from '@/ui/ShiftMark';
 import { Text } from '@/ui/Text';
@@ -26,6 +27,7 @@ const SHOWN = 2;
 
 type CellProps = {
   day: Day;
+  others: OtherEvent[];
   looks: Looks;
   outside: boolean;
   isToday: boolean;
@@ -37,7 +39,7 @@ type CellProps = {
 const DayCell = memo(
   function DayCell(props: CellProps) {
     const theme = useTheme();
-    const { day, looks, outside, isToday, isChosen, hint, onDay, onHoldDay } = props;
+    const { day, others, looks, outside, isToday, isChosen, hint, onDay, onHoldDay } = props;
     const room = day.shifts.length > SHOWN ? SHOWN - 1 : SHOWN;
     const label = t.calendar.dayLabel(day.date, [
       ...(isToday ? [t.calendar.today] : []),
@@ -46,6 +48,7 @@ const DayCell = memo(
         ? [t.calendar.noShifts]
         : day.shifts.map((shift) => describe(shift, looks, day.clashes.includes(shift.id)))),
       ...day.appointments.map(({ title }) => title),
+      ...others.map(({ title }) => title),
     ]);
     return (
       <Pressable
@@ -89,8 +92,8 @@ const DayCell = memo(
           ) : null}
         </View>
         <View style={styles.dots}>
-          {day.appointments.slice(0, 4).map(({ id, colour }) => (
-            <View key={id} style={[styles.dot, { backgroundColor: colour }]} />
+          {[...day.appointments, ...others].slice(0, 4).map(({ colour }, i) => (
+            <View key={i} style={[styles.dot, { backgroundColor: colour }]} />
           ))}
         </View>
       </Pressable>
@@ -101,6 +104,7 @@ const DayCell = memo(
     a.day.date === b.day.date &&
     a.day.key === b.day.key &&
     a.day.holiday === b.day.holiday &&
+    a.others === b.others &&
     a.looks === b.looks &&
     a.outside === b.outside &&
     a.isToday === b.isToday &&
@@ -116,6 +120,7 @@ const MonthPage = memo(function MonthPage(props: PageProps & { width: number; on
     props;
   const grid = monthGrid(month, firstWeekday);
   const days = useLive((store) => readDays(store, grid[0]!, grid[41]!), [month, firstWeekday]);
+  const othersOn = useOthers();
   const name = monthOf(month);
   return (
     <View
@@ -131,6 +136,7 @@ const MonthPage = memo(function MonthPage(props: PageProps & { width: number; on
             <DayCell
               key={day.date}
               {...{ day, looks, hint, onDay, onHoldDay }}
+              others={othersOn(day.date)}
               outside={!day.date.startsWith(name)}
               isToday={day.date === today}
               isChosen={chosen.has(day.date)}

@@ -30,7 +30,11 @@ Start as a new user would, and time yourself.
 7. Open **Hours**. Compare the week with what you know you worked, and read one of the checks. Say if anything in it is wrong or hard to follow.
 8. Open **Pay** and set up your real rates. Then tap **Check my payslip** and type in one you have. Say if the app's figure differs, and by how much. This is the best test of pay there is.
 9. Open **Leave**, set up your leave year, and compare what is left with what your employer says. Then try **Find the longest break**.
-10. If you can, turn on TalkBack or VoiceOver and add one shift.
+10. Open **More**, **Reminders** and add one before a shift with **Loud alarm** on. Tap **Try it in 10 seconds**, turn on silent mode and lock the phone. Repeat with Do Not Disturb on. Write down each time whether you heard it.
+11. Restart the phone and leave the app closed. Check that your next real reminder still comes.
+12. Add both widgets to your home screen. Look at them during your next shift, without opening the app.
+13. Open **More**, **Calendars and sharing** and follow **Share your rota with someone**. Change a shift, then ask them how long it took to reach their phone.
+14. If you can, turn on TalkBack or VoiceOver and add one shift.
 
 Say which words, colours or shift types are not what people at work would use.
 
@@ -42,8 +46,6 @@ Tap **More**, then **Open phone checks**.
 |---|---|---|
 | Clock changes | Tap Run | "Passed: all 6 shift lengths are right" |
 | Pay and hours | Tap Run | "Passed: all 11 worked examples are right" |
-| Loud alarm | Tap Run, turn on silent mode, lock the phone. Repeat with Do Not Disturb on | Android: you hear it both times. iPhone: silence is expected for now |
-| Widget | Add the "Next shift" widget to the home screen, then tap Run | The widget shows the new time |
 | Backup and restore | Tap Run and wait up to a minute | "Passed: five years and three jobs moved exactly" |
 | Database | Tap Run and write down the date. Back up the phone, move to another phone or reset this one, install the app, tap Run | The same date |
 

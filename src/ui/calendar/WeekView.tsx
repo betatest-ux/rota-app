@@ -3,7 +3,7 @@ import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
 import { dateOf } from '@/domain/calendar/grid';
 import { t } from '@/i18n/en-GB';
-import { useLive } from '@/services/calendar/CalendarProvider';
+import { useLive, useOthers } from '@/services/calendar/CalendarProvider';
 import { isBusy, readDays } from '@/services/calendar/days';
 import { Text } from '@/ui/Text';
 import { corner, minimumTarget, space, useTheme } from '@/ui/theme';
@@ -19,6 +19,7 @@ export function WeekView(
   const theme = useTheme();
   const { start, looks, today, chosen, hint, onDay, onHoldDay, onSwipe } = props;
   const days = useLive((store) => readDays(store, dateOf(start), dateOf(start + 6)), [start]);
+  const othersOn = useOthers();
   const swipe = useMemo(
     () =>
       PanResponder.create({
@@ -66,13 +67,15 @@ export function WeekView(
                   </Text>
                 </View>
               ) : null}
-              {isBusy(day) ? null : (
+              {isBusy(day) || othersOn(day.date).length > 0 ? null : (
                 <Text kind="small" soft style={styles.empty}>
                   {t.calendar.weekEmpty}
                 </Text>
               )}
             </Pressable>
-            {isBusy(day) ? <Entries day={day} looks={looks} /> : null}
+            {isBusy(day) || othersOn(day.date).length > 0 ? (
+              <Entries day={day} looks={looks} />
+            ) : null}
           </View>
         );
       })}

@@ -1,0 +1,70 @@
+# Reminders, widgets and the phone's own calendar. Run after leave.yaml.
+# Android needs a calendar called "Calendar" first. scripts/android-emulator-checks.sh makes one.
+appId: com.socialcarekit.myshiftworkcalendar
+---
+- launchApp
+- tapOn: 'More'
+- tapOn: 'Reminders'
+- tapOn: 'Remind me 1 hour before every shift'
+- tapOn:
+    text: 'Allow'
+    optional: true
+- tapOn: '1 hour before, every shift'
+- scrollUntilVisible:
+    element: 'Next one: .*'
+    centerElement: true
+- takeScreenshot: reminders-1-next
+- scrollUntilVisible:
+    element: 'Try it in 10 seconds'
+    centerElement: true
+- tapOn: 'Try it in 10 seconds'
+- assertVisible: 'Set. Lock your phone and wait.'
+- pressKey: Home
+- extendedWaitUntil:
+    visible: '.*This is a test.*'
+    timeout: 30000
+- takeScreenshot: reminders-2-notice
+- launchApp:
+    stopApp: false
+- tapOn:
+    text: 'Loud alarm'
+    index: 1
+- tapOn: 'Save'
+- tapOn:
+    text: 'Allow'
+    optional: true
+- assertVisible: '1 hour before, every shift · Loud alarm'
+- takeScreenshot: reminders-3-loud
+- stopApp
+- launchApp
+- tapOn: 'More'
+- tapOn: 'Calendars and sharing'
+- tapOn:
+    text: 'Allow access to calendars'
+    index: 0
+- tapOn: 'Allow( Full Access)?'
+- tapOn:
+    text: 'Calendar, .*'
+    index: 0
+- assertVisible: 'Your shifts are in “Calendar”.'
+- waitForAnimationToEnd
+- assertNotVisible: 'The last update did not work.*'
+- takeScreenshot: reminders-4-calendar
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - stopApp
+      - launchApp
+      - tapOn: 'More'
+      - tapOn: 'Settings'
+      - scrollUntilVisible:
+          element: 'Add the Next shift widget'
+          centerElement: true
+      - tapOn: 'Add the Next shift widget'
+      - tapOn: 'Add to home screen'
+      - pressKey: Home
+      - extendedWaitUntil:
+          visible: 'Next shift|On shift now'
+          timeout: 15000
+      - takeScreenshot: reminders-5-widget

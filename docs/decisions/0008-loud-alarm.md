@@ -1,6 +1,6 @@
 # 8. A loud alarm when the phone is on silent
 
-**Date:** 31 December 2026. **Status:** works on an Android emulator. iPhone needs our own code.
+**Date:** 31 December 2026. **Status:** works on an Android emulator. The iPhone code is written (note 17).
 
 **Android:** `expo-notifications` is enough, with `delivery: 'alarmClock'`, a channel that uses the alarm sound setting, and `USE_EXACT_ALARM`.
 - Tested on an Android 11 emulator with the ringer on silent and the screen off. The alarm fired within a second of the set time, and Android's log shows it played as an alarm sound.

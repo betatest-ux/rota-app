@@ -49,6 +49,18 @@ check_app() {
   flow hours
   flow pay
   flow leave
+  flow reminders
+  # Opening the app again must not add a shift to the phone's calendar twice.
+  xcrun simctl terminate "$phone" "$bundle" || true
+  xcrun simctl launch "$phone" "$bundle" && sleep 15
+  calendar=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$phone/data" -name 'Calendar.sqlitedb' | head -1)
+  count() { sqlite3 "$calendar" "select $1 from CalendarItem where summary='Work'"; }
+  echo "The calendar has $(count 'count(*)') shifts, and $(count 'count(distinct start_date)') different starts"
+  if [ "$(count 'count(*)')" -gt 0 ] && [ "$(count 'count(*)')" = "$(count 'count(distinct start_date)')" ]; then
+    pass "shifts are in the phone's calendar once each"
+  else
+    fail "shifts are in the phone's calendar once each"
+  fi
   # Large text and the dark theme, to look at afterwards.
   xcrun simctl ui "$phone" appearance dark
   xcrun simctl ui "$phone" content_size accessibility-large
@@ -82,7 +94,7 @@ xcode_test() { # the name of a test in e2e/ios
   grep -E "^TOOK|error:|Test Case.*(passed|failed)" "$results/xcodebuild.log" | sort -u | head -30
   return $result
 }
-check_widget() { try_twice "the widget shows what the app sent" xcode_test WidgetCheck; }
+check_widget() { try_twice "the widget shows the next shift" xcode_test WidgetCheck; }
 check_backup() {
   try_twice "a chosen backup file is saved to again after a restart, and opens" xcode_test BackupCheck
 }

@@ -22,6 +22,12 @@ export const links = {
   offers: 'https://socialcarekit.com/offers/',
   reportError: 'https://socialcarekit.com/report-error/',
   contact: 'https://socialcarekit.com/contact/',
+  shareCalendar: {
+    google: 'https://support.google.com/calendar/answer/37082',
+    apple: 'https://support.apple.com/en-gb/guide/iphone/iph7613c4fb/ios',
+    outlook:
+      'https://support.microsoft.com/en-gb/outlook/share-your-calendar-in-outlook-on-the-web',
+  },
 } as const;
 
 /** Official guidance, and who to ring. Northern Ireland has its own. */

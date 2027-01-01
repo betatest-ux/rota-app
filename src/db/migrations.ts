@@ -223,6 +223,18 @@ export const migrations: readonly string[] = [
   ALTER TABLE leave_booking ADD COLUMN kind TEXT NOT NULL DEFAULT 'annual'
     CHECK (${oneOf('kind', 'annual', 'sick', 'family', 'unpaid', 'other')});
   `,
+  `
+  CREATE TABLE reminder (
+    ${stamped},
+    job_id TEXT REFERENCES job (id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (${oneOf('kind', 'shift', 'appointment', 'payday', 'pay_end')}),
+    shift_type_ids TEXT NOT NULL CHECK (${list('shift_type_ids')}),
+    lead TEXT NOT NULL CHECK (json_valid(lead) AND json_type(lead) = 'object'),
+    loud INTEGER NOT NULL CHECK (${yesNo('loud')}),
+    sound TEXT NOT NULL,
+    enabled INTEGER NOT NULL CHECK (${yesNo('enabled')})
+  ) STRICT;
+  `,
 ];
 
 export const latestVersion = migrations.length;

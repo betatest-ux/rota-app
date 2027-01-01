@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dateOf, dayNumber, monthNumber, monthOf, weekStart } from '@/domain/calendar/grid';
 import { t } from '@/i18n/en-GB';
-import { useCalendar, useLive } from '@/services/calendar/CalendarProvider';
+import { useCalendar, useLive, useOthers } from '@/services/calendar/CalendarProvider';
 import { readDays } from '@/services/calendar/days';
 import { Button, IconButton } from '@/ui/Button';
 import { Body, Card } from '@/ui/Card';
@@ -142,6 +142,7 @@ export default function CalendarScreen() {
     (s) => selected.flatMap((date) => s.shiftsBetween(date, date)),
     [selected.join()],
   );
+  const othersOn = useOthers();
   const [shownDay] = useLive((s) => readDays(s, day, day), [day]);
 
   const unit = view === 'week' ? 'week' : 'month';
@@ -269,7 +270,9 @@ export default function CalendarScreen() {
             >
               <Text kind="heading">{t.dates.day(day)}</Text>
               {view === 'month' && shownDay ? <Entries day={shownDay} looks={looks} /> : null}
-              {shownDay?.shifts.length || shownDay?.appointments.length ? null : (
+              {shownDay?.shifts.length ||
+              shownDay?.appointments.length ||
+              othersOn(day).length > 0 ? null : (
                 <Body soft>{t.calendar.nothing}</Body>
               )}
               <View style={styles.row}>

@@ -18,8 +18,10 @@ import {
 import * as dates from './dates';
 import { checkWords, happened, hours, nextSteps, payPeriods } from './hours';
 import { icons } from './icons';
+import { calendars } from './calendars';
 import { leave } from './leave';
 import { patterns } from './patterns';
+import { reminders } from './reminders';
 import { pay } from './pay';
 import { undoLabels } from './undo';
 import { widget } from './widget';
@@ -78,6 +80,8 @@ export const t = {
   patterns,
   pay,
   leave,
+  reminders,
+  calendars,
   ...{ hours, checkWords, nextSteps, happened, payPeriods },
   ...{ calendar, edit, setup, search, more, kinds, statuses, nations, starterNames },
   app: {
@@ -177,15 +181,6 @@ export const t = {
     database: 'Database survives a restore',
     databaseFirst: (when: string) =>
       `First saved ${when}. After a restore, this date must not change.`,
-    alarm: 'Loud alarm in one minute',
-    alarmSet: 'Set. Turn on silent mode, lock the phone and wait one minute.',
-    alarmDenied: 'Notifications are turned off for this app.',
-    alarmTitle: 'Alarm test',
-    alarmBody: 'Did you hear this in silent mode?',
-    alarmChannel: 'Loud shift alarms',
-    widget: 'Update the widget',
-    widgetDone: (time: string) => `Sent ${time}. The Next shift widget should show it.`,
-    widgetWhen: (time: string) => `Updated at ${time}`,
     backup: 'Backup and restore',
     backupHint: 'Uses a made-up rota, not yours. It can take a minute.',
     backupPass: (seconds: number) =>

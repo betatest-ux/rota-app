@@ -3,7 +3,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 
 import { dateOf, dayNumber } from '@/domain/calendar/grid';
 import { t } from '@/i18n/en-GB';
-import { useLive } from '@/services/calendar/CalendarProvider';
+import { useLive, useOthers } from '@/services/calendar/CalendarProvider';
 import { isBusy, readDays } from '@/services/calendar/days';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
@@ -19,9 +19,13 @@ export function AgendaView(props: { today: string; looks: Looks; header: ReactEl
   const { today, looks, header } = props;
   const [range, setRange] = useState({ back: 0, on: STEP });
   const first = dayNumber(today);
+  const othersOn = useOthers();
   const days = useLive(
-    (store) => readDays(store, dateOf(first - range.back), dateOf(first + range.on)).filter(isBusy),
-    [first, range],
+    (store) =>
+      readDays(store, dateOf(first - range.back), dateOf(first + range.on)).filter(
+        (day) => isBusy(day) || othersOn(day.date).length > 0,
+      ),
+    [first, range, othersOn],
   );
   return (
     <FlatList

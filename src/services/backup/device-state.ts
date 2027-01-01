@@ -1,6 +1,8 @@
 import type { Sql } from '@/db/sql';
 import type { BackupKey } from '@/services/backup/format';
 import type { BackupProblem } from '@/services/backup/errors';
+import type { Share } from '@/services/phone-calendar/sync';
+import type { PhoneCalendar } from '@/services/phone/types';
 
 /** Facts about this phone only, so they are never in a backup file. */
 export type DeviceState = {
@@ -10,6 +12,8 @@ export type DeviceState = {
   'backup.saved': { at: number; mark: number };
   'backup.failed': { at: number; problem: BackupProblem };
   'backup.reminderClosed': { at: number };
+  'calendar.share': Share;
+  'calendar.shown': PhoneCalendar[];
 };
 
 export function getState<K extends keyof DeviceState>(db: Sql, id: K): DeviceState[K] | null {

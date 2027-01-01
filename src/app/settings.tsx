@@ -1,12 +1,13 @@
 import type { AppearanceSetting } from '@/app/_layout';
 import { t } from '@/i18n/en-GB';
 import { useCalendar, useLive } from '@/services/calendar/CalendarProvider';
-import { Card } from '@/ui/Card';
+import { Button } from '@/ui/Button';
+import { Body, Card } from '@/ui/Card';
 import { Choices } from '@/ui/Field';
 import { Screen } from '@/ui/Screen';
 
 export default function SettingsScreen() {
-  const { store } = useCalendar();
+  const { store, keeper } = useCalendar();
   const appearance = useLive((s) => s.setting<AppearanceSetting>('appearance', 'system'));
   const weekStart = useLive((s) => s.setting('weekStart', 0));
   const save = (id: string, value: unknown) =>
@@ -28,6 +29,20 @@ export default function SettingsScreen() {
           onChange={(value) => save('weekStart', value)}
           options={t.dates.weekdays.map((label, value) => ({ value, label }))}
         />
+      </Card>
+      <Card title={t.more.widgets}>
+        <Body>{t.more.widgetsHelp[keeper.phone.canAddWidgets ? 'button' : 'byHand']}</Body>
+        {keeper.phone.canAddWidgets
+          ? (['next', 'week'] as const).map((widget) => (
+              <Button
+                key={widget}
+                kind="secondary"
+                icon="add"
+                label={t.more.addWidget[widget]}
+                onPress={() => keeper.phone.addWidget(widget)}
+              />
+            ))
+          : null}
       </Card>
     </Screen>
   );

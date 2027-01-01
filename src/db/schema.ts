@@ -2,6 +2,7 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 import type { PayTerms } from '@/domain/pay/gross';
 import type { Cycle } from '@/domain/patterns/pattern';
+import type { Lead } from '@/domain/reminders/plan';
 import type { SegmentInput, SegmentKind } from '@/domain/shifts/duty';
 import type { Payday } from '@/domain/time/paydays';
 import type { PeriodRule } from '@/domain/time/periods';
@@ -237,6 +238,22 @@ export const attachment = sqliteTable(
   (table) => [index('attachment_shift').on(table.shiftId)],
 );
 
+export type ReminderKind = 'shift' | 'appointment' | 'payday' | 'pay_end';
+export type ReminderSound = 'phone' | 'chime' | 'bells' | 'beeps';
+export const reminder = sqliteTable('reminder', {
+  ...stamped,
+  /** Empty for every job. */
+  jobId: text('job_id').references(() => job.id, { onDelete: 'cascade' }),
+  kind: text('kind').$type<ReminderKind>().notNull(),
+  /** An empty list means every shift. */
+  shiftTypeIds: json<string[]>('shift_type_ids').notNull(),
+  lead: json<Lead>('lead').notNull(),
+  /** Rings like an alarm clock, even on silent where the phone allows it. */
+  loud: yesNo('loud').notNull(),
+  sound: text('sound').$type<ReminderSound>().notNull(),
+  enabled: yesNo('enabled').notNull(),
+});
+
 /** Choices that belong to the user and should follow them to a new phone. */
 export const setting = sqliteTable('setting', {
   ...stamped,
@@ -257,6 +274,7 @@ export const userTables = {
   leave_year: leaveYear,
   appointment,
   attachment,
+  reminder,
   setting,
 } as const;
 export type UserTable = keyof typeof userTables;

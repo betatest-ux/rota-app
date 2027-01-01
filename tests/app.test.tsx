@@ -24,6 +24,41 @@ jest.mock('@/services/calendar/phone', () => {
     chosenFile: {},
   };
 });
+const mockBells = new Map<string, { title: string; body: string; at: number; loud: boolean }>();
+const mockEvents: { id: string; title: string; notes: string; start: number; end: number }[] = [];
+jest.mock('@/services/phone', () => ({
+  onReminderTapped: () => () => undefined,
+  phone: {
+    notices: {
+      waiting: async () => [...mockBells.keys()],
+      set: async (id: string, notice: never) => void mockBells.set(id, notice),
+      cancel: async (id: string) => void mockBells.delete(id),
+    },
+    ...{ alarms: async () => null, idFor: async (key: string) => key, loudness: 'android' },
+    ...{ remindersAllowed: async () => true, askForReminders: async () => true },
+    ...{ showWidgets: () => undefined, canAddWidgets: false },
+    calendars: {
+      ...{ allowed: async () => true, ask: async () => true },
+      list: async () => [
+        { id: '1', title: 'Family', account: 'me', colour: '#000000', canChange: true },
+        { id: '2', title: 'Swimming club', account: 'me', colour: '#000000', canChange: false },
+      ],
+      events: async (id: string) =>
+        id === '1'
+          ? mockEvents
+          : [
+              {
+                ...{ id: 'swim', title: 'Swimming', notes: '', days: null, colour: '#000000' },
+                start: Date.parse('2027-01-06T18:00:00Z'),
+                end: Date.parse('2027-01-06T19:00:00Z'),
+              },
+            ],
+      add: async (_: string, event: never) => void mockEvents.push(event),
+      change: async () => undefined,
+      remove: async () => undefined,
+    },
+  },
+}));
 jest.mock('@/services/backup/copies', () => ({
   ...jest.requireActual<object>('@/services/backup/copies'),
   takeDailyCopy: () => null,
@@ -46,6 +81,8 @@ jest.mock('expo-image-picker', () => ({
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2027-01-06T10:00:00Z') });
   mockRota = openNodeSqlite();
+  mockBells.clear();
+  mockEvents.length = 0;
 });
 afterEach(() => jest.useRealTimers());
 
@@ -430,4 +467,56 @@ it('keeps track of leave, books the longest break, and logs sickness', async () 
   await fireEvent.changeText(screen.getByLabelText('First day off'), '2027-01-04');
   await press('Save');
   expect(screen.getByText('1 spell and 1 shift missed in the last 12 months.')).toBeTruthy();
+});
+
+/** The phone is brought up to date a moment after each change. */
+const settle = () => act(async () => void (await jest.advanceTimersByTimeAsync(2000)));
+
+it('sets a loud reminder for night shifts only', async () => {
+  await setUp();
+  const rota = store();
+  const type = (code: string) => rota.shiftTypes().find(({ shortCode }) => shortCode === code)!;
+  rota.change('shift', () => {
+    for (const [date, code] of [
+      ['2027-01-08', 'E'],
+      ['2027-01-09', 'N'],
+    ] as const)
+      rota.save('shift', {
+        ...{ id: date, jobId: rota.jobs()[0]!.id, date, status: 'planned', origin: 'manual' },
+        ...{ shiftTypeId: type(code).id, segments: type(code).segments, userEdited: false },
+      });
+  });
+  await openTab('More');
+  await press('Reminders');
+  await press(/^Before a shift/);
+  await press('Only some types', 'radio');
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  await press('Waking night', 'checkbox');
+  await press('2 hours', 'radio');
+  screen.getByText('Next one: Saturday 9 January, 7pm. It will say “Waking night today”.');
+  await fireEvent(screen.getByLabelText('Loud alarm'), 'valueChange', true);
+  await press('Save');
+  await settle();
+  expect([...mockBells.values()]).toMatchObject([
+    { title: 'Waking night today', body: '9pm to 7am. Oak House', loud: true, sound: 'beeps' },
+  ]);
+});
+
+it('puts shifts in a shared calendar, and shows events from another', async () => {
+  await setUp();
+  await press('Add shifts');
+  await press(day(8));
+  await press('Done');
+  await openTab('More');
+  await press('Calendars and sharing');
+  await settle();
+  await press('Family, me');
+  await settle();
+  screen.getByText('Your shifts are in “Family”.');
+  expect(mockEvents).toMatchObject([{ title: 'Work', start: Date.parse('2027-01-08T07:00:00Z') }]);
+  await press('Swimming club, me', 'checkbox');
+  await settle();
+  await act(async () => router.back());
+  await openTab('Calendar');
+  screen.getByLabelText('Swimming, 18:00 to 19:00');
 });
