@@ -10,6 +10,7 @@ import {
 import { getState, setState } from '@/services/backup/device-state';
 import { type Comparison, compareContents, mergeContents } from '@/db/merge';
 import { NewerVersionError } from '@/db/migrations';
+import { wallClock } from '@/domain/time/london';
 import type { Sql } from '@/db/sql';
 import {
   type Copy,
@@ -62,7 +63,15 @@ export type Preview = {
   pictures: Picture[];
 };
 
-export const BACKUP_NAME = 'My Shift Work Calendar.backup';
+/**
+ * The time makes every name different. Otherwise someone with a new phone could choose the same
+ * place before restoring, and replace their only backup with an empty rota.
+ */
+export function backupName(at: number): string {
+  const { date, time } = wallClock(Math.floor(at / 60_000));
+  const seconds = String(Math.floor(at / 1000) % 60).padStart(2, '0');
+  return `My Shift Work Calendar ${date} at ${time.replace(':', '.')}.${seconds}.backup`;
+}
 const DAY = 86_400_000;
 const REMIND_AFTER = 30 * DAY;
 
@@ -160,7 +169,7 @@ export function createBackups(setup: BackupSetup) {
      */
     async chooseFile(): Promise<boolean> {
       const { bytes, mark } = await makeFile();
-      const file = await chosenFile.create(BACKUP_NAME, bytes);
+      const file = await chosenFile.create(backupName(now()), bytes);
       if (!file) return false;
       setState(sql, 'backup.file', file);
       noteSaved(mark);

@@ -24,14 +24,14 @@ final class BackupCheck: PhoneTest {
     return true
   }
 
-  /// Files deletes the older file first, so it matters that the new one always arrives.
-  func testSavingOverAnOlderFile() {
+  /// Files deletes the older file when it replaces one, so our names must never clash.
+  func testASecondFileNeverReplacesTheFirst() {
     app.launch()
     tapOurs("Back up or restore")
     chooseFile()
     expect("Backed up.", "first", within: 150)
-    XCTAssertTrue(chooseFile(), "Files did not ask about the older file")
-    expect("Backed up.", "replaced", within: 150)
+    XCTAssertFalse(chooseFile(), "Files offered to replace the older backup")
+    expect("Backed up.", "second", within: 150)
   }
 
   func testChosenFileIsSavedToAgainAfterARestart() {

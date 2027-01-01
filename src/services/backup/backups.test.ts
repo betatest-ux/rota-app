@@ -5,6 +5,7 @@ import { readContents } from '@/db/contents';
 import { latestVersion, migrations } from '@/db/migrations';
 import { userTableNames } from '@/db/schema';
 import { createStore } from '@/db/store';
+import { backupName } from '@/services/backup/backups';
 import { takeDailyCopy } from '@/services/backup/copies';
 import { BackupError } from '@/services/backup/errors';
 import { type Backup, pack, toHex, unpack } from '@/services/backup/format';
@@ -380,6 +381,20 @@ describe('the backup file', () => {
     delete phone.cloud.fails;
     await phone.backups.updateFileIfNeeded();
     expect(phone.backups.status()).toMatchObject({ failed: null, outOfDate: false });
+  });
+
+  it('gives each file its own name, so that one never takes the place of another', async () => {
+    const phone = smallPhone();
+    const names = [];
+    for (let i = 0; i < 2; i++) {
+      await phone.backups.chooseFile();
+      names.push(phone.backups.status().fileName);
+      phone.wait(1000);
+    }
+    expect(names[0]).toMatch(/^My Shift Work Calendar 2027-01-01 at 12\.00\.\d\d\.backup$/);
+    expect(names[1]).not.toBe(names[0]);
+    // In summer, London is an hour ahead of the phone's own count.
+    expect(backupName(Date.UTC(2027, 6, 1, 23, 5, 9))).toContain('2027-07-02 at 00.05.09');
   });
 
   it('changes nothing if the user decides not to choose one', async () => {

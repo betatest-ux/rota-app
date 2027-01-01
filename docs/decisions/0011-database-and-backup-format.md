@@ -16,8 +16,9 @@ Database triggers record every change as it happens, so no screen can forget to.
 
 ## The backup file
 
-`My Shift Work Calendar.backup` is a line that names the app, a line of JSON (format number, time, checksum), then a normal zip with `rota.json` and any pictures. Anyone can get their data out of it without this app.
+`My Shift Work Calendar 2027-01-01 at 12.00.05.backup` is a line that names the app, a line of JSON (format number, time, checksum), then a normal zip with `rota.json` and any pictures. Anyone can get their data out of it without this app.
 
+- **The time in the name** is when the file was first made, so names never clash. Otherwise someone with a new phone could choose the same place before restoring, and replace their only backup with an empty rota.
 - **Damage** is found with a SHA-256 checksum before anything else is read.
 - **The passphrase** is optional. The key is made with PBKDF2-SHA-256, 600,000 rounds (OWASP's figure), and the file is locked with AES-256-GCM. The passphrase is never stored. The key is kept in the app's own database, next to the same rota it protects, and is never put in a backup file.
 - **Encryption comes from the phone** (CryptoKit and CommonCrypto on iPhone), which keeps the App Store's export answer (`ITSAppUsesNonExemptEncryption: false`) simple. **The owner should confirm that answer when submitting.**

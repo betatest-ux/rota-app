@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@/i18n/en-GB';
-import { BACKUP_NAME, type Preview } from '@/services/backup/backups';
+import { type Preview, backupName } from '@/services/backup/backups';
 import { BackupError } from '@/services/backup/errors';
 import { useCalendar } from '@/services/calendar/CalendarProvider';
 import { pickBackup, withTemporaryFile } from '@/services/calendar/phone';
@@ -57,7 +57,7 @@ export default function BackupScreen() {
   const share = () =>
     run(async () => {
       const bytes = await backups.makeFile();
-      await withTemporaryFile(BACKUP_NAME, bytes, (uri) =>
+      await withTemporaryFile(backupName(Date.now()), bytes, (uri) =>
         Sharing.shareAsync(uri, { mimeType: 'application/octet-stream', UTI: 'public.data' }),
       );
       return null;
