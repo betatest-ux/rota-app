@@ -1,0 +1,40 @@
+import XCTest
+
+/// What the iPhone tests share. Maestro cannot reach the home screen's menus or the Files screens.
+class PhoneTest: XCTestCase {
+  let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+  let app = XCUIApplication(bundleIdentifier: "com.socialcarekit.myshiftworkcalendar")
+  private var step = 0
+
+  override func setUp() {
+    continueAfterFailure = false
+  }
+
+  /// Saves a picture and the screen's contents, so a failure can be understood afterwards.
+  func record(_ name: String, in screen: XCUIApplication) {
+    step += 1
+    guard let folder = ProcessInfo.processInfo.environment["RESULTS"] else { return }
+    let path = "\(folder)/\(type(of: self))-\(step)-\(name)"
+    try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: path + ".png"))
+    try? screen.debugDescription.write(toFile: path + ".txt", atomically: true, encoding: .utf8)
+  }
+
+  func tap(_ element: XCUIElement, _ name: String, in screen: XCUIApplication) {
+    let found = element.waitForExistence(timeout: 15)
+    record(name, in: screen)
+    XCTAssertTrue(found, "Not found: \(name)")
+    element.tap()
+  }
+
+  /// Scrolls down to a button of our own and taps it.
+  func tapOurs(_ label: String) {
+    let button = app.buttons[label]
+    XCTAssertTrue(button.waitForExistence(timeout: 15), "Not found: \(label)")
+    for _ in 0..<10 where !button.isHittable { app.swipeUp() }
+    button.tap()
+  }
+
+  func labelled(_ query: XCUIElementQuery, _ text: String) -> XCUIElement {
+    query.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+  }
+}

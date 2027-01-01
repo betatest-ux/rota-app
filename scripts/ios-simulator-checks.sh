@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs one part of the phone checks on an iPhone simulator. Needs a Mac with Xcode, Maestro and XcodeGen.
-# Usage: scripts/ios-simulator-checks.sh app|widget path/to/MyShiftWorkCalendar.app output-folder
+# Usage: scripts/ios-simulator-checks.sh app|widget|backup path/to/MyShiftWorkCalendar.app output-folder
 set -uo pipefail
 part=$1
 app=$(cd "$2" && pwd)
@@ -57,20 +57,25 @@ check_app() {
   if [ -n "$before" ] && [ "$before" = "$after" ]; then pass "an update keeps the data"; else fail "an update keeps the data"; fi
 }
 
-widget_test() {
+xcode_test() { # the name of a test in e2e/ios
   (
-    cd "$flows/ios-widget" && xcodegen generate --quiet &&
-      TEST_RUNNER_RESULTS="$out" xcodebuild test -project WidgetCheck.xcodeproj -scheme WidgetCheck \
-        -destination "id=$phone" -derivedDataPath "$TMPDIR/widget-check" >"$out/xcodebuild.log" 2>&1
+    cd "$flows/ios" && xcodegen generate --quiet &&
+      TEST_RUNNER_RESULTS="$out" xcodebuild test -project PhoneTests.xcodeproj -scheme PhoneTests \
+        -only-testing:"PhoneTests/$1" -destination "id=$phone" \
+        -derivedDataPath "$TMPDIR/phone-tests" >"$out/xcodebuild.log" 2>&1
   ) && return
   grep -E "error:|Not found|failed" "$out/xcodebuild.log" | head -20
   return 1
 }
-check_widget() { try_twice "the widget shows what the app sent" widget_test; }
+check_widget() { try_twice "the widget shows what the app sent" xcode_test WidgetCheck; }
+check_backup() {
+  try_twice "a chosen backup file is saved to again after a restart, and opens" xcode_test BackupCheck
+}
 
 case $part in
 app) check_app ;;
 widget) check_widget ;;
+backup) check_backup ;;
 *) fail "unknown part: $part" ;;
 esac
 crashes=$(find "$HOME/Library/Logs/DiagnosticReports" -name 'MyShiftWorkCalendar*' 2>/dev/null)

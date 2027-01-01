@@ -1,8 +1,8 @@
 import { installTriggers, forgetChanges, nextMark, removeTriggers } from '@/db/changes';
 import { NewerVersionError, latestVersion, migrate, versionOf } from '@/db/migrations';
 import { userTableNames } from '@/db/schema';
+import { createTimesCheck } from '@/db/shift-times';
 import { type Sql, inTransaction } from '@/db/sql';
-import { resolveDuty, type SegmentInput } from '@/domain/shifts/duty';
 
 export type Value = string | number | null;
 export type TableContents = { columns: string[]; rows: Value[][] };
@@ -87,15 +87,13 @@ function fill(db: Sql, contents: Contents): void {
 
 /** The database checks each value. This checks that each shift makes sense to the rules engine. */
 function checkShifts(db: Sql): void {
-  const shifts = db.getAllSync<{ date: string; segments: string; actual: string | null }>(
-    'SELECT DISTINCT date, segments, actual_segments AS actual FROM shift',
+  const check = createTimesCheck();
+  const all = db.getAllSync<{ date: string | null; segments: string }>(
+    `SELECT date, segments FROM shift
+     UNION SELECT date, actual_segments FROM shift WHERE actual_segments IS NOT NULL
+     UNION SELECT NULL, segments FROM shift_type`,
   );
-  for (const { date, segments, actual } of shifts) {
-    for (const parts of actual === null ? [segments] : [segments, actual]) {
-      const duty = { id: '', jobId: '', date, segments: JSON.parse(parts) as SegmentInput[] };
-      resolveDuty(duty);
-    }
-  }
+  for (const { date, segments } of all) check(date, segments);
 }
 
 /**

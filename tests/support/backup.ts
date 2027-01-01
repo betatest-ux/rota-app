@@ -53,6 +53,7 @@ export function createTestPhone(options: { sql?: Sql; now?: number } = {}) {
     if (cloud.fails) throw cloud.fails;
     cloud.file = bytes;
     cloud.writes++;
+    return 'cloud';
   };
   const copies = {
     list: () => fs.readdirSync(folder),

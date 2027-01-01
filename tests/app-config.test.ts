@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import app from '../app.json';
 import { t } from '../src/i18n/en-GB';
 
@@ -14,4 +16,13 @@ test('the app ID is the same on both platforms and never changes', () => {
 
 test('Android backs up the rota', () => {
   expect(expo.android.allowBackup).toBe(true);
+});
+
+test('Android leaves out the folders that could push the rota over its backup limit', () => {
+  const phone = readFileSync('src/services/calendar/phone.ts', 'utf8');
+  const plugin = readFileSync('plugins/with-backup-rules.js', 'utf8');
+  const folders = [...phone.matchAll(/Folder = \(name = '(\w+)'\)/g)].map(([, name]) => name);
+  expect(folders.sort()).toEqual(['copies', 'pictures']);
+  expect(plugin).toContain("const FOLDERS = ['pictures', 'copies']");
+  expect(expo.plugins).toContain('./plugins/with-backup-rules');
 });

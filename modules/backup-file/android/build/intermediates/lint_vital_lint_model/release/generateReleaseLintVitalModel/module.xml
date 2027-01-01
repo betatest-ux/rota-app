@@ -1,0 +1,19 @@
+<lint-module
+    format="1"
+    dir="/home/user/rota-app/modules/backup-file/android"
+    name=":backup-file"
+    type="LIBRARY"
+    maven="com.socialcarekit:backup-file:1.0.0"
+    agpVersion="9.2.1"
+    buildFolder="build"
+    bootClassPath="/tmp/claude-0/s/448670923443/scratchpad/sdk/android/platforms/android-37.0/android.jar:/tmp/claude-0/s/448670923443/scratchpad/sdk/android/build-tools/36.0.0/core-lambda-stubs.jar"
+    javaSourceLevel="17"
+    compileTarget="android-37.0"
+    neverShrinking="true"
+    highlightGradualR8Api="false">
+  <lintOptions
+      absolutePaths="true"
+      checkReleaseBuilds="true"
+      explainIssues="true"/>
+  <variant name="release"/>
+</lint-module>

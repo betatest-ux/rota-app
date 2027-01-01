@@ -1,0 +1,9 @@
+com.socialcarekit.backupfile.backup-file-pngs-0 /home/user/rota-app/modules/backup-file/android/build/generated/res/pngs/release
+com.socialcarekit.backupfile.backup-file-updated_navigation_xml-1 /home/user/rota-app/modules/backup-file/android/build/generated/updated_navigation_xml/release
+com.socialcarekit.backupfile.backup-file-mergeReleaseResources-2 /home/user/rota-app/modules/backup-file/android/build/intermediates/incremental/release/mergeReleaseResources/merged.dir
+com.socialcarekit.backupfile.backup-file-mergeReleaseResources-3 /home/user/rota-app/modules/backup-file/android/build/intermediates/incremental/release/mergeReleaseResources/stripped.dir
+com.socialcarekit.backupfile.backup-file-release-4 /home/user/rota-app/modules/backup-file/android/build/intermediates/merged_res/release/mergeReleaseResources
+com.socialcarekit.backupfile.backup-file-release-5 /home/user/rota-app/modules/backup-file/android/build/intermediates/packaged_res/release/packageReleaseResources
+com.socialcarekit.backupfile.backup-file-main-6 /home/user/rota-app/modules/backup-file/android/src/main/res
+com.socialcarekit.backupfile.backup-file-release-7 /home/user/rota-app/modules/backup-file/android/src/release/res
+gradleHome-0 /root/.gradle

@@ -163,6 +163,21 @@ describe('store', () => {
     ).toThrow(RangeError);
   });
 
+  it('checks times against the date when the clocks change', () => {
+    const { store } = setUp();
+    store.change('add', () => store.save('job', aJob('j')));
+    const save = (date: string, start: string, end: string) => () =>
+      store.change('add', () =>
+        store.save('shift', {
+          ...aShift('s', 'j', date),
+          segments: [{ kind: 'work', start, end }],
+        }),
+      );
+    // The clocks go from 01:00 to 02:00 that night, so this shift would end as it starts.
+    expect(save('2027-01-10', '01:00', '02:00')).not.toThrow();
+    expect(save('2027-03-28', '01:00', '02:00')).toThrow(RangeError);
+  });
+
   it('refuses to save anything that could not be undone', () => {
     const { store } = setUp();
     expect(() => store.save('job', aJob('j'))).toThrow('store.change');

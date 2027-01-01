@@ -15,6 +15,7 @@ export default function PhoneChecksScreen() {
   async function run({ id, run: check }: (typeof probes)[number]) {
     const show = (text: string) => setResults((previous) => ({ ...previous, [id]: text }));
     show(t.checks.working);
+    await new Promise((resolve) => setTimeout(resolve, 50));
     try {
       show(await check());
     } catch (error) {
@@ -34,7 +35,7 @@ export default function PhoneChecksScreen() {
             {probe.title}
           </Text>
           <Text accessibilityLiveRegion="polite" style={[styles.body, { color: theme.text }]}>
-            {results[probe.id] ?? probe.hint ?? ''}
+            {results[probe.id] ?? ('hint' in probe ? probe.hint : '')}
           </Text>
           <Button
             label={t.checks.run}

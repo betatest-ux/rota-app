@@ -9,11 +9,16 @@ on:
       - app.json
       - package-lock.json
       - e2e/**
+      - modules/**
+      - plugins/**
       - scripts/ios-simulator-checks.sh
       - src/app/**
       - src/domain/**
       - src/rules/**
       - src/db/**
+      - src/i18n/**
+      - src/services/**
+      - src/ui/**
       - src/probes/**
       - src/widgets/**
       - '!src/**/*.test.*'
@@ -45,7 +50,7 @@ jobs:
         id: app
         with:
           path: app.tar
-          key: ios-app-${{ hashFiles('package-lock.json', 'app.json', 'src/**', '!src/**/*.test.*', 'assets/**') }}
+          key: ios-app-${{ hashFiles('package-lock.json', 'app.json', 'src/**', '!src/**/*.test.*', 'assets/**', 'modules/**', 'plugins/**') }}
       - if: steps.app.outputs.cache-hit != 'true'
         run: npm ci
       - if: steps.app.outputs.cache-hit != 'true'
@@ -75,7 +80,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [app, widget]
+        part: [app, widget, backup]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -83,7 +88,7 @@ jobs:
           name: iphone-app
       - run: tar -xf app.tar
       - name: Install XcodeGen
-        if: matrix.part == 'widget'
+        if: matrix.part != 'app'
         run: which xcodegen || brew install --quiet xcodegen
       - name: Install Maestro
         if: matrix.part == 'app'

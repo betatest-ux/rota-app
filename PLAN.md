@@ -171,7 +171,7 @@ Sources: the My Shift Planner, Shifter and Supershift rows come from the makers'
 |---|---|---|
 | Framework | Expo SDK 58 (React Native 0.88), TypeScript strict | One codebase, and iOS can be built in the cloud without a Mac. SDK 59 is in pre-release: stay on 58 until launch |
 | Navigation | `expo-router` | Default for Expo |
-| Storage | `expo-sqlite` with `drizzle-orm` | Works offline, with typed queries and migrations |
+| Storage | `expo-sqlite` with `drizzle-orm`, and our own migrations | Works offline, with typed queries. Decision note 11 |
 | State | Database is the source of truth. `zustand` only for temporary UI state | Avoids two copies of the truth |
 | Dates | `temporal-polyfill`, always `Europe/London` | All users work in the UK. Correct across clock changes |
 | Server | None | No running costs, so the app can stay free, and there is no personal data to protect on a server |
@@ -183,7 +183,7 @@ Sources: the My Shift Planner, Shifter and Supershift rows come from the makers'
 | Widgets | `expo-widgets` on both platforms | Decision note 4 |
 | Reading rota photos | Google ML Kit, on the phone, through `@infinitered/react-native-mlkit-text-recognition` | It gives word positions, which a rota table needs. Decision note 7 |
 | Alarms | `expo-notifications` on Android. A small module using Apple's AlarmKit on iPhones with iOS 26 or later | Decision note 8 |
-| Backup file | `expo-file-system` on Android. A small module for iPhone | Decision note 6 |
+| Backup file | A small module of our own, `modules/backup-file` | Decision notes 6 and 11 |
 | Tests | Jest and `fast-check` for logic, React Native Testing Library for screens, Maestro for device flows | |
 
 **Do not encrypt the database with SQLCipher.** Its key would live in the phone's Keychain or Keystore. An Android Keystore key does not move to a new phone, so the restored rota would be unreadable: the exact failure we are trying to avoid. Rely on the phone's own storage encryption, offer an app lock, and offer a passphrase on exported backups.
@@ -248,17 +248,16 @@ docs/decisions/       short decision records
 |---|---|
 | `job` | name, employer, workplace, colour, UK nation, contract type (fixed or irregular hours), contracted hours, start date |
 | `shift_type` | job, name, short code, colour, icon, default segments |
-| `pattern`, `pattern_version` | cycle length, list of days, `effective_from`, `effective_to` |
-| `shift` | job, date, status (planned, worked, swapped, cancelled, sick, leave), origin (manual, pattern, import), `pattern_version_id`, `user_edited`, note |
-| `shift_segment` | shift, kind, start, end, unpaid break minutes, order |
-| `shift_actual` | segment, actual start and end, break taken, awake minutes during a sleep-in, reason |
+| `pattern`, `pattern_version` | list of days, `effective_from`. A version lasts until the next one starts |
+| `shift` | job, date, status (planned, worked, swapped, cancelled, sick, leave), origin (manual, pattern, import), `pattern_version_id`, `user_edited`, note. Its parts, planned and actual, are in the same row (decision note 11): kind, start, end, breaks, awake minutes during a sleep-in |
 | `pay_rule` | job, kind, amount, days, time window, priority, `effective_from` |
 | `pay_period`, `payslip` | dates, pay date, entered hours, gross, deductions, net |
 | `leave_year`, `leave_booking` | entitlement, unit, carry-over, linked shifts |
 | `appointment` | personal events: title, start, end, colour |
 | `attachment` | shift, picture file, added date |
 | `calendar_link` | job, phone calendar, event IDs, so events are updated and not duplicated |
-| `reminder`, `settings`, `change_log` | `change_log` powers undo |
+| `setting`, `change_log` | `change_log` powers undo |
+| `reminder` | added in Phase 8, with `calendar_link` |
 
 **Segment kinds:** `work`, `waking_night`, `sleep_in`, `on_call_home`, `on_call_site`, `training`, `supervision`, `travel_between_sites`.
 
@@ -425,7 +424,7 @@ For cases 3 and 4, some employers pay a flat 10 hours. Add a per-job setting for
 
 ## 8. Data safety
 
-1. **Phone backup.** Include the database in Android Auto Backup and iCloud device backup. Checkpoint the database whenever the app goes to the background. Android limits this backup to 25 MB per app, so leave pictures out of it and put them in the user's own backup file.
+1. **Phone backup.** Include the database in Android Auto Backup and iCloud device backup. The database is one file that is complete after every change (decision note 11). Android limits this backup to 25 MB per app, so leave pictures out of it and put them in the user's own backup file.
 2. **Own backup file.** One tap exports a versioned file with an optional passphrase. Offer to keep one file up to date in cloud storage the user picks.
 3. **Local snapshots.** Keep the last 7 daily copies. Take another before every migration, import, restore and pattern change.
 4. **Restore preview.** Show "412 shifts, 2 jobs, last changed 3 March" before anything is replaced. Offer merge or replace. A failed restore leaves existing data untouched.

@@ -19,6 +19,13 @@ appId: com.socialcarekit.myshiftworkcalendar
 - tapOn: 'Run: Update the widget'
 - assertVisible: 'Sent .*'
 - takeScreenshot: 03-widget
+- scrollUntilVisible:
+    element: 'Run: Backup and restore'
+- tapOn: 'Run: Backup and restore'
+- extendedWaitUntil:
+    visible: 'Passed: five years and three jobs.*'
+    timeout: 90000
+- takeScreenshot: 04-backup
 - tapOn: 'Run: Loud alarm in one minute'
 - tapOn:
     text: 'Allow'
@@ -28,4 +35,4 @@ appId: com.socialcarekit.myshiftworkcalendar
 - extendedWaitUntil:
     visible: '.*Alarm test.*'
     timeout: 90000
-- takeScreenshot: 04-alarm
+- takeScreenshot: 05-alarm

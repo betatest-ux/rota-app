@@ -42,4 +42,4 @@ yarn-error.*
 
 # tests
 coverage/
-e2e/ios-widget/*.xcodeproj
+e2e/ios/*.xcodeproj

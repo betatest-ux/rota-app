@@ -1,6 +1,5 @@
 // Phase 0 experiments (PLAN.md section 12). Delete this folder and the phone checks screen once
 // the results in docs/decisions have been confirmed on real phones.
-import { File } from 'expo-file-system';
 import {
   AndroidAudioContentType,
   AndroidAudioUsage,
@@ -12,18 +11,20 @@ import {
 } from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { database } from '@/db/client';
 import { londonMinutes } from '@/domain/time/london';
 import { timeCases } from '@/domain/time/london.fixtures';
 import { workedExamples, wrongExamples } from '@/domain/worked-examples.fixtures';
 import { t } from '@/i18n/en-GB';
+import { checkBackups } from '@/probes/backup-check';
+import { openRota } from '@/services/calendar/phone';
 import NextShiftWidget from '@/widgets/NextShiftWidget';
 
 const ALARM_CHANNEL = 'loud-shift-alarms';
 
 function store() {
+  const database = openRota();
   database.execSync(
-    'PRAGMA journal_mode = WAL; CREATE TABLE IF NOT EXISTS probe (key TEXT PRIMARY KEY, value TEXT NOT NULL);',
+    'CREATE TABLE IF NOT EXISTS probe (key TEXT PRIMARY KEY, value TEXT NOT NULL);',
   );
   return {
     get: (key: string) =>
@@ -53,8 +54,6 @@ async function databaseSurvives() {
   const probe = store();
   const first = probe.get('first') ?? new Date().toISOString();
   probe.set('first', first);
-  // Fold the write-ahead log into the main file, so a backup taken now is complete.
-  database.execSync('PRAGMA wal_checkpoint(TRUNCATE);');
   return t.checks.databaseFirst(first);
 }
 
@@ -95,20 +94,9 @@ async function widget() {
   return t.checks.widgetDone(now);
 }
 
-async function backupFile() {
-  // The iPhone file picker gives the app a copy, so this would pass without saving anything.
-  if (Platform.OS === 'ios') return t.checks.backupNotOnIphone;
-  const probe = store();
-  const saved = probe.get('backupUri');
-  if (saved) {
-    new File(saved).write(`Second write ${new Date().toISOString()}`);
-    return t.checks.backupAgain;
-  }
-  const picked = await File.pickFileAsync({ mimeTypes: 'text/plain' });
-  if (picked.canceled) return t.checks.backupPick;
-  picked.result.write(`First write ${new Date().toISOString()}`);
-  probe.set('backupUri', picked.result.uri);
-  return t.checks.backupFirst;
+async function backup() {
+  const { problem, seconds } = await checkBackups();
+  return problem === null ? t.checks.backupPass(seconds) : t.checks.timeFail(problem);
 }
 
 export const probes = [
@@ -117,10 +105,5 @@ export const probes = [
   { id: 'database', title: t.checks.database, run: databaseSurvives },
   { id: 'alarm', title: t.checks.alarm, run: alarm },
   { id: 'widget', title: t.checks.widget, run: widget },
-  {
-    id: 'backup',
-    title: t.checks.backup,
-    hint: Platform.OS === 'ios' ? t.checks.backupNotOnIphone : t.checks.backupPick,
-    run: backupFile,
-  },
+  { id: 'backup', title: t.checks.backup, hint: t.checks.backupHint, run: backup },
 ];

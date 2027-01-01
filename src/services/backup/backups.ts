@@ -32,8 +32,11 @@ export type PictureFolder = {
 export type ChosenFile = {
   /** Asks where to save. Null if the user changes their mind. */
   create(name: string, bytes: Uint8Array): Promise<{ target: string; name: string } | null>;
-  /** Writes, then reads it back to be sure. Rejects with a BackupError. */
-  write(target: string, bytes: Uint8Array): Promise<void>;
+  /**
+   * Writes, then reads it back to be sure. Resolves to the target to use next time, which an
+   * iPhone may change. Rejects with a BackupError.
+   */
+  write(target: string, bytes: Uint8Array): Promise<string>;
 };
 export type BackupSetup = {
   sql: Sql;
@@ -125,7 +128,10 @@ export function createBackups(setup: BackupSetup) {
     if (!file) return;
     try {
       const { bytes, mark } = await makeFile();
-      await chosenFile.write(file.target, bytes);
+      const target = await chosenFile.write(file.target, bytes);
+      // The user may have chosen another file while this one was being written.
+      if (getState(sql, 'backup.file')?.target !== file.target) return;
+      if (target !== file.target) setState(sql, 'backup.file', { ...file, target });
       noteSaved(mark);
     } catch (error) {
       throw noteFailed(error);
@@ -148,16 +154,18 @@ export function createBackups(setup: BackupSetup) {
     /** For sharing a copy by hand. The app cannot tell whether it was really kept. */
     makeFile: async () => (await makeFile()).bytes,
 
-    /** Asks where to keep the backup file. False if the user changes their mind. */
-    chooseFile: () =>
-      queue(async () => {
-        const { bytes, mark } = await makeFile();
-        const file = await chosenFile.create(BACKUP_NAME, bytes);
-        if (!file) return false;
-        setState(sql, 'backup.file', file);
-        noteSaved(mark);
-        return true;
-      }),
+    /**
+     * Asks where to keep the backup file. False if the user changes their mind. Not queued: the
+     * user can take as long as they like, and it is a different file from the one being updated.
+     */
+    async chooseFile(): Promise<boolean> {
+      const { bytes, mark } = await makeFile();
+      const file = await chosenFile.create(BACKUP_NAME, bytes);
+      if (!file) return false;
+      setState(sql, 'backup.file', file);
+      noteSaved(mark);
+      return true;
+    },
     stopUsingFile: () => {
       setState(sql, 'backup.file', null);
       setState(sql, 'backup.failed', null);

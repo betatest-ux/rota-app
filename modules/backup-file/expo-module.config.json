@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["BackupFileModule"] },
+  "android": { "modules": ["com.socialcarekit.backupfile.BackupFileModule"] }
+}
