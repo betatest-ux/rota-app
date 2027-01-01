@@ -1,17 +1,6 @@
+import { contrast } from '@/domain/calendar/colour';
+
 import { palettes } from './theme';
-
-function luminance(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((start) => {
-    const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function contrast(a: string, b: string) {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (light + 0.05) / (dark + 0.05);
-}
 
 describe.each(Object.entries(palettes))('%s colours meet WCAG AA for text', (_name, p) => {
   test.each([
@@ -22,7 +11,21 @@ describe.each(Object.entries(palettes))('%s colours meet WCAG AA for text', (_na
     ['primary on surface', p.primary, p.surface],
     ['text on primary', p.onPrimary, p.primary],
     ['text on accent', p.onAccent, p.accent],
+    ['primary on background', p.primary, p.background],
+    ['text on a tint', p.onTint, p.tint],
+    ['danger on background', p.danger, p.background],
+    ['danger on surface', p.danger, p.surface],
+    ['text on danger', p.onDanger, p.danger],
+    ['text on a warning', p.onWarning, p.warning],
   ])('%s', (_pair, foreground, background) => {
     expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
+  });
+  // WCAG asks 3 to 1 of anything needed to see where a button or a box is.
+  test.each([
+    ['edge on background', p.edge, p.background],
+    ['edge on surface', p.edge, p.surface],
+    ['chosen day', p.primary, p.tint],
+  ])('%s', (_pair, line, background) => {
+    expect(contrast(line, background)).toBeGreaterThanOrEqual(3);
   });
 });

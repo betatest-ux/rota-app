@@ -545,10 +545,14 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 **Done when:** a new user can enter a month of shifts in under two minutes, and scrolling is smooth with 5 years of data on a low-cost Android phone.
 
+**Status, 1 January 2027:** built, and tested on an Android emulator, in the light and dark themes and with text at double size. Entering a month of 12 shifts takes 16 taps. Reading a month out of five years takes about 3 thousandths of a second on a computer. Decision note 12 has the choices made. **Still open:** the two-minute and scrolling checks, which need a person with a real low-cost phone (`docs/phone-checks.md`).
+
 ### Phase 4: Patterns
 - Templates, custom builder, several patterns at once, preview, versioning, safe regeneration.
 
 **Done when:** a pattern change is previewed, applied and undone, with history intact.
+
+**Status, 1 January 2027:** done, and tested on an Android emulator. Decision note 13 has the choices made.
 
 ### Phase 5: Hours and rest
 - Planned against worked, quick entries, totals, all checks with explanations and SocialCareKit links.
