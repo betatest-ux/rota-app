@@ -126,11 +126,12 @@ export function createPatterns(options: {
 
   function addShifts(version: Pick<Version, 'id' | 'patternId'>, jobId: string, add: Added) {
     const types = typesById();
+    // Undo can leave an edited shift behind with the same id. It belongs to the user.
+    const existing = store.patternShiftIds(version.patternId);
     for (const { date, template } of add) {
       const type = types.get(template);
       const id = patternShiftId(version.patternId, date);
-      // Undo can leave an edited shift behind with this id. It belongs to the user.
-      if (!type || store.get('shift', id)) continue;
+      if (!type || existing.has(id)) continue;
       store.save('shift', {
         ...{ id, jobId, date, shiftTypeId: type.id, segments: type.segments },
         ...{ status: type.status, origin: 'pattern', userEdited: false },
@@ -170,11 +171,12 @@ export function createPatterns(options: {
       }
       replaced.forEach(({ id }) => store.remove('pattern_version', id));
 
+      const shifts = new Map(upcoming(from).map((shift) => [shift.id, shift]));
       planned.remove.forEach(({ id }) => store.remove('shift', id));
       for (const { row, template } of planned.replace) {
         const type = types.get(template)!;
         store.save('shift', {
-          ...(store.get('shift', row.id) as NewRow<'shift'>),
+          ...shifts.get(row.id)!,
           ...{ shiftTypeId: type.id, segments: type.segments, status: type.status },
           patternVersionId: version.id,
         });

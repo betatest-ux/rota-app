@@ -35,7 +35,8 @@ export function CycleEditor(props: {
           {WEEK.map((column) => {
             const index = row * WEEK.length + column;
             // Keeps the last row's days the same size as the others.
-            if (index >= cycle.length) return <View key={column} style={styles.space} />;
+            if (index >= cycle.length)
+              return <View key={column} style={[styles.day, styles.space]} />;
             const type = types.find(({ id }) => id === cycle[index]);
             const day = weeks
               ? t.patterns.weekDay(row + 1, t.dates.weekdays[column]!)
@@ -66,6 +67,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.xs },
   weekday: { flex: 1, textAlign: 'center' },
   day: { flex: 1, height: 64, borderWidth: 1, borderRadius: 8, padding: 2, overflow: 'hidden' },
-  space: { flex: 1 },
+  space: { borderColor: 'transparent' },
   number: { textAlign: 'center', lineHeight: 20 },
 });

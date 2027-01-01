@@ -74,7 +74,21 @@ export function createStore(options: { sql: Sql; now: () => number }) {
     listeners.forEach((listener) => listener());
   };
 
+  /** The time of the change being made. Asked for once, as a pattern saves hundreds of shifts. */
+  let mark: number | null = null;
+  const marked =
+    <T>(work: () => T) =>
+    () => {
+      const before = mark;
+      mark = changes.changeMark(sql);
+      try {
+        return work();
+      } finally {
+        mark = before;
+      }
+    };
   const writing = () => {
+    if (mark !== null) return mark;
     if (!changes.isChanging(sql)) throw new Error('Save inside store.change, so it can be undone');
     return changes.changeMark(sql);
   };
@@ -147,14 +161,14 @@ export function createStore(options: { sql: Sql; now: () => number }) {
     /** One undoable step. `label` is a key of `t.undo`. */
     change<T>(label: string, work: () => T): T {
       const nested = changes.isChanging(sql);
-      const result = changes.change(sql, label, now(), work);
+      const result = changes.change(sql, label, now(), marked(work));
       if (!nested) changed();
       return result;
     },
     /** For what the app does by itself, which undo leaves alone. */
     quietly<T>(work: () => T): T {
       const nested = changes.isChanging(sql);
-      const result = changes.changeQuietly(sql, now(), work);
+      const result = changes.changeQuietly(sql, now(), marked(work));
       if (!nested) changed();
       return result;
     },
@@ -208,6 +222,16 @@ export function createStore(options: { sql: Sql; now: () => number }) {
           ),
         )
         .all(),
+    /** Every shift of a pattern's own days, whatever has become of it since. */
+    patternShiftIds: (patternId: string) =>
+      new Set(
+        db
+          .select({ id: shift.id })
+          .from(shift)
+          .where(raw`${shift.id} LIKE ${`${patternId}:%`}`)
+          .all()
+          .map(({ id }) => id),
+      ),
     pictures: (shiftId: string) =>
       db
         .select()
