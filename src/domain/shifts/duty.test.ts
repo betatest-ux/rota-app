@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 
 import { clockChange, toMinute, wallClock } from '../time/london';
-import { findClashes, resolveDuty, type Duty, type SegmentInput } from './duty';
+import { findClashes, findClashesQuickly, resolveDuty, type Duty, type SegmentInput } from './duty';
 
 const duty = (date: string, segments: SegmentInput[], id = date): Duty => ({
   id,
@@ -203,4 +203,34 @@ describe('lengths at the limits', () => {
       /Not a date and time/,
     );
   });
+});
+
+test('the quick clash check always agrees with the full one, clock changes included', () => {
+  const time = fc
+    .integer({ min: 0, max: 95 })
+    .map((n) => `${String(n >> 2).padStart(2, '0')}:${String((n % 4) * 15).padStart(2, '0')}`);
+  const part = fc.record({ kind: fc.constant('work' as const), start: time, end: time });
+  const some = fc.record({
+    month: fc.constantFrom('2027-10-', '2027-03-'),
+    shifts: fc.array(
+      fc.tuple(fc.integer({ min: 24, max: 31 }), fc.array(part, { minLength: 1, maxLength: 3 })),
+      { maxLength: 8 },
+    ),
+  });
+  fc.assert(
+    fc.property(some, ({ month, shifts }) => {
+      const duties = shifts
+        .map(([day, parts], i) => duty(`${month}${day}`, parts, String(i)))
+        .filter((each) => {
+          try {
+            return resolveDuty(each);
+          } catch {
+            return false;
+          }
+        });
+      const sorted = (clashes: object[]) => clashes.map((clash) => JSON.stringify(clash)).sort();
+      expect(sorted(findClashesQuickly(duties))).toEqual(sorted(findClashes(duties)));
+    }),
+    { numRuns: 400 },
+  );
 });

@@ -334,3 +334,81 @@ describe('undo', () => {
     );
   });
 });
+
+describe('the history of a shift', () => {
+  it('keeps when it was added and what it was before each change', () => {
+    const { store } = setUp();
+    store.change('add', () => {
+      store.save('job', aJob('j'));
+      store.save('shift', aShift('s', 'j'));
+    });
+    const added = store.get('shift', 's')!;
+    expect(added.createdAt).toBe(added.updatedAt);
+    expect(added.history).toEqual([]);
+    store.change('note', () => store.save('shift', { ...aShift('s', 'j'), note: 'Keys' }));
+    expect(store.get('shift', 's')!.history).toEqual([]);
+    store.change('move', () => store.save('shift', aShift('s', 'j', '2027-01-12')));
+    store.change('cancel', () =>
+      store.save('shift', { ...aShift('s', 'j', '2027-01-12'), status: 'cancelled' }),
+    );
+    const { createdAt, updatedAt, history } = store.get('shift', 's')!;
+    expect(createdAt).toBe(added.createdAt);
+    expect(history).toEqual([
+      { at: expect.any(Number), date: '2027-01-10', status: 'planned', segments: added.segments },
+      { at: updatedAt, date: '2027-01-12', status: 'planned', segments: added.segments },
+    ]);
+    store.undo();
+    expect(store.get('shift', 's')!.history).toHaveLength(1);
+  });
+});
+
+it('tells the screens after every change, undo and redo, but not after a failure', () => {
+  const { store } = setUp();
+  const heard = jest.fn();
+  const stop = store.subscribe(heard);
+  const start = store.version();
+  store.change('add', () => store.save('job', aJob('j')));
+  expect(heard).toHaveBeenCalledTimes(1);
+  expect(store.version()).not.toBe(start);
+  store.undo();
+  store.redo();
+  expect(heard).toHaveBeenCalledTimes(3);
+  expect(() =>
+    store.change('bad', () => {
+      throw new Error('no');
+    }),
+  ).toThrow('no');
+  stop();
+  store.undo();
+  expect(heard).toHaveBeenCalledTimes(3);
+});
+
+it('finds appointments that cover any of the days, settings, pictures and matching shifts', () => {
+  const { store } = setUp();
+  const event = {
+    title: 'Holiday',
+    startDate: '2027-01-08',
+    endDate: '2027-01-12',
+    colour: '#000',
+  };
+  store.change('add', () => {
+    store.save('job', aJob('j', 'Oak 100%'));
+    store.save('job', aJob('k', 'Elm'));
+    store.save('shift', { ...aShift('s', 'j'), note: 'Bring the keys' });
+    store.save('shift', aShift('t', 'k', '2027-02-01'));
+    store.save('appointment', { id: 'a', ...event });
+    store.save('attachment', { id: 'p', shiftId: 's', file: 'p.jpg', addedAt: 1 });
+    store.saveSetting('weekStart', 6);
+  });
+  expect(store.appointmentsBetween('2027-01-12', '2027-01-20')).toHaveLength(1);
+  expect(store.appointmentsBetween('2027-01-13', '2027-01-20')).toHaveLength(0);
+  expect(store.pictures('s').map((picture) => picture.file)).toEqual(['p.jpg']);
+  expect(store.setting('weekStart', 0)).toBe(6);
+  expect(store.setting('unknown', 'x')).toBe('x');
+  const found = (text: string) => store.search(text).map((row) => row.id);
+  expect(found('KEYS')).toEqual(['s']);
+  expect(found('elm')).toEqual(['t']);
+  expect(found('100%')).toEqual(['s']);
+  expect(found('0%1')).toEqual([]);
+  expect(found('  ')).toEqual([]);
+});

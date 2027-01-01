@@ -49,6 +49,8 @@ export const shiftType = sqliteTable('shift_type', {
   segments: json<SegmentInput[]>('segments').notNull(),
   position: integer('position').notNull(),
   hidden: yesNo('hidden').notNull(),
+  /** What a shift of this type starts as. */
+  status: text('status').$type<'planned' | 'sick' | 'leave'>().notNull().default('planned'),
 });
 
 export const pattern = sqliteTable('pattern', {
@@ -84,6 +86,13 @@ export const leaveBooking = sqliteTable('leave_booking', {
 });
 
 export type ShiftStatus = 'planned' | 'worked' | 'swapped' | 'cancelled' | 'sick' | 'leave';
+/** What a shift was until `at`, when it was moved, given other times or changed status. */
+export type PastShift = {
+  at: number;
+  date: string;
+  status: ShiftStatus;
+  segments: SegmentInput[];
+};
 
 export const shift = sqliteTable(
   'shift',
@@ -112,6 +121,9 @@ export const shift = sqliteTable(
     leaveBookingId: text('leave_booking_id').references(() => leaveBooking.id, {
       onDelete: 'set null',
     }),
+    /** Both are filled in by the store. Screens only read them. */
+    createdAt: integer('created_at').notNull().default(0),
+    history: json<PastShift[]>('history').notNull().default([]),
   },
   (table) => [index('shift_date').on(table.date)],
 );

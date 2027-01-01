@@ -1,16 +1,38 @@
-import { and, asc, eq, getTableColumns, gte, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, gte, lte, or, sql as raw } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/expo-sqlite/driver';
-import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
+import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import * as changes from '@/db/changes';
-import { type UserTable, job, shift, shiftType, userTableNames, userTables } from '@/db/schema';
+import {
+  type UserTable,
+  appointment,
+  attachment,
+  job,
+  shift,
+  shiftType,
+  userTableNames,
+  userTables,
+} from '@/db/schema';
 import { createTimesCheck } from '@/db/shift-times';
 import type { Sql } from '@/db/sql';
 
 export type Row<T extends UserTable> = (typeof userTables)[T]['$inferSelect'];
 /** A whole row. Fields that may be empty can be left out, and are then saved as empty. */
-export type NewRow<T extends UserTable> = Omit<(typeof userTables)[T]['$inferInsert'], 'updatedAt'>;
+export type NewRow<T extends UserTable> = Omit<
+  (typeof userTables)[T]['$inferInsert'],
+  'updatedAt' | 'createdAt' | 'history'
+>;
+
+/** What a replaced row keeps or works out for itself. Everything else takes the new value. */
+const kept: Record<string, string> = {
+  'shift.created_at': 'shift.created_at',
+  'shift.history': `CASE WHEN (shift.date, shift.status, shift.segments)
+      IS NOT (excluded.date, excluded.status, excluded.segments)
+    THEN json_insert(shift.history, '$[#]', json_object('at', excluded.updated_at,
+      'date', shift.date, 'status', shift.status, 'segments', json(shift.segments)))
+    ELSE shift.history END`,
+};
 
 /** Written once for each table. Building it for every row took 20 times longer than saving. */
 const upserts = Object.fromEntries(
@@ -19,7 +41,7 @@ const upserts = Object.fromEntries(
     const names = columns.map(([, column]) => column.name);
     const sql = `INSERT INTO ${table} (${names.join(', ')})
       VALUES (${names.map(() => '?').join(', ')})
-      ON CONFLICT (id) DO UPDATE SET ${names.map((name) => `${name} = excluded.${name}`).join(', ')}`;
+      ON CONFLICT (id) DO UPDATE SET ${names.map((name) => `${name} = ${kept[`${table}.${name}`] ?? `excluded.${name}`}`).join(', ')}`;
     return [table, { columns, sql }];
   }),
 );
@@ -28,6 +50,14 @@ const upserts = Object.fromEntries(
 export function createStore(options: { sql: Sql; now: () => number }) {
   const { sql, now } = options;
   const db = drizzle(sql as SQLiteDatabase);
+
+  let version = 0;
+  const listeners = new Set<() => void>();
+  /** Tells the screens to read again. */
+  const changed = () => {
+    version++;
+    listeners.forEach((listener) => listener());
+  };
 
   const writing = () => {
     if (!changes.isChanging(sql)) throw new Error('Save inside store.change, so it can be undone');
@@ -45,10 +75,13 @@ export function createStore(options: { sql: Sql; now: () => number }) {
     get,
     /** Adds the row, or replaces the one with the same id. */
     save<T extends UserTable>(table: T, row: NewRow<T>): void {
-      const given: Record<string, unknown> = { ...row, updatedAt: writing() };
+      const at = writing();
+      const given: Record<string, unknown> = { ...row, updatedAt: at };
+      // Only used for a new shift. An old one keeps its own.
+      if (table === 'shift') Object.assign(given, { createdAt: at, history: [] });
       const { columns, sql: upsert } = upserts[table]!;
       const values = columns.map(([name, column]) => {
-        const value = given[name] ?? null;
+        const value = given[name] ?? column.default ?? null;
         if (value === null) return null;
         const stored = column.mapToDriverValue(value) as string | number;
         if (name === 'segments' || name === 'actualSegments') {
@@ -65,10 +98,31 @@ export function createStore(options: { sql: Sql; now: () => number }) {
         .run();
     },
 
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    /** Different after every change. */
+    version: () => version,
+    changed,
+
     /** One undoable step. `label` is a key of `t.undo`. */
-    change: <T>(label: string, work: () => T): T => changes.change(sql, label, now(), work),
-    undo: () => changes.undo(sql, now()),
-    redo: () => changes.redo(sql, now()),
+    change<T>(label: string, work: () => T): T {
+      const nested = changes.isChanging(sql);
+      const result = changes.change(sql, label, now(), work);
+      if (!nested) changed();
+      return result;
+    },
+    undo() {
+      const step = changes.undo(sql, now());
+      changed();
+      return step;
+    },
+    redo() {
+      const step = changes.redo(sql, now());
+      changed();
+      return step;
+    },
     nextUndo: () => changes.nextUndo(sql),
     nextRedo: () => changes.nextRedo(sql),
 
@@ -83,6 +137,47 @@ export function createStore(options: { sql: Sql; now: () => number }) {
         .where(and(gte(shift.date, from), lte(shift.date, to)))
         .orderBy(asc(shift.date), asc(shift.id))
         .all(),
+    /** Every appointment that covers any of the days. */
+    appointmentsBetween: (from: string, to: string) =>
+      db
+        .select()
+        .from(appointment)
+        .where(and(lte(appointment.startDate, to), gte(appointment.endDate, from)))
+        .orderBy(asc(appointment.startDate), asc(appointment.startTime), asc(appointment.id))
+        .all(),
+    pictures: (shiftId: string) =>
+      db
+        .select()
+        .from(attachment)
+        .where(eq(attachment.shiftId, shiftId))
+        .orderBy(asc(attachment.addedAt), asc(attachment.id))
+        .all(),
+    setting: <T>(id: string, otherwise: T): T =>
+      (get('setting', id)?.value as T | undefined) ?? otherwise,
+    saveSetting(id: string, value: unknown) {
+      this.save('setting', { id, value });
+    },
+    /** Shifts whose note, type, job or workplace has the text in it, newest first. */
+    search(text: string, limit = 200) {
+      const wanted = text.trim();
+      if (wanted === '') return [];
+      const like = `%${wanted.replace(/[\\%_]/g, '\\$&')}%`;
+      const has = (column: SQLiteColumn) => raw`${column} LIKE ${like} ESCAPE '\\'`;
+      return db
+        .select({ shift })
+        .from(shift)
+        .innerJoin(job, eq(shift.jobId, job.id))
+        .leftJoin(shiftType, eq(shift.shiftTypeId, shiftType.id))
+        .where(
+          or(
+            ...[shift.note, shiftType.name, shiftType.shortCode, job.name, job.workplace].map(has),
+          ),
+        )
+        .orderBy(desc(shift.date), asc(shift.id))
+        .limit(limit)
+        .all()
+        .map((row) => row.shift);
+    },
   };
 }
 export type Store = ReturnType<typeof createStore>;

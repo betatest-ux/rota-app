@@ -209,6 +209,15 @@ export const migrations: readonly string[] = [
   ) STRICT;
   INSERT INTO change_state (id) VALUES (1);
   `,
+  `
+  -- What a shift of this type starts as, so that "Annual leave" and "Sick" can be shift types.
+  ALTER TABLE shift_type ADD COLUMN status TEXT NOT NULL DEFAULT 'planned'
+    CHECK (${oneOf('status', 'planned', 'sick', 'leave')});
+  -- When each shift was added, and what it was before each change (PLAN.md section 6.3).
+  ALTER TABLE shift ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0;
+  UPDATE shift SET created_at = updated_at;
+  ALTER TABLE shift ADD COLUMN history TEXT NOT NULL DEFAULT '[]' CHECK (${list('history')});
+  `,
 ];
 
 export const latestVersion = migrations.length;

@@ -42,7 +42,26 @@
       "expo-sqlite",
       "expo-sharing",
       "./plugins/with-backup-rules",
-      "expo-font",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Inter-Regular.ttf",
+            "./assets/fonts/Inter-SemiBold.ttf",
+            "./assets/fonts/PlusJakartaSans-Bold.ttf",
+            "./assets/fonts/PlusJakartaSans-ExtraBold.ttf",
+            "./assets/fonts/CalendarIcons.ttf"
+          ]
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Chooses pictures to keep with a shift. They stay on this phone.",
+          "cameraPermission": "Takes a picture to keep with a shift. It stays on this phone.",
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-notifications",
         {

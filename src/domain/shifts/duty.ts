@@ -1,5 +1,6 @@
 import { toMinute, wallClock, type RepeatedHour } from '../time/london';
 import { addDays } from '../time/periods';
+import { dayNumber } from '../calendar/grid';
 
 export type SegmentKind =
   | 'work'
@@ -119,4 +120,34 @@ export function findClashes(duties: Duty[]): Clash[] {
     }
   });
   return clashes;
+}
+
+/** Start and end counted on the clock faces, so never early by more than the clock change. */
+function roughly(duty: Duty): { start: number; end: number } {
+  const start =
+    dayNumber(duty.date) * 1440 + (clockMinutesBetween('00:00', duty.segments[0]!.start) % 1440);
+  let end = start;
+  let time = duty.segments[0]!.start;
+  for (const segment of duty.segments) {
+    end += time === segment.start ? 0 : clockMinutesBetween(time, segment.start);
+    end += clockMinutesBetween(segment.start, segment.end);
+    time = segment.end;
+  }
+  return { start, end };
+}
+
+/** The same answer as `findClashes`, without working out exact times for shifts far apart. */
+export function findClashesQuickly(duties: Duty[]): Clash[] {
+  const MARGIN = 180;
+  const sorted = duties
+    .map((duty) => ({ duty, ...roughly(duty) }))
+    .sort((a, b) => a.start - b.start);
+  const near = new Set<Duty>();
+  sorted.forEach((first, i) => {
+    for (const second of sorted.slice(i + 1)) {
+      if (second.start >= first.end + MARGIN) break;
+      near.add(first.duty).add(second.duty);
+    }
+  });
+  return findClashes(duties.filter((duty) => near.has(duty)));
 }
