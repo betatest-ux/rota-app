@@ -1,17 +1,22 @@
-import { type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { HeaderHeightContext } from 'expo-router/react-navigation';
+import { type ReactNode, use } from 'react';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { space, useTheme } from './theme';
+import { useKeyboardOpen } from './useKeyboardOpen';
 
 /** A page that scrolls, with room for the keyboard and an optional bar of buttons at the bottom. */
 export function Screen({ children, footer, top }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const keyboardOpen = useKeyboardOpen();
+  const header = use(HeaderHeightContext) ?? 0;
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' && !top ? 64 + insets.top : 0}
+      // Android needs this too: the window no longer shrinks when the keyboard opens.
+      behavior="padding"
+      keyboardVerticalOffset={header}
       style={[styles.screen, { backgroundColor: theme.background }]}
     >
       <ScrollView
@@ -32,7 +37,7 @@ export function Screen({ children, footer, top }: Props) {
             {
               backgroundColor: theme.surface,
               borderColor: theme.line,
-              paddingBottom: space.s + insets.bottom,
+              paddingBottom: space.s + (keyboardOpen ? 0 : insets.bottom),
             },
           ]}
         >

@@ -65,7 +65,9 @@ export const calendar = {
 
   nextShift: 'Next shift',
   onShift: 'On shift now',
-  startsIn: (minutes: number) => `Starts in ${dates.countdown(minutes)}`,
+  /** Further off than a day, people count the dates: Friday night to Monday morning is 3 days. */
+  startsIn: (minutes: number, days: number) =>
+    `Starts in ${minutes >= 1440 && days >= 2 ? `${days} days` : dates.length(minutes)}`,
   endsIn: (minutes: number) => `Ends in ${dates.countdown(minutes)}`,
 
   nothing: 'Nothing on this day.',

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@/i18n/en-GB';
@@ -14,7 +14,7 @@ export function Sheet(props: { title: string; onClose: () => void; children: Rea
   const { bottom } = useSafeAreaInsets();
   return (
     <Modal transparent animationType="slide" onRequestClose={props.onClose} statusBarTranslucent>
-      <View style={styles.back}>
+      <KeyboardAvoidingView behavior="padding" style={styles.back}>
         {/* Tapping outside closes it. Screen readers have the close button instead. */}
         <Pressable accessible={false} style={styles.outside} onPress={props.onClose} />
         <View
@@ -34,7 +34,7 @@ export function Sheet(props: { title: string; onClose: () => void; children: Rea
             {props.children}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

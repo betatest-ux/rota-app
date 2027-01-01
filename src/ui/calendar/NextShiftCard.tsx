@@ -30,7 +30,9 @@ export function NextShiftCard(props: { now: number; today: string; looks: Looks 
   const { shift, duty, started } = next;
   const look = looks.look(shift);
   const title = started ? t.calendar.onShift : t.calendar.nextShift;
-  const when = started ? t.calendar.endsIn(duty.end - now) : t.calendar.startsIn(duty.start - now);
+  const when = started
+    ? t.calendar.endsIn(duty.end - now)
+    : t.calendar.startsIn(duty.start - now, dayNumber(shift.date) - day);
   const date = shift.date === today ? t.calendar.today : t.dates.day(shift.date);
   return (
     <Pressable

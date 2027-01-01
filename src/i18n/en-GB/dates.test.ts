@@ -1,3 +1,4 @@
+import { calendar } from './calendar';
 import * as dates from './dates';
 
 test('a duty longer than a day says so', () => {
@@ -12,6 +13,13 @@ test('a duty longer than a day says so', () => {
   expect(duty(['08:00', '08:00'], ['08:00', '09:00'], ['09:00', '08:30'])).toBe(
     '08:00 to 08:30 2 days later',
   );
+});
+
+test('how long until a shift', () => {
+  expect(calendar.startsIn(57 * 60, 3)).toBe('Starts in 3 days');
+  expect(calendar.startsIn(33 * 60, 2)).toBe('Starts in 2 days');
+  expect(calendar.startsIn(25 * 60, 1)).toBe('Starts in 25 hours');
+  expect(calendar.startsIn(9 * 60 + 30, 1)).toBe('Starts in 9 hours 30 minutes');
 });
 
 test('dates and times read the way people say them', () => {

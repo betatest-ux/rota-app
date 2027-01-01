@@ -19,6 +19,7 @@ export default function SearchScreen() {
   const found = useLive((store) => store.search(text, LIMIT), [text]);
   return (
     <FlatList
+      keyboardDismissMode="on-drag"
       data={found}
       keyExtractor={(shift) => shift.id}
       keyboardShouldPersistTaps="handled"

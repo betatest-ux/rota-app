@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dateOf, dayNumber, monthNumber, monthOf, weekStart } from '@/domain/calendar/grid';
@@ -28,6 +28,8 @@ type Mode =
   | { kind: 'paint'; brush: Brush }
   | { kind: 'select'; dates: ReadonlySet<string> }
   | { kind: 'paste'; dates: string[]; wholeWeek: boolean };
+/** Room for the date and the first shift. */
+const ENOUGH = 170;
 const LOOK: Mode = { kind: 'look' };
 const NONE: ReadonlySet<string> = new Set();
 const weekOf = (date: string, firstWeekday: number) => {
@@ -66,9 +68,22 @@ export default function CalendarScreen() {
   const showWeek = useCallback((by: 1 | -1) => setDay((d) => dateOf(dayNumber(d) + by * 7)), []);
   const step = (by: 1 | -1) => (view === 'week' ? showWeek(by) : showMonth(month + by));
 
+  const page = useRef<ScrollViewInstance>(null);
+  /** How far down the page is, how much of it shows, and where the details of the day start. */
+  const seen = useRef({ top: 0, height: 0, details: 0 });
+  // On a small phone the details are below the edge, and a tap would seem to do nothing.
+  const showDetails = () => {
+    const { top: from, height, details } = seen.current;
+    const needed = details + ENOUGH - height;
+    if (height > 0 && needed > from) page.current?.scrollTo({ y: needed, animated: true });
+  };
+
   const tapDay = (date: string) => {
     setMessage(null);
-    if (mode.kind === 'look') setDay(date);
+    if (mode.kind === 'look') {
+      setDay(date);
+      showDetails();
+    }
     if (mode.kind === 'paint') {
       const { type, jobId } = mode.brush;
       if (type) actions.paint(type, jobId, date);
@@ -214,7 +229,17 @@ export default function CalendarScreen() {
       {view === 'list' ? (
         <AgendaView today={today} looks={looks} header={<View style={styles.gap}>{top}</View>} />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView
+          ref={page}
+          contentContainerStyle={styles.content}
+          scrollEventThrottle={64}
+          onScroll={({ nativeEvent }) => {
+            seen.current.top = nativeEvent.contentOffset.y;
+          }}
+          onLayout={({ nativeEvent }) => {
+            seen.current.height = nativeEvent.layout.height;
+          }}
+        >
           {top}
           {view === 'month' ? (
             <MonthView
@@ -228,7 +253,12 @@ export default function CalendarScreen() {
             <WeekView {...taken} start={week} onSwipe={showWeek} />
           )}
           {mode.kind === 'look' ? (
-            <View style={styles.gap}>
+            <View
+              style={styles.gap}
+              onLayout={({ nativeEvent }) => {
+                seen.current.details = nativeEvent.layout.y;
+              }}
+            >
               <Text kind="heading">{t.dates.day(day)}</Text>
               {view === 'month' && shownDay ? <Entries day={shownDay} looks={looks} /> : null}
               {shownDay?.shifts.length || shownDay?.appointments.length ? null : (

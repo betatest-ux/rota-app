@@ -103,6 +103,7 @@ export default function SetupScreen() {
 
   return (
     <Screen
+      key="shifts" // Without this it opens as far down as the first page was scrolled.
       top
       footer={
         <>
