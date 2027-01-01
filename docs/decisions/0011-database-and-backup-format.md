@@ -38,3 +38,22 @@ One a day, and seven are kept. Others are made before an update, restore, import
 ## For Phase 3
 
 Pictures can be added then. Delete a picture file only when the rota, the undo steps and every copy have stopped using it.
+
+## Results, 1 January 2027
+
+The test rota is made up: five years, three jobs, something in every table.
+
+| Checked | Automatic tests | Android 11 emulator | iPhone simulator | Real phone |
+|---|---|---|---|---|
+| Five years and three jobs restore exactly, with and without a passphrase | Yes | Yes | Yes | **No** |
+| A damaged file or wrong passphrase is refused and nothing changes | Yes | Yes | Yes | **No** |
+| The app saves to the chosen file again after being closed, without asking | n/a | Yes, in Downloads | Yes, in "On My iPhone" | **No** |
+| The saved file opens, shows a preview and restores | Yes | Yes | **Not yet:** the test stopped on the open screen | **No** |
+| A damaged rota is explained, and the newest copy brings it back | Yes | Yes | No | **No** |
+| Android's own backup holds the rota, without pictures or copies | n/a | Yes | n/a | **No** |
+
+**Never tried:** Google Drive, iCloud Drive, a file in a cloud bin, no signal while saving, and moving between two real phones. `docs/phone-checks.md` has the steps.
+
+Two faults were found this way and fixed:
+- Saving a shift was about five times slower than it needed to be.
+- On the Backup screen, messages appeared above the part of the page being looked at.

@@ -8,7 +8,7 @@ A free rota planner and shift tracker for people who work in UK residential care
 
 ## Run it
 
-You need Node.js 22.13 or later.
+You need Node.js 22.16 or later.
 
 ```bash
 npm install

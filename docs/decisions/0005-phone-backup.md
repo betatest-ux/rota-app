@@ -15,5 +15,5 @@ On an iPhone simulator, the database sits in the Documents folder, which iCloud 
 
 **What this means**
 - Up to a day or more of changes can be missing, so the user's own backup file still matters.
-- Pictures must be kept out of this backup, or they could use up the 25 MB and stop the rota being backed up. Phase 2 must add a backup rule for the pictures folder. Do not use the cache folder: Android can empty it.
+- Pictures must be kept out of this backup, or they could use up the 25 MB and stop the rota being backed up. `plugins/with-backup-rules.js` does this, and leaves out the app's own copies too. Tested on the emulator on 1 January 2027: the backup held the rota and neither folder. Do not use the cache folder: Android can empty it.
 - PLAN.md section 8 still requires a real move between two phones on each platform before every release.

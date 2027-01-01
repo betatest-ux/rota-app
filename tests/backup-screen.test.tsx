@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import BackupScreen from '@/app/backup';
 import { BackupError } from '@/services/backup/errors';
@@ -61,6 +61,19 @@ it('shows what is in a backup before changing anything', async () => {
   await waitFor(() => screen.getByText(/^Restored/));
   expect(phone.store.jobs()).toHaveLength(1);
   screen.getByRole('button', { name: /before a restore$/ });
+});
+
+it('keeps messages in view however far down the button is', async () => {
+  const phone = await show();
+  await press('Choose where to keep it');
+  await waitFor(() => screen.getByText('Backed up.'));
+  expect(within(screen.getByTestId('page')).queryByText('Backed up.')).toBeNull();
+  mockPicked = await phone.backups.makeFile();
+  const before = screen.getByTestId('page');
+  await press('Open a backup file');
+  await waitFor(() => screen.getByText('In this backup'));
+  // A new page, so it starts at the top.
+  expect(screen.getByTestId('page')).not.toBe(before);
 });
 
 it('asks for the passphrase, and refuses the wrong one', async () => {

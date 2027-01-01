@@ -1,6 +1,6 @@
 import * as Sharing from 'expo-sharing';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@/i18n/en-GB';
@@ -63,12 +63,25 @@ export default function BackupScreen() {
       return null;
     });
 
-  const padded = [styles.content, { paddingBottom: space.m + bottom }];
-  const note = message ? (
-    <Text accessibilityLiveRegion="polite" style={[styles.note, { color: theme.text }]}>
-      {message}
-    </Text>
-  ) : null;
+  /** The message stays above the page, because the buttons can be a long way down it. */
+  const page = (key: string, children: ReactNode) => (
+    <View style={styles.screen}>
+      {message ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.note, { color: theme.text }]}>
+          {message}
+        </Text>
+      ) : null}
+      {/* The key makes each page start at the top. */}
+      <ScrollView
+        key={key}
+        testID="page"
+        contentContainerStyle={[styles.content, { paddingBottom: space.m + bottom }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        {children}
+      </ScrollView>
+    </View>
+  );
 
   if (preview) {
     const restore = (how: 'replace' | 'merge') =>
@@ -77,9 +90,9 @@ export default function BackupScreen() {
         setPreview(null);
         return t.backup.restored;
       });
-    return (
-      <ScrollView contentContainerStyle={padded}>
-        {note}
+    return page(
+      'preview',
+      <>
         <Card title={t.backup.previewTitle}>
           <Body>{t.backup.summary(preview.summary)}</Body>
           <Body soft>{t.backup.onThisPhone(preview.current)}</Body>
@@ -95,13 +108,13 @@ export default function BackupScreen() {
           <Button label={t.backup.replace} onPress={() => void restore('replace')} />
         </Card>
         <Button label={t.backup.cancel} onPress={() => setPreview(null)} />
-      </ScrollView>
+      </>,
     );
   }
 
-  return (
-    <ScrollView contentContainerStyle={padded} keyboardShouldPersistTaps="handled">
-      {note}
+  return page(
+    'main',
+    <>
       <Card title={t.backup.fileTitle}>
         <Body>{status.fileName ? t.backup.fileChosen(status.fileName) : t.backup.fileHelp}</Body>
         {status.failed ? (
@@ -209,7 +222,7 @@ export default function BackupScreen() {
           />
         ))}
       </Card>
-    </ScrollView>
+    </>,
   );
 }
 
@@ -253,8 +266,15 @@ function PassphraseForm(props: {
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   content: { padding: space.m, gap: space.m },
-  note: { fontSize: 17, lineHeight: 26, fontWeight: '600' },
+  note: {
+    fontSize: 17,
+    lineHeight: 26,
+    fontWeight: '600',
+    paddingHorizontal: space.m,
+    paddingTop: space.m,
+  },
   input: {
     minHeight: minimumTarget,
     borderRadius: 10,

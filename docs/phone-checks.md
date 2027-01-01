@@ -1,10 +1,10 @@
 # Checks to do on real phones
 
-These finish Phase 0. They need about 20 minutes per phone. Nothing here goes to a store.
+These need about 30 minutes per phone. A build made before 1 January 2027 does not have the backup parts, so make a new one. Nothing here goes to a store.
 
 ## Get the app onto the phone
 
-On a computer with Node.js 22.13 or later, in this folder:
+On a computer with Node.js 22.16 or later, in this folder:
 
 ```bash
 npm install
@@ -27,9 +27,22 @@ Open the app and tap **Open phone checks**.
 | Pay and hours | Tap Run | "Passed: all 11 worked examples are right" |
 | Loud alarm | Tap Run, turn on silent mode, lock the phone. Repeat with Do Not Disturb on | Android: you hear it both times. iPhone: silence is expected for now |
 | Widget | Add the "Next shift" widget to the home screen, then tap Run | The widget shows the new time |
-| Backup file (Android only) | Make a small text file in Google Drive. Tap Run and pick it. Close the app fully, reopen it, tap Run again | "Passed", and the file in Google Drive has the new text. On iPhone this is not built yet, so ignore any result |
+| Backup and restore | Tap Run and wait up to a minute | "Passed: five years and three jobs moved exactly" |
 | Database | Tap Run and write down the date. Back up the phone, move to another phone or reset this one, install the app, tap Run | The same date |
 
 Only do the last check with a spare phone. **Do not reset a phone you rely on.**
+
+## Keeping a backup in the cloud
+
+This is the most useful check, because only a real phone with your own account can show it. Go back to the first screen and tap **Back up or restore**.
+
+1. Tap **Choose where to keep it** and pick Google Drive on Android, or iCloud Drive on iPhone. The app should say "Backed up."
+2. Close the app fully, open it again, go back to the same screen and tap **Back up now**. It should say "Backed up." without asking where.
+3. Look at the file in the Google Drive or Files app. Its time should have changed.
+4. Tap **Open a backup file** and pick that file. You should see "In this backup". Tap **Cancel**.
+5. Turn on aeroplane mode and tap **Back up now**. Write down what it says.
+6. Turn aeroplane mode off, put the file in the bin in the Google Drive or Files app, then tap **Back up now**. It should say it could not save, not "Backed up."
+
+If you have both, try Google Drive on the iPhone too.
 
 Send Claude Code the phone model, its Android or iOS version, and what each check said.

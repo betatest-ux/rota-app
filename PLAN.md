@@ -536,6 +536,8 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 **Done when:** a 5-year, 3-job data set exports and restores identically, and a corrupted file is refused without harming existing data.
 
+**Status, 1 January 2027:** built, and tested on an Android emulator. On an iPhone simulator everything but opening a saved file has been shown to work. Decision note 11 has the design and results. **Still open:** Google Drive, iCloud Drive and a move between real phones, which need the owner's phones (`docs/phone-checks.md`).
+
 ### Phase 3: Design system and calendar
 - SocialCareKit colours and fonts, light and dark themes, core components.
 - Setup flow, month, week and agenda views, paint mode, shift editor, multi-part duties, several jobs, custom icons and colours, appointments, pictures, bank holidays.
