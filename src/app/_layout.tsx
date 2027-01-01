@@ -56,6 +56,9 @@ function Screens() {
         <Stack.Screen name="my-pay/[id]" options={{ title: t.pay.setupTitle }} />
         <Stack.Screen name="pay-rule/[id]" options={{ title: t.pay.addExtra }} />
         <Stack.Screen name="payslip/[id]" options={{ title: t.pay.payslip }} />
+        <Stack.Screen name="my-leave/[id]" options={{ title: t.leave.settings }} />
+        <Stack.Screen name="time-off/[id]" options={{ title: t.leave.editTitle }} />
+        <Stack.Screen name="leave-planner/[id]" options={{ title: t.leave.plannerTitle }} />
         <Stack.Screen name="search" options={{ title: t.search.title }} />
         <Stack.Screen name="settings" options={{ title: t.more.settings }} />
       </Stack.Protected>

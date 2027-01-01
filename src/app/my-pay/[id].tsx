@@ -146,10 +146,14 @@ export default function MyPayScreen() {
             ...{ value, label: t.pay.clockPays[value] },
           }))}
         />
-        <SwitchRow
-          label={t.pay.leavePaid}
-          value={options.leavePaid !== false}
-          onChange={(leavePaid) => save({ leavePaid })}
+        <Choices
+          label={t.pay.holidayPay}
+          value={options.holidayPay ?? 'taken'}
+          onChange={(holidayPay) => save({ holidayPay })}
+          options={(['taken', 'rolled_up', 'none'] as const)
+            // The law only allows it for irregular hours.
+            .filter((value) => value !== 'rolled_up' || job.hours === 'irregular')
+            .map((value) => ({ value, label: t.pay.holidayPays[value] }))}
         />
         <Choices
           label={t.pay.band}

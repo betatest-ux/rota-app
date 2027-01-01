@@ -1,0 +1,36 @@
+# The leave year, a booking found by the planner, and sickness. Run after pay.yaml.
+appId: com.socialcarekit.myshiftworkcalendar
+---
+- launchApp
+- tapOn: 'Leave'
+- tapOn: 'Set up my leave'
+- tapOn: '1 April'
+- tapOn: 'Hours'
+- tapOn: 'Hours a year'
+- inputText: '210'
+- takeScreenshot: leave-1-setup
+- tapOn: 'Save'
+- assertVisible: '210 hours'
+- scrollUntilVisible:
+    element: 'Find the longest break.*'
+    centerElement: true
+- tapOn: 'Find the longest break.*'
+- tapOn: 'Later'
+- takeScreenshot: leave-2-planner
+- scrollUntilVisible:
+    element: '.*days off in a row.*'
+    centerElement: true
+- tapOn:
+    text: '.*days off in a row.*'
+    index: 0
+- assertVisible: 'What is it\?'
+- takeScreenshot: leave-3-booking
+- tapOn: 'Save'
+- assertVisible: 'Leave planner'
+- stopApp
+- launchApp
+- tapOn: 'Leave'
+- scrollUntilVisible:
+    element: '.*Annual leave, .*'
+    centerElement: true
+- takeScreenshot: leave-4-booked

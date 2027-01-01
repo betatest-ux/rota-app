@@ -3,6 +3,7 @@ import { undoLabels } from '@/i18n/en-GB/undo';
 import type { NewRow, Row, Store } from '@/db/store';
 import { dateOf, dayNumber } from '@/domain/calendar/grid';
 import { starterTypeId, type Starter } from '@/domain/calendar/starter';
+import { keepBookingRight } from '@/services/leave/leave';
 
 type Shift = Row<'shift'>;
 type ShiftType = Row<'shift_type'>;
@@ -26,12 +27,15 @@ export function createActions(store: Store, newId: NewId) {
   });
   /** A pattern would put a deleted shift back, so one of its own is cancelled instead. */
   const takeAway = (shift: Shift) => {
-    if (shift.patternVersionId === null) store.remove('shift', shift.id);
-    else if (shift.status !== 'cancelled')
-      store.save('shift', { ...shift, status: 'cancelled', userEdited: true });
+    if (shift.patternVersionId === null) {
+      keepBookingRight(store, shift, null);
+      store.remove('shift', shift.id);
+    } else if (shift.status !== 'cancelled') edit(shift, { status: 'cancelled' });
   };
-  const edit = (shift: Shift, changes: Partial<NewRow<'shift'>>) =>
-    store.save('shift', { ...shift, ...changes, userEdited: true });
+  const edit = (shift: Shift, changes: Partial<NewRow<'shift'>>) => {
+    const after = { ...shift, ...changes, userEdited: true };
+    store.save('shift', { ...after, leaveBookingId: keepBookingRight(store, shift, after) });
+  };
 
   return {
     /** Adds the chosen starter types, and can be run again safely. */
@@ -137,7 +141,8 @@ export function createActions(store: Store, newId: NewId) {
       const before = store.pictures(row.id);
       const wanted = new Set(pictures.map(({ id }) => id));
       change(store.get('shift', row.id) ? 'edit' : 'add', () => {
-        store.save('shift', { ...row, userEdited: true });
+        const leaveBookingId = keepBookingRight(store, store.get('shift', row.id), row);
+        store.save('shift', { ...row, leaveBookingId, userEdited: true });
         before.forEach(({ id }) => wanted.has(id) || store.remove('attachment', id));
         pictures
           .filter(({ id }) => !before.some((old) => old.id === id))

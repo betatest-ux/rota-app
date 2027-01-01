@@ -23,6 +23,8 @@ import {
   appointment,
   attachment,
   job,
+  leaveBooking,
+  leaveYear,
   pattern,
   patternVersion,
   payPeriod,
@@ -248,6 +250,29 @@ export function createStore(options: { sql: Sql; now: () => number }) {
         .from(payRule)
         .where(eq(payRule.jobId, jobId))
         .orderBy(desc(payRule.effectiveFrom), asc(payRule.id))
+        .all(),
+    /** Time off that touches these days, soonest first. */
+    timeOff: (from: string, to: string) =>
+      db
+        .select()
+        .from(leaveBooking)
+        .where(and(lte(leaveBooking.startDate, to), gte(leaveBooking.endDate, from)))
+        .orderBy(asc(leaveBooking.startDate), asc(leaveBooking.id))
+        .all(),
+    shiftsOff: (bookingId: string) =>
+      db
+        .select()
+        .from(shift)
+        .where(eq(shift.leaveBookingId, bookingId))
+        .orderBy(asc(shift.date))
+        .all(),
+    /** Newest first. */
+    leaveYears: (jobId: string) =>
+      db
+        .select()
+        .from(leaveYear)
+        .where(eq(leaveYear.jobId, jobId))
+        .orderBy(desc(leaveYear.startDate))
         .all(),
     payPeriods: (jobId: string) =>
       db.select().from(payPeriod).where(eq(payPeriod.jobId, jobId)).all(),

@@ -48,6 +48,7 @@ check_app() {
   flow pattern
   flow hours
   flow pay
+  flow leave
   # Large text and the dark theme, to look at afterwards.
   xcrun simctl ui "$phone" appearance dark
   xcrun simctl ui "$phone" content_size accessibility-large

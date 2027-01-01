@@ -3,12 +3,14 @@ import { dateOf, dayNumber } from '@/domain/calendar/grid';
 import { type Extra, type GrossPay, type PayTerms, grossPay, rateOn } from '@/domain/pay/gross';
 import { type MinimumWageCheck, type WageBand, minimumWageCheck } from '@/domain/pay/minimum-wage';
 import { countSegment } from '@/domain/hours/count';
+import { rolledUpHolidayPay } from '@/domain/leave/entitlement';
 import { type Suspect, explainDifference } from '@/domain/payslip/explain';
 import { type Duty, resolveDuty } from '@/domain/shifts/duty';
 import { paydayFor } from '@/domain/time/paydays';
 import { type Period, periodContaining } from '@/domain/time/periods';
 import { type Shift, holidayOn, isOn } from '@/services/calendar/days';
 import { actualDuty } from '@/services/hours/hours';
+import { leaveYearOn } from '@/services/leave/leave';
 
 export type PayRule = Row<'pay_rule'>;
 type Job = Row<'job'>;
@@ -76,6 +78,8 @@ export type PayEstimate = {
   earned: number;
   /** Leave at the basic rate. */
   leave: { minutes: number; amount: number };
+  /** Holiday pay added to every payslip, for irregular hours. */
+  rolledUp: number;
   sickMinutes: number;
   total: number;
   minimumWage: MinimumWageCheck;
@@ -98,8 +102,17 @@ export function readPay(
   const shifts = store.shiftsBetween(first, period.end).filter(({ jobId }) => jobId === job.id);
   const inPeriod = ({ date }: Shift) => date >= period.start;
   const working = shifts.filter(({ status }) => isOn(status));
-  const onLeave = shifts.filter((shift) => shift.status === 'leave' && inPeriod(shift));
-  const leavePaid = job.payOptions.leavePaid !== false;
+  const { holidayPay = 'taken' } = job.payOptions;
+  const leavePaid = holidayPay === 'taken';
+  // Leave on the calendar without a booking is annual leave.
+  const kindOf = ({ leaveBookingId }: Shift) =>
+    (leaveBookingId && store.get('leave_booking', leaveBookingId)?.kind) || 'annual';
+  const onLeave = shifts.filter(
+    (shift) =>
+      shift.status === 'leave' &&
+      inPeriod(shift) &&
+      (kindOf(shift) === 'annual' || kindOf(shift) === 'other'),
+  );
 
   const unpaid = [...working.filter(inPeriod), ...(leavePaid ? onLeave : [])].find((shift) =>
     needsRate(terms, shift),
@@ -124,13 +137,20 @@ export function readPay(
     duties
       .flatMap((duty) => resolveDuty(duty).segments)
       .reduce((total, segment) => total + countSegment(segment, terms).paidMinutes, 0);
+  const leaveYear = leaveYearOn(job, period.start)?.start ?? period.start;
+  const share =
+    holidayPay === 'rolled_up'
+      ? rolledUpHolidayPay({ pay: pay.total, nation: job.nation, leaveYearStart: leaveYear })
+      : null;
+  const rolledUp = share?.calculated ? share.amount : 0;
   const band = readBand(store);
   return {
     pay,
     earned: gross(working.filter(finished)).total,
     leave: { minutes: leave?.paidMinutes ?? 0, amount: leave?.total ?? 0 },
     sickMinutes: minutesOf(sick.map(actualDuty)),
-    total: pay.total + (leave?.total ?? 0),
+    rolledUp,
+    total: pay.total + (leave?.total ?? 0) + rolledUp,
     minimumWage: minimumWageCheck({
       ...{ nation: job.nation, periodStart: period.start, band },
       ...{ minutes: pay.minimumWageMinutes, countedPay: pay.minimumWagePay },

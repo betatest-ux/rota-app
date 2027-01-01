@@ -390,3 +390,44 @@ it('estimates pay, and finds the shift missing from a payslip', async () => {
   await press('Save');
   expect(screen.getByText('Payslip saved: £87.00')).toBeTruthy();
 });
+
+it('keeps track of leave, books the longest break, and logs sickness', async () => {
+  await setUp();
+  const rota = store();
+  rota.change('shift', () => {
+    const job = rota.jobs()[0]!;
+    rota.save('job', { ...job, contractedWeeklyMinutes: 2400 });
+    for (const date of ['2027-01-04', '2027-02-10', '2027-02-20'])
+      rota.save('shift', {
+        ...{
+          id: date,
+          jobId: job.id,
+          date,
+          status: 'planned',
+          origin: 'manual',
+          userEdited: false,
+        },
+        segments: [{ kind: 'work', start: '08:00', end: '16:00' }],
+      });
+  });
+  await openTab('Leave');
+  await press('Set up my leave');
+  await press('1 April', 'radio');
+  await press('Save');
+  expect(screen.getAllByText('224 hours')).toHaveLength(2);
+  await press(/^Find the longest break/);
+  await press('Later');
+  await press('Up to 1', 'radio');
+  await press(/^33 days off in a row/);
+  expect(screen.getByText('This takes off 1 shift, 8 hours.')).toBeTruthy();
+  expect(screen.getByText('You would have 216 hours left.')).toBeTruthy();
+  await press('Save');
+  await act(async () => router.back());
+  expect(screen.getByText('216 hours')).toBeTruthy();
+  expect(shifts().map(({ status }) => status)).toEqual(['planned', 'leave', 'planned']);
+
+  await press('Record sickness');
+  await fireEvent.changeText(screen.getByLabelText('First day off'), '2027-01-04');
+  await press('Save');
+  expect(screen.getByText('1 spell and 1 shift missed in the last 12 months.')).toBeTruthy();
+});

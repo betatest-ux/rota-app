@@ -28,8 +28,13 @@ export type PayOptions = Pick<
   /** When pay periods start and how long they are. Left out until the user says. */
   period?: PeriodRule;
   payday?: Payday;
-  /** Left out means leave is estimated at the hourly rate. */
-  leavePaid?: boolean;
+  /**
+   * Left out means leave is paid when it is taken, and estimated at the hourly rate. Rolled up
+   * means a share is added to every payslip instead.
+   */
+  holidayPay?: 'taken' | 'rolled_up' | 'none';
+  /** When the leave year starts. Left out until the user says. */
+  leave?: { startMonth: number; startDay: number; daysPerWeek?: number };
 };
 
 export const job = sqliteTable('job', {
@@ -84,6 +89,8 @@ export const patternVersion = sqliteTable('pattern_version', {
   cycle: json<Cycle>('cycle').notNull(),
 });
 
+/** Only annual leave comes out of the allowance. Family is maternity, paternity and so on. */
+export type TimeOff = 'annual' | 'sick' | 'family' | 'unpaid' | 'other';
 export const leaveBooking = sqliteTable('leave_booking', {
   ...stamped,
   jobId: text('job_id')
@@ -93,6 +100,7 @@ export const leaveBooking = sqliteTable('leave_booking', {
   endDate: text('end_date').notNull(),
   minutes: integer('minutes').notNull(),
   note: text('note'),
+  kind: text('kind').$type<TimeOff>().notNull().default('annual'),
 });
 
 export type ShiftStatus = 'planned' | 'worked' | 'swapped' | 'cancelled' | 'sick' | 'leave';

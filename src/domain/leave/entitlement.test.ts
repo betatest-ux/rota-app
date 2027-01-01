@@ -201,3 +201,45 @@ test('the planner uses the last day it is given', () => {
   expect(plan('2026-06-08')).toMatchObject({ end: '2026-06-10', days: 3 });
   expect(plan('2026-06-10')).toMatchObject({ start: '2026-06-10', days: 1 });
 });
+
+describe('examples the government gives', () => {
+  test('GOV.UK: 30 hours over 4 days is 22.4 days of 7.5 hours', () => {
+    expect(regular(30, 4)).toBe(168);
+  });
+  test('nidirect: four 12-hour shifts on, four off is 19.6 shifts of 12 hours', () => {
+    expect(regular(42, 3.5, { nation: 'northern_ireland' })).toBeCloseTo(235.2);
+  });
+});
+test('someone who leaves part way through gets a share', () => {
+  expect(regular(40, 5, { employmentEnd: '2026-09-30' })).toBeCloseTo((224 * 183) / 365, 1);
+  expect(regular(40, 5, { employmentEnd: '2028-01-01' })).toBe(224);
+});
+
+describe('leave planner limits', () => {
+  // Work on Mondays and Tuesdays, 7 June 2027 being a Monday.
+  const dates = ['2027-06-07', '2027-06-08', '2027-06-14', '2027-06-15'];
+  const plan = (more: Partial<Parameters<typeof bestLeave>[0]>) =>
+    bestLeave({
+      workMinutes: new Map(dates.map((date) => [date, 600])),
+      ...{ from: '2027-05-25', to: '2027-06-30', budgetMinutes: 99_999, ...more },
+    });
+  test('no more shifts than asked for', () => {
+    expect(plan({ maxShifts: 2 })[0]).toMatchObject({ shifts: 2, leaveMinutes: 1200 });
+  });
+  test('a shift with no paid hours still has to be taken off', () => {
+    const workMinutes = new Map([['2027-06-07', 0]]);
+    expect(plan({ workMinutes, maxShifts: 0 })).toEqual([]);
+    expect(plan({ workMinutes, maxShifts: 1 })[0]).toMatchObject({ shifts: 1, leaveMinutes: 0 });
+  });
+  test('another job is in the way', () => {
+    const [best] = plan({ blocked: new Set(['2027-06-10', '2027-06-20']) });
+    expect(best).toMatchObject({ start: '2027-05-25', end: '2027-06-09' });
+  });
+  test('the leave is in the month asked for, and the days around it need not be', () => {
+    const within = { start: '2027-06-14', end: '2027-06-30' };
+    const [best] = plan({ within, maxShifts: 2 });
+    expect(best).toEqual({
+      ...{ start: '2027-06-09', end: '2027-06-30', days: 22, shifts: 2, leaveMinutes: 1200 },
+    });
+  });
+});

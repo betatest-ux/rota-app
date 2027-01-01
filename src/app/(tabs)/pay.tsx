@@ -1,23 +1,23 @@
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import type { Row } from '@/db/store';
-import { dateOf, dayNumber } from '@/domain/calendar/grid';
 import type { Period } from '@/domain/time/periods';
 import { t } from '@/i18n/en-GB';
 import { links, official } from '@/links';
 import { useLive } from '@/services/calendar/CalendarProvider';
 import { periodOn } from '@/services/hours/hours';
 import { type PayEstimate, payPeriodOn, paydayOf, payslipsIn, readPay } from '@/services/pay/pay';
-import { Button, IconButton } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { Body, Card, LinkRow } from '@/ui/Card';
 import { Choices } from '@/ui/Field';
+import { Line } from '@/ui/Line';
+import { PeriodBar } from '@/ui/PeriodBar';
 import { Screen } from '@/ui/Screen';
 import { Sheet } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
-import { space } from '@/ui/theme';
 import { useNow, useToday } from '@/ui/useNow';
 
 type Job = Row<'job'>;
@@ -66,21 +66,11 @@ export default function PayScreen() {
       ) : null}
       {job && started ? (
         <>
-          <View style={styles.bar}>
-            <IconButton
-              icon="left"
-              label={t.hours.previous}
-              onPress={() => setDate(dateOf(dayNumber(period.start) - 1))}
-            />
-            <Text kind="heading" style={styles.period} accessibilityLiveRegion="polite">
-              {t.dates.week(period.start, period.end)}
-            </Text>
-            <IconButton
-              icon="right"
-              label={t.hours.next}
-              onPress={() => setDate(dateOf(dayNumber(period.end) + 1))}
-            />
-          </View>
+          <PeriodBar
+            period={period}
+            label={t.dates.week(period.start, period.end)}
+            onDate={setDate}
+          />
           {own ? null : (
             <LinkRow icon="info" label={t.pay.calendarMonth} onPress={() => setUp(job.id)} />
           )}
@@ -148,7 +138,9 @@ function Estimate(props: { job: Job; estimate: PayEstimate; payday: string | nul
       <Card title={t.pay.estimate}>
         <Text kind="time">{t.pay.money(total)}</Text>
         {payday ? <Body>{t.pay.payday(payday)}</Body> : null}
-        {earned < total && earned > 0 ? <Line label={t.pay.earned} amount={earned} /> : null}
+        {earned < total && earned > 0 ? (
+          <Line label={t.pay.earned} amount={t.pay.money(earned)} />
+        ) : null}
         <Text kind="small" soft>
           {t.pay.estimateHelp}
         </Text>
@@ -161,16 +153,23 @@ function Estimate(props: { job: Job; estimate: PayEstimate; payday: string | nul
             detail={[line.kind === 'basic' ? null : nameOf(line.id), t.pay.line(line)]
               .filter((part) => part !== null)
               .join('\n')}
-            amount={line.amount}
+            amount={t.pay.money(line.amount)}
           />
         ))}
         {leave.minutes > 0 ? (
-          <Line label={t.pay.leave} detail={t.dates.length(leave.minutes)} amount={leave.amount} />
+          <Line
+            label={t.pay.leave}
+            detail={t.dates.length(leave.minutes)}
+            amount={t.pay.money(leave.amount)}
+          />
         ) : null}
         {leave.minutes > 0 ? (
           <Text kind="small" soft>
             {t.pay.leaveHelp}
           </Text>
+        ) : null}
+        {estimate.rolledUp > 0 ? (
+          <Line label={t.pay.rolledUp} amount={t.pay.money(estimate.rolledUp)} />
         ) : null}
         {sickMinutes > 0 ? <Body soft>{t.pay.sick(sickMinutes)}</Body> : null}
       </Card>
@@ -230,26 +229,4 @@ function MinimumWage({ job, estimate }: { job: Job; estimate: PayEstimate }) {
   );
 }
 
-function Line({ label, detail, amount }: { label: string; detail?: string; amount: number }) {
-  return (
-    <View accessible style={styles.line}>
-      <View style={styles.grow}>
-        <Text>{label}</Text>
-        {detail ? (
-          <Text kind="small" soft>
-            {detail}
-          </Text>
-        ) : null}
-      </View>
-      <Text kind="strong">{t.pay.money(amount)}</Text>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  title: { paddingHorizontal: 4 },
-  bar: { flexDirection: 'row', alignItems: 'center' },
-  period: { flex: 1, textAlign: 'center' },
-  line: { flexDirection: 'row', gap: space.m },
-  grow: { flex: 1 },
-});
+const styles = StyleSheet.create({ title: { paddingHorizontal: 4 } });

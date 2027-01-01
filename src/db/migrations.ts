@@ -218,6 +218,11 @@ export const migrations: readonly string[] = [
   UPDATE shift SET created_at = updated_at;
   ALTER TABLE shift ADD COLUMN history TEXT NOT NULL DEFAULT '[]' CHECK (${list('history')});
   `,
+  `
+  -- A booking can be any time off. Only annual leave comes out of the allowance.
+  ALTER TABLE leave_booking ADD COLUMN kind TEXT NOT NULL DEFAULT 'annual'
+    CHECK (${oneOf('kind', 'annual', 'sick', 'family', 'unpaid', 'other')});
+  `,
 ];
 
 export const latestVersion = migrations.length;

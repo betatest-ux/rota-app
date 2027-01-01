@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { dateOf, dayNumber } from '@/domain/calendar/grid';
 import { addDays, mondayOf } from '@/domain/time/periods';
 import { sumOf } from '@/domain/hours/totals';
 import { t } from '@/i18n/en-GB';
@@ -16,13 +15,14 @@ import {
   readCheckSettings,
   readHours,
 } from '@/services/hours/hours';
-import { Button, IconButton } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { Body, Card, LinkRow } from '@/ui/Card';
 import { Choices } from '@/ui/Field';
+import { Line } from '@/ui/Line';
+import { PeriodBar } from '@/ui/PeriodBar';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { CheckList } from '@/ui/hours/Checks';
-import { space } from '@/ui/theme';
 import { useNow, useToday } from '@/ui/useNow';
 
 const ALL = '';
@@ -61,7 +61,6 @@ export default function HoursScreen() {
         ? period.start.slice(0, 4)
         : t.dates.week(period.start, period.end)
     : '';
-  const go = (to: string) => setDate(to);
 
   return (
     <Screen top>
@@ -94,21 +93,7 @@ export default function HoursScreen() {
 
       {period && hours ? (
         <>
-          <View style={styles.bar}>
-            <IconButton
-              icon="left"
-              label={t.hours.previous}
-              onPress={() => go(dateOf(dayNumber(period.start) - 1))}
-            />
-            <Text kind="heading" style={styles.period} accessibilityLiveRegion="polite">
-              {label}
-            </Text>
-            <IconButton
-              icon="right"
-              label={t.hours.next}
-              onPress={() => go(dateOf(dayNumber(period.end) + 1))}
-            />
-          </View>
+          <PeriodBar period={period} label={label} onDate={setDate} />
           <Totals hours={hours} />
         </>
       ) : (
@@ -168,13 +153,17 @@ function Totals({ hours }: { hours: PeriodHours }) {
     <Card title={t.hours.paid}>
       <Text kind="time">{t.dates.length(work.paidMinutes)}</Text>
       <Body soft>{t.hours.summary(hours.shifts, hours.sleepIns)}</Body>
-      {split ? <Line label={t.hours.worked} minutes={done.paidMinutes} /> : null}
-      {split ? <Line label={t.hours.toCome} minutes={toCome.paidMinutes} /> : null}
-      {leave.paidMinutes > 0 ? <Line label={t.hours.leave} minutes={leave.paidMinutes} /> : null}
-      {sick.paidMinutes > 0 ? <Line label={t.hours.sick} minutes={sick.paidMinutes} /> : null}
+      {split ? <Line label={t.hours.worked} amount={t.dates.length(done.paidMinutes)} /> : null}
+      {split ? <Line label={t.hours.toCome} amount={t.dates.length(toCome.paidMinutes)} /> : null}
+      {leave.paidMinutes > 0 ? (
+        <Line label={t.hours.leave} amount={t.dates.length(leave.paidMinutes)} />
+      ) : null}
+      {sick.paidMinutes > 0 ? (
+        <Line label={t.hours.sick} amount={t.dates.length(sick.paidMinutes)} />
+      ) : null}
       {contractedMinutes === null ? null : (
         <>
-          <Line label={t.hours.contracted} minutes={contractedMinutes} />
+          <Line label={t.hours.contracted} amount={t.dates.length(contractedMinutes)} />
           <Body>{t.hours.against(all - contractedMinutes)}</Body>
           {leave.paidMinutes + sick.paidMinutes > 0 ? (
             <Text kind="small" soft>
@@ -200,7 +189,7 @@ function ThreeCounts({ hours }: { hours: PeriodHours }) {
   if (workingMinutes === minimumWageMinutes && workingMinutes === paidMinutes) return null;
   const count = (label: string, minutes: number, help: string) => (
     <View key={label}>
-      <Line label={label} minutes={minutes} />
+      <Line label={label} amount={t.dates.length(minutes)} />
       {explained ? (
         <Text kind="small" soft>
           {help}
@@ -225,22 +214,4 @@ function ThreeCounts({ hours }: { hours: PeriodHours }) {
   );
 }
 
-function Line({ label, minutes }: { label: string; minutes: number }) {
-  return (
-    <View accessible style={styles.line}>
-      <Text style={styles.lineLabel}>{label}</Text>
-      <Text kind="strong" style={styles.amount}>
-        {t.dates.length(minutes)}
-      </Text>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  title: { paddingHorizontal: 4 },
-  bar: { flexDirection: 'row', alignItems: 'center' },
-  period: { flex: 1, textAlign: 'center' },
-  line: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  lineLabel: { flexGrow: 1 },
-  amount: { marginLeft: 'auto' },
-});
+const styles = StyleSheet.create({ title: { paddingHorizontal: 4 } });

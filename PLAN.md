@@ -573,6 +573,8 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 **Done when:** regular, irregular, mid-year starter and 12-hour shift cases all pass.
 
+**Status, 1 January 2027:** built, and those cases pass. Decision note 16 has the choices made. **Still open:** an employment adviser to confirm how sleep-ins count for irregular hours leave.
+
 ### Phase 8: Reminders, widgets and calendars
 - Reminders, alarm sounds and widgets. Write the AlarmKit module for iPhone (decision note 8).
 - Refresh Android widgets without the app being opened, and refresh every widget when the app starts (note 4).

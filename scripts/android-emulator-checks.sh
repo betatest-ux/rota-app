@@ -39,6 +39,7 @@ flow calendar
 flow pattern
 flow hours
 flow pay
+flow leave
 # Large text and the dark theme, to look at afterwards.
 adb shell cmd uimode night yes >/dev/null
 adb shell settings put system font_scale 2.0

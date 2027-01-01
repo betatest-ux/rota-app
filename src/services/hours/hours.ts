@@ -113,9 +113,26 @@ export function checkAverages(store: Store, periodEnd: string): Averages | null 
     dateOf(dayNumber(periodEnd) + (WEEKS_AHEAD + 8) * 7),
   );
   const working = new Set(shifts.filter(({ status }) => isOn(status)).map(({ date }) => date));
-  const off = shifts
-    .filter(({ status, date }) => (status === 'leave' || status === 'sick') && !working.has(date))
-    .map(({ date }) => date);
+  const first = dateOf(dayNumber(periodEnd) - weeks * 7);
+  // Unpaid and other time off is not in the law's list of days to leave out.
+  const counted = new Map(
+    store
+      .timeOff(first, periodEnd)
+      .filter(({ kind }) => kind === 'annual' || kind === 'sick' || kind === 'family')
+      .map((booking) => [booking.id, booking]),
+  );
+  const off = [
+    ...shifts
+      .filter(({ status }) => status === 'leave' || status === 'sick')
+      .filter(({ leaveBookingId: id }) => id === null || counted.has(id))
+      .map(({ date }) => date),
+    // The whole of the leave, with its rest days.
+    ...[...counted.values()].flatMap(({ startDate, endDate }) => {
+      const from = Math.max(dayNumber(startDate), dayNumber(first));
+      const days = dayNumber(endDate) - from + 1;
+      return Array.from({ length: days }, (_, i) => dateOf(from + i));
+    }),
+  ].filter((date) => !working.has(date));
   const starts = store.jobs().map(({ startDate }) => startDate);
   const known = starts.filter((date) => date !== null);
   return reviewAverages({

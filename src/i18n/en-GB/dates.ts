@@ -30,6 +30,13 @@ export const shortDay = (date: string) => {
 /** May 2027. Takes `2027-05` or a whole date. */
 export const month = (date: string) =>
   `${months[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`;
+/** Apr 2026 to Mar 2027, or 2027 for a calendar year. */
+export const years = (from: string, to: string) => {
+  if (from.endsWith('-01-01')) return from.slice(0, 4);
+  const short = (date: string) =>
+    `${months[Number(date.slice(5, 7)) - 1]!.slice(0, 3)} ${date.slice(0, 4)}`;
+  return `${short(from)} to ${short(to)}`;
+};
 /** 3 to 9 Jan 2027. Short, because it shares a line with four buttons. */
 export const week = (from: string, to: string) => {
   const [a, b] = [parts(from), parts(to)];

@@ -32,6 +32,8 @@ export const official = {
     nights: 'https://www.gov.uk/night-working-hours',
     young: 'https://www.gov.uk/rest-breaks-work/young-workers',
     minimumWage: 'https://www.gov.uk/national-minimum-wage',
+    holiday: 'https://www.gov.uk/holiday-entitlement-rights',
+    sickPay: 'https://www.gov.uk/statutory-sick-pay/eligibility',
     advice: 'https://www.acas.org.uk/contact',
   },
   northernIreland: {
@@ -40,6 +42,8 @@ export const official = {
     nights: 'https://www.nidirect.gov.uk/articles/working-night',
     young: 'https://www.nidirect.gov.uk/articles/rest-breaks',
     minimumWage: 'https://www.nidirect.gov.uk/articles/national-minimum-wage-and-living-wage',
+    holiday: 'https://www.nidirect.gov.uk/articles/holiday-entitlements',
+    sickPay: 'https://www.nidirect.gov.uk/articles/statutory-sick-pay',
     advice: 'https://www.lra.org.uk/contact',
   },
 } as const;

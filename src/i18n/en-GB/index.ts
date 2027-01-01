@@ -18,6 +18,7 @@ import {
 import * as dates from './dates';
 import { checkWords, happened, hours, nextSteps, payPeriods } from './hours';
 import { icons } from './icons';
+import { leave } from './leave';
 import { patterns } from './patterns';
 import { pay } from './pay';
 import { undoLabels } from './undo';
@@ -76,6 +77,7 @@ export const t = {
   icons,
   patterns,
   pay,
+  leave,
   ...{ hours, checkWords, nextSteps, happened, payPeriods },
   ...{ calendar, edit, setup, search, more, kinds, statuses, nations, starterNames },
   app: {

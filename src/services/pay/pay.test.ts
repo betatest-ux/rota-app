@@ -68,7 +68,7 @@ it('puts leave at the basic rate, and keeps sickness out of the money', () => {
   expect(estimate()).toMatchObject({
     ...{ total: pounds(104), leave: { minutes: 480, amount: pounds(104) }, sickMinutes: 480 },
   });
-  store.change('pay', () => store.save('job', { ...job(), payOptions: { leavePaid: false } }));
+  store.change('pay', () => store.save('job', { ...job(), payOptions: { holidayPay: 'none' } }));
   expect(estimate().total).toBe(0);
 });
 it('knows the bank holidays where the job is', () => {

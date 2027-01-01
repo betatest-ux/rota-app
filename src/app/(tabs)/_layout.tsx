@@ -55,6 +55,13 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="leave"
+        options={{
+          title: t.leave.tab,
+          tabBarIcon: ({ color }) => <Icon name="holiday" color={color as string} />,
+        }}
+      />
+      <Tabs.Screen
         name="more"
         options={{
           title: t.more.tab,

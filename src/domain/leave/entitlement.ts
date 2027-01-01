@@ -12,8 +12,9 @@ export function regularEntitlement(options: {
   nation: Nation;
   leaveYear: Period;
   employmentStart?: string;
+  employmentEnd?: string;
 }): { calculated: true; minutes: number } | Unknown {
-  const { weeklyMinutes, daysPerWeek, leaveYear, employmentStart } = options;
+  const { weeklyMinutes, daysPerWeek, leaveYear, employmentStart, employmentEnd } = options;
   const found = holidayRulesOn(options.nation, leaveYear.start);
   if (!found.known) return { calculated: false, reason: found.reason };
   const { weeksTenths, maxDays } = found.rule;
@@ -24,7 +25,8 @@ export function regularEntitlement(options: {
   const yearDays = daysBetween(leaveYear.start, leaveYear.end) + 1;
   const from =
     employmentStart && employmentStart > leaveYear.start ? employmentStart : leaveYear.start;
-  const daysLeft = Math.max(0, daysBetween(from, leaveYear.end) + 1);
+  const to = employmentEnd && employmentEnd < leaveYear.end ? employmentEnd : leaveYear.end;
+  const daysLeft = Math.max(0, daysBetween(from, to) + 1);
   // Six decimal places first, so a stray fraction cannot add a minute.
   const exact = Number(((fullYear * daysLeft) / yearDays).toFixed(6));
   return { calculated: true, minutes: Math.ceil(exact) };
