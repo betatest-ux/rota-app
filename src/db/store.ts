@@ -70,6 +70,29 @@ export function createStore(options: { sql: Sql; now: () => number }) {
     return rows[0] as Row<T> | undefined;
   };
 
+  // Worked out once. Drawing a month asks for all of these, and building them took most of the time.
+  const [from, to] = [raw.placeholder('from'), raw.placeholder('to')];
+  const ready = {
+    jobs: db.select().from(job).orderBy(asc(job.position), asc(job.id)).prepare(),
+    shiftTypes: db
+      .select()
+      .from(shiftType)
+      .orderBy(asc(shiftType.position), asc(shiftType.id))
+      .prepare(),
+    shiftsBetween: db
+      .select()
+      .from(shift)
+      .where(and(gte(shift.date, from), lte(shift.date, to)))
+      .orderBy(asc(shift.date), asc(shift.id))
+      .prepare(),
+    appointmentsBetween: db
+      .select()
+      .from(appointment)
+      .where(and(lte(appointment.startDate, to), gte(appointment.endDate, from)))
+      .orderBy(asc(appointment.startDate), asc(appointment.startTime), asc(appointment.id))
+      .prepare(),
+  };
+
   return {
     db,
     get,
@@ -126,25 +149,12 @@ export function createStore(options: { sql: Sql; now: () => number }) {
     nextUndo: () => changes.nextUndo(sql),
     nextRedo: () => changes.nextRedo(sql),
 
-    jobs: () => db.select().from(job).orderBy(asc(job.position), asc(job.id)).all(),
-    shiftTypes: () =>
-      db.select().from(shiftType).orderBy(asc(shiftType.position), asc(shiftType.id)).all(),
+    jobs: () => ready.jobs.all(),
+    shiftTypes: () => ready.shiftTypes.all(),
     /** Includes both dates. A night that starts the day before is not included. */
-    shiftsBetween: (from: string, to: string) =>
-      db
-        .select()
-        .from(shift)
-        .where(and(gte(shift.date, from), lte(shift.date, to)))
-        .orderBy(asc(shift.date), asc(shift.id))
-        .all(),
+    shiftsBetween: (from: string, to: string) => ready.shiftsBetween.all({ from, to }),
     /** Every appointment that covers any of the days. */
-    appointmentsBetween: (from: string, to: string) =>
-      db
-        .select()
-        .from(appointment)
-        .where(and(lte(appointment.startDate, to), gte(appointment.endDate, from)))
-        .orderBy(asc(appointment.startDate), asc(appointment.startTime), asc(appointment.id))
-        .all(),
+    appointmentsBetween: (from: string, to: string) => ready.appointmentsBetween.all({ from, to }),
     pictures: (shiftId: string) =>
       db
         .select()

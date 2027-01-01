@@ -23,9 +23,11 @@ for (const { irregularAccrualBasisPoints: rate } of load('holiday')) {
 }
 banned.delete(1440); // Also the minutes in a day.
 
+// Comments do not count, and neither do the clock times a shift starts and ends at.
+const ignored = /\/\*[\s\S]*?\*\/|\/\/.*|'\d\d:\d\d'/g;
 const numbersIn = (text) =>
-  (text.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '').match(/(?<![\w.])\d[\d_]*(\.\d+)?/g) ?? []).map(
-    (number) => Number(number.replaceAll('_', '')),
+  (text.replace(ignored, '').match(/(?<![\w.])\d[\d_]*(\.\d+)?/g) ?? []).map((number) =>
+    Number(number.replaceAll('_', '')),
   );
 if (!numbersIn('x = 127_100; // 99').some((number) => banned.has(number))) {
   throw new Error('This check no longer works: it missed a known rate.');

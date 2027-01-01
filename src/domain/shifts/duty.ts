@@ -138,14 +138,15 @@ function roughly(duty: Duty): { start: number; end: number } {
 
 /** The same answer as `findClashes`, without working out exact times for shifts far apart. */
 export function findClashesQuickly(duties: Duty[]): Clash[] {
-  const MARGIN = 180;
+  /** More than a clock change can move a shift by. In minutes. */
+  const margin = 3 * 60;
   const sorted = duties
     .map((duty) => ({ duty, ...roughly(duty) }))
     .sort((a, b) => a.start - b.start);
   const near = new Set<Duty>();
   sorted.forEach((first, i) => {
     for (const second of sorted.slice(i + 1)) {
-      if (second.start >= first.end + MARGIN) break;
+      if (second.start >= first.end + margin) break;
       near.add(first.duty).add(second.duty);
     }
   });
