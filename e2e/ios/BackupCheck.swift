@@ -27,7 +27,7 @@ final class BackupCheck: PhoneTest {
   /// Files deletes the older file when it replaces one, so our names must never clash.
   func testASecondFileNeverReplacesTheFirst() {
     app.launch()
-    tapOurs("Back up or restore")
+    openFromMore("Back up or restore")
     chooseFile()
     expect("Backed up.", "first", within: 150)
     XCTAssertFalse(chooseFile(), "Files offered to replace the older backup")
@@ -36,13 +36,13 @@ final class BackupCheck: PhoneTest {
 
   func testChosenFileIsSavedToAgainAfterARestart() {
     app.launch()
-    tapOurs("Back up or restore")
+    openFromMore("Back up or restore")
     chooseFile()
     expect("Backed up.", "chosen", within: 150)
 
     app.terminate()
     app.launch()
-    tapOurs("Back up or restore")
+    openFromMore("Back up or restore")
     expect("Your rota is kept in", "after-restart")
     tapOurs("Back up now")
     expect("Backed up.", "saved-again")

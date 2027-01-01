@@ -2,9 +2,13 @@
 appId: com.socialcarekit.myshiftworkcalendar
 ---
 - launchApp
-- assertVisible: 'My Shift Work Calendar'
-- assertVisible: 'Part of SocialCareKit.*'
-- takeScreenshot: 01-home
+- runFlow:
+    when:
+      visible: 'Where do you work.*'
+    file: setup.yaml
+- tapOn: 'More'
+- scrollUntilVisible:
+    element: 'Open phone checks'
 - tapOn: 'Open phone checks'
 - assertNotVisible: 'index'
 - tapOn: 'Run: Clock changes'

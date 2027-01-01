@@ -44,6 +44,13 @@ flow() { try_twice "$1" maestro --device "$phone" test --no-ansi "$flows/$1.yaml
 container() { xcrun simctl get_app_container "$phone" "$@"; }
 
 check_app() {
+  flow calendar
+  # Large text and the dark theme, to look at afterwards.
+  xcrun simctl ui "$phone" appearance dark
+  xcrun simctl ui "$phone" content_size accessibility-large
+  flow large-dark
+  xcrun simctl ui "$phone" appearance light
+  xcrun simctl ui "$phone" content_size large
   flow phone-checks
   data=$(container "$bundle" data)
   database=Documents/SQLite/calendar.db

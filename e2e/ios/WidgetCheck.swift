@@ -4,7 +4,7 @@ import XCTest
 final class WidgetCheck: PhoneTest {
   func testWidgetShowsWhatTheAppSent() {
     app.launch()
-    tapOurs("Open phone checks")
+    openFromMore("Open phone checks")
     tapOurs("Run: Update the widget")
     XCTAssertTrue(labelled(app.staticTexts, "Sent ").waitForExistence(timeout: 15))
 

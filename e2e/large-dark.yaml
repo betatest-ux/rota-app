@@ -1,0 +1,22 @@
+# Run with large text and the dark theme turned on. Everything must still be there and work.
+appId: com.socialcarekit.myshiftworkcalendar
+---
+- launchApp
+- runFlow:
+    when:
+      visible: 'Where do you work.*'
+    file: setup.yaml
+- takeScreenshot: large-1-month
+- tapOn: 'Add shifts'
+- takeScreenshot: large-2-paint
+- tapOn: 'Done'
+- tapOn: 'List'
+- takeScreenshot: large-3-list
+- tapOn: 'Month'
+- scrollUntilVisible:
+    element: 'Add a shift'
+- tapOn: 'Add a shift'
+- takeScreenshot: large-4-shift
+- scrollUntilVisible:
+    element: 'Private notes'
+- takeScreenshot: large-5-notes

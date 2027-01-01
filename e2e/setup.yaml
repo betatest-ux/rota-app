@@ -1,0 +1,12 @@
+# Gets a new phone past the first two screens. Used by the other flows.
+appId: com.socialcarekit.myshiftworkcalendar
+---
+- assertVisible: 'Part of SocialCareKit.*'
+- tapOn: 'Job or workplace'
+- inputText: 'Oak House'
+- takeScreenshot: setup-1
+- tapOn: 'Next'
+- assertVisible: 'Which shifts do you work.*'
+- takeScreenshot: setup-2
+- tapOn: 'Open my calendar'
+- assertVisible: 'Add shifts'

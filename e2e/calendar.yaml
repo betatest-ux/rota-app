@@ -1,0 +1,37 @@
+# Enters shifts the way a new user would, and looks at every view. The days exist in every month.
+appId: com.socialcarekit.myshiftworkcalendar
+---
+- launchApp
+- runFlow:
+    when:
+      visible: 'Where do you work.*'
+    file: setup.yaml
+- takeScreenshot: calendar-1-empty
+- tapOn: 'Next month'
+- tapOn: 'Add shifts'
+- tapOn: '\w+ 10 \w+, no shifts'
+- tapOn: '\w+ 11 \w+, no shifts'
+- tapOn: '\w+ 12 \w+, no shifts'
+- tapOn: 'Waking night'
+- tapOn: '\w+ 16 \w+, no shifts'
+- tapOn: '\w+ 17 \w+, no shifts'
+- takeScreenshot: calendar-2-paint
+- tapOn: 'Done'
+- assertVisible: '\w+ 16 \w+, Waking night, 9pm to 7am'
+- tapOn: '\w+ 10 \w+, Early.*'
+- takeScreenshot: calendar-3-month
+- scrollUntilVisible:
+    element: 'Add a shift'
+- tapOn: 'Add a shift'
+- assertVisible: 'Shift type'
+- tapOn: 'Sleep-in'
+- takeScreenshot: calendar-4-shift
+- tapOn: 'Save'
+- tapOn: 'Week'
+- takeScreenshot: calendar-5-week
+- tapOn: 'List'
+- assertVisible: 'Next shift.*'
+- takeScreenshot: calendar-6-list
+- tapOn: 'More'
+- assertVisible: 'SocialCareKit'
+- takeScreenshot: calendar-7-more

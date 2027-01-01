@@ -37,6 +37,22 @@ class PhoneTest: XCTestCase {
     button.tap()
   }
 
+  /// Goes through the first two screens on a new phone, then opens something from More.
+  func openFromMore(_ label: String) {
+    let job = app.textFields["Job or workplace"]
+    let more = labelled(app.buttons, "More")
+    // Long, because a new simulator can take most of a minute to open the app.
+    for _ in 0..<60 where !job.exists && !more.exists { sleep(1) }
+    if job.exists {
+      job.tap()
+      job.typeText("Oak House")
+      tapOurs("Next")
+      tapOurs("Open my calendar")
+    }
+    tap(more, "more", in: app)
+    tapOurs(label)
+  }
+
   func labelled(_ query: XCUIElementQuery, _ text: String) -> XCUIElement {
     query.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
   }
