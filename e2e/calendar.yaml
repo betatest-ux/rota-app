@@ -34,5 +34,7 @@ appId: com.socialcarekit.myshiftworkcalendar
 - assertVisible: 'Next shift.*'
 - takeScreenshot: calendar-6-list
 - tapOn: 'More'
-- assertVisible: 'SocialCareKit'
+- scrollUntilVisible:
+    element: 'SocialCareKit'
+    centerElement: true
 - takeScreenshot: calendar-7-more

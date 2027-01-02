@@ -1,5 +1,12 @@
 import { createContext, type ReactNode, use } from 'react';
-import { StyleSheet, Text as NativeText, type TextProps, type TextStyle } from 'react-native';
+import {
+  PixelRatio,
+  Platform,
+  StyleSheet,
+  Text as NativeText,
+  type TextProps,
+  type TextStyle,
+} from 'react-native';
 
 import { fonts, useTheme } from './theme';
 
@@ -12,6 +19,7 @@ const kinds = StyleSheet.create({
   small: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20 },
   label: { fontFamily: fonts.strong, fontSize: 14, lineHeight: 20 },
 });
+const styles = StyleSheet.create({ ownHeight: { lineHeight: undefined } });
 export type TextKind = keyof typeof kinds;
 
 /**
@@ -31,14 +39,22 @@ type Props = TextProps & { kind?: TextKind; soft?: boolean; color?: TextStyle['c
 
 export function Text({ kind = 'body', soft, color, style, ...rest }: Props) {
   const theme = useTheme();
-  const limit = use(BarContext);
+  const inBar = use(BarContext);
+  const limit = rest.maxFontSizeMultiplier ?? inBar;
+  // On Android the limit does not reach the line height, which would push the words out of place.
+  const ownHeight = Platform.OS === 'android' && !!limit && PixelRatio.getFontScale() > limit;
   const header = kind === 'title' || kind === 'heading';
   return (
     <NativeText
       accessibilityRole={header ? 'header' : undefined}
-      maxFontSizeMultiplier={limit}
       {...rest}
-      style={[kinds[kind], { color: color ?? (soft ? theme.textSoft : theme.text) }, style]}
+      maxFontSizeMultiplier={limit}
+      style={[
+        kinds[kind],
+        { color: color ?? (soft ? theme.textSoft : theme.text) },
+        style,
+        ownHeight && styles.ownHeight,
+      ]}
     />
   );
 }

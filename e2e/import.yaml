@@ -14,8 +14,9 @@ appId: com.socialcarekit.myshiftworkcalendar
 - tapOn: 'Choose a picture'
 - waitForAnimationToEnd
 - takeScreenshot: import-1-picker
+# A photo, and not the tab called Photos.
 - tapOn:
-    text: '(?i)^(photo|image|screenshot).*'
+    text: '(?i)^(photo|image|screenshot)\b.*'
     index: 0
 - extendedWaitUntil:
     visible: 'Which row is yours\?'

@@ -129,6 +129,14 @@ notices=$(adb shell dumpsys notification --noredact | grep -E "android.title=.*(
 echo "$notices" | sort -u | head -3
 if [ -n "$notices" ]; then pass "a reminder comes with the app closed"; else fail "a reminder comes with the app closed"; fi
 adb shell cmd notification cancel_all >/dev/null 2>&1 || true
+# After a restart the phone shows its first home page, and the widget may be on the next one.
+adb shell input keyevent HOME
+sleep 3
+if [[ $(on_screen) != *"Next shift"* ]]; then
+  size=$(adb shell wm size | tr -d '\r' | sed -n 's/.*: //p' | tail -1)
+  adb shell input swipe $((${size%x*} * 9 / 10)) $((${size#*x} / 2)) $((${size%x*} / 10)) $((${size#*x} / 2)) 200
+  sleep 3
+fi
 set_clock $((start - 30))
 sleep 20
 early=$(on_screen)

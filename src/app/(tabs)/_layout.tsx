@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '@/i18n/en-GB';
 import { Icon } from '@/ui/Icon';
 import { safeTab } from '@/ui/SafeScreen';
-import { BarText, Text } from '@/ui/Text';
+import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 
 export default function TabLayout() {
@@ -26,12 +26,18 @@ export default function TabLayout() {
           paddingTop: 4,
         },
         tabBarLabel: ({ color, children }) => (
-          <BarText>
-            <Text kind="label" color={color} numberOfLines={1}>
-              {children}
-            </Text>
-          </BarText>
+          // The longest, Calendar, has to fit a fifth of a narrow phone.
+          <Text
+            kind="label"
+            color={color}
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.2}
+            style={{ fontSize: 13 }}
+          >
+            {children}
+          </Text>
         ),
+        tabBarItemStyle: { paddingHorizontal: 0 },
         sceneStyle: { backgroundColor: theme.background },
       }}
     >
