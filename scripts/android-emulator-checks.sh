@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Runs the flows in e2e/ on an Android emulator, then turns it off. Needs the Android tools and Maestro.
-# Usage: scripts/android-emulator-checks.sh emulator-name path/to/app.apk output-folder
+# Usage: scripts/android-emulator-checks.sh rota|look emulator-name path/to/app.apk output-folder
 set -uo pipefail
+part=$1
+shift
 mkdir -p "$3"
 out=$(cd "$3" && pwd)
 flows=$(cd "$(dirname "$0")/../e2e" && pwd)
@@ -35,47 +37,6 @@ flow() {
   echo "RETRY $1: the first try failed"
   if "${run[@]}"; then pass "$1 (second try)"; else fail "$1"; fi
 }
-flow import
-flow calendar
-flow pattern
-flow hours
-flow pay
-flow leave
-
-# A calendar kept only on this phone, as a new emulator has none.
-calendars=content://com.android.calendar
-adb shell content insert --uri "'$calendars/calendars?caller_is_syncadapter=true&account_name=Phone&account_type=LOCAL'" \
-  --bind account_name:s:Phone --bind account_type:s:LOCAL --bind name:s:Calendar \
-  --bind calendar_displayName:s:Calendar --bind calendar_color:i:-14722420 \
-  --bind calendar_access_level:i:700 --bind ownerAccount:s:Phone --bind visible:i:1 --bind sync_events:i:1
-flow reminders
-# Shifts in the phone's own calendar. Opening the app again must not add them twice.
-shared() {
-  adb shell content query --uri "$calendars/events" --projection title:description --where "\"deleted=0\"" |
-    tr -d '\r' | grep -o 'rota-ref:[^ ,]*' | sort
-}
-reopen() {
-  adb shell am force-stop "$bundle"
-  adb shell monkey -p "$bundle" 1 >/dev/null 2>&1
-  sleep 20
-}
-before=$(shared)
-reopen
-after=$(shared)
-echo "The calendar has $(echo "$after" | grep -c .) shifts"
-if [ -n "$before" ] && [ "$before" = "$after" ] && [ -z "$(echo "$after" | uniq -d)" ]; then
-  pass "shifts are in the phone's calendar once each"
-else
-  fail "shifts are in the phone's calendar once each"
-fi
-# Large text and the dark theme, to look at afterwards.
-adb shell cmd uimode night yes >/dev/null
-adb shell settings put system font_scale 2.0
-flow large-dark
-adb shell cmd uimode night no >/dev/null
-adb shell settings put system font_scale 1.0
-flow phone-checks
-
 # What the app has sent and received, as counted by Android. Nothing, until somebody chooses the ad.
 user=$(adb shell pm list packages -U "$bundle" | tr -d '\r' | sed -n 's/.*uid://p')
 traffic() {
@@ -83,38 +44,70 @@ traffic() {
   adb shell dumpsys netstats detail | tr -d '\r' |
     awk -v u="uid=$user" '/ident=|uid=/ { mine = index($0 " ", u " ") } mine { for (i = 1; i <= NF; i++) if ($i ~ /^(rb|tb)=/) { split($i, n, "="); sum += n[2] } } END { print sum + 0 }'
 }
-quiet=$(traffic)
-echo "Bytes used before the ad: $quiet (user $user)"
-if [ -n "$user" ] && [ "$quiet" = 0 ]; then pass "nothing is sent or received before the ad"; else fail "nothing is sent or received before the ad"; fi
-flow optional-ad
-loud=$(traffic)
-echo "Bytes used after the ad: $loud"
-# Without this, the check above could pass only because the counting does not work.
-if [ "$loud" -gt 0 ]; then pass "the counting of bytes works"; else fail "the counting of bytes works"; fi
-
-# The rest happens with the app closed. First a restart, which clears every alarm on the phone.
-waiting() { adb shell dumpsys alarm | grep -c "RTC_WAKEUP.*$bundle"; }
-on_screen() {
-  adb shell uiautomator dump /sdcard/screen.xml >/dev/null 2>&1
-  adb shell cat /sdcard/screen.xml
+nothing_sent() {
+  quiet=$(traffic)
+  echo "Bytes used before the ad: $quiet (user $user)"
+  if [ -n "$user" ] && [ "$quiet" = 0 ]; then pass "nothing is sent or received before the ad"; else fail "nothing is sent or received before the ad"; fi
 }
-adb logcat -b crash -d >"$out/crashes-before-restart.txt"
-adb shell input keyevent HOME
-echo "Alarms waiting before the restart: $(waiting)"
-adb reboot
-timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
-sleep 60
-now=$(waiting)
-echo "Alarms waiting after the restart: $now"
-if [ "$now" -gt 0 ]; then pass "reminders are set again after a restart"; else fail "reminders are set again after a restart"; fi
 
-# Then the clock is moved to just before a reminder, and to just before that shift.
-adb root >/dev/null
-adb wait-for-device
-adb shell settings put global auto_time 0
-set_clock() { adb shell date "$(TZ=Europe/London date -d "@$1" +%m%d%H%M%Y.%S)" >/dev/null; }
-adb pull /data/data/$bundle/files/SQLite/. "$out/database" >/dev/null 2>&1
-start=$(python3 - "$out/database/calendar.db" <<'PY'
+# The rota from the first shift to the reminders, and then with the app closed.
+check_rota() {
+  flow calendar
+  flow pattern
+  flow hours
+  flow pay
+  flow leave
+
+  # A calendar kept only on this phone, as a new emulator has none.
+  calendars=content://com.android.calendar
+  adb shell content insert --uri "'$calendars/calendars?caller_is_syncadapter=true&account_name=Phone&account_type=LOCAL'" \
+    --bind account_name:s:Phone --bind account_type:s:LOCAL --bind name:s:Calendar \
+    --bind calendar_displayName:s:Calendar --bind calendar_color:i:-14722420 \
+    --bind calendar_access_level:i:700 --bind ownerAccount:s:Phone --bind visible:i:1 --bind sync_events:i:1
+  flow reminders
+  # Shifts in the phone's own calendar. Opening the app again must not add them twice.
+  shared() {
+    adb shell content query --uri "$calendars/events" --projection title:description --where "\"deleted=0\"" |
+      tr -d '\r' | grep -o 'rota-ref:[^ ,]*' | sort
+  }
+  reopen() {
+    adb shell am force-stop "$bundle"
+    adb shell monkey -p "$bundle" 1 >/dev/null 2>&1
+    sleep 20
+  }
+  before=$(shared)
+  reopen
+  after=$(shared)
+  echo "The calendar has $(echo "$after" | grep -c .) shifts"
+  if [ -n "$before" ] && [ "$before" = "$after" ] && [ -z "$(echo "$after" | uniq -d)" ]; then
+    pass "shifts are in the phone's calendar once each"
+  else
+    fail "shifts are in the phone's calendar once each"
+  fi
+  nothing_sent
+  # The rest happens with the app closed. First a restart, which clears every alarm on the phone.
+  waiting() { adb shell dumpsys alarm | grep -c "RTC_WAKEUP.*$bundle"; }
+  on_screen() {
+    adb shell uiautomator dump /sdcard/screen.xml >/dev/null 2>&1
+    adb shell cat /sdcard/screen.xml
+  }
+  adb logcat -b crash -d >"$out/crashes-before-restart.txt"
+  adb shell input keyevent HOME
+  echo "Alarms waiting before the restart: $(waiting)"
+  adb reboot
+  timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+  sleep 60
+  now=$(waiting)
+  echo "Alarms waiting after the restart: $now"
+  if [ "$now" -gt 0 ]; then pass "reminders are set again after a restart"; else fail "reminders are set again after a restart"; fi
+
+  # Then the clock is moved to just before a reminder, and to just before that shift.
+  adb root >/dev/null
+  adb wait-for-device
+  adb shell settings put global auto_time 0
+  set_clock() { adb shell date "$(TZ=Europe/London date -d "@$1" +%m%d%H%M%Y.%S)" >/dev/null; }
+  adb pull /data/data/$bundle/files/SQLite/. "$out/database" >/dev/null 2>&1
+  start=$(python3 - "$out/database/calendar.db" <<'PY'
 import json, sqlite3, sys, time
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -122,36 +115,63 @@ rows = sqlite3.connect(sys.argv[1]).execute("select date, segments from shift wh
 starts = (datetime.fromisoformat(f"{date}T{json.loads(parts)[0]['start']}").replace(tzinfo=ZoneInfo("Europe/London")).timestamp() for date, parts in rows)
 print(int(min(s for s in starts if s > time.time() + 7200)))
 PY
-)
-set_clock $((start - 3630))
-sleep 90
-notices=$(adb shell dumpsys notification --noredact | grep -E "android.title=.*(today|tomorrow)")
-echo "$notices" | sort -u | head -3
-if [ -n "$notices" ]; then pass "a reminder comes with the app closed"; else fail "a reminder comes with the app closed"; fi
-adb shell cmd notification cancel_all >/dev/null 2>&1 || true
-# After a restart the phone shows its first home page, and the widget may be on the next one.
-adb shell input keyevent HOME
-sleep 3
-if [[ $(on_screen) != *"Next shift"* ]]; then
-  size=$(adb shell wm size | tr -d '\r' | sed -n 's/.*: //p' | tail -1)
-  adb shell input swipe $((${size%x*} * 9 / 10)) $((${size#*x} / 2)) $((${size%x*} / 10)) $((${size#*x} / 2)) 200
+  )
+  set_clock $((start - 3630))
+  sleep 90
+  notices=$(adb shell dumpsys notification --noredact | grep -E "android.title=.*(today|tomorrow)")
+  echo "$notices" | sort -u | head -3
+  if [ -n "$notices" ]; then pass "a reminder comes with the app closed"; else fail "a reminder comes with the app closed"; fi
+  adb shell cmd notification cancel_all >/dev/null 2>&1 || true
+  # After a restart the phone shows its first home page, and the widget may be on the next one.
+  adb shell input keyevent HOME
   sleep 3
-fi
-set_clock $((start - 30))
-sleep 20
-early=$(on_screen)
-sleep 100
-late=$(on_screen)
-adb exec-out screencap -p >"$out/widget-on-shift.png"
-if [[ $early == *"Next shift"* && $late == *"On shift now"* ]]; then
-  pass "the widget changes by itself when a shift starts"
-else
-  fail "the widget changes by itself when a shift starts"
-  echo "$early" | grep -o 'text="[^"]*"' | head -20
-  echo "$late" | grep -o 'text="[^"]*"' | head -20
-fi
+  if [[ $(on_screen) != *"Next shift"* ]]; then
+    size=$(adb shell wm size | tr -d '\r' | sed -n 's/.*: //p' | tail -1)
+    adb shell input swipe $((${size%x*} * 9 / 10)) $((${size#*x} / 2)) $((${size%x*} / 10)) $((${size#*x} / 2)) 200
+    sleep 3
+  fi
+  set_clock $((start - 30))
+  sleep 20
+  early=$(on_screen)
+  sleep 100
+  late=$(on_screen)
+  adb exec-out screencap -p >"$out/widget-on-shift.png"
+  if [[ $early == *"Next shift"* && $late == *"On shift now"* ]]; then
+    pass "the widget changes by itself when a shift starts"
+  else
+    fail "the widget changes by itself when a shift starts"
+    echo "$early" | grep -o 'text="[^"]*"' | head -20
+    echo "$late" | grep -o 'text="[^"]*"' | head -20
+  fi
+}
 
-crashes=$({ cat "$out/crashes-before-restart.txt"; adb logcat -b crash -d; } | grep -A12 "Process: $bundle")
+# The other flows. Each starts from a new app, or needs only a few shifts.
+check_look() {
+  flow import
+  flow calendar
+  # Large text and the dark theme, to look at afterwards.
+  adb shell cmd uimode night yes >/dev/null
+  adb shell settings put system font_scale 2.0
+  flow large-dark
+  adb shell cmd uimode night no >/dev/null
+  adb shell settings put system font_scale 1.0
+  flow phone-checks
+
+  nothing_sent
+  flow optional-ad
+  loud=$(traffic)
+  echo "Bytes used after the ad: $loud"
+  # Without this, the check above could pass only because the counting does not work.
+  if [ "$loud" -gt 0 ]; then pass "the counting of bytes works"; else fail "the counting of bytes works"; fi
+}
+
+case $part in
+rota) check_rota ;;
+look) check_look ;;
+*) fail "unknown part: $part" ;;
+esac
+
+crashes=$({ cat "$out/crashes-before-restart.txt" 2>/dev/null; adb logcat -b crash -d; } | grep -A12 "Process: $bundle")
 if [ -n "$crashes" ]; then
   echo "$crashes" | head -40
   fail "the app never crashed"

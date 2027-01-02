@@ -2,6 +2,10 @@
 appId: com.socialcarekit.myshiftworkcalendar
 ---
 - launchApp
+- runFlow:
+    when:
+      visible: 'Where do you work.*'
+    file: setup.yaml
 - tapOn: 'More'
 - scrollUntilVisible:
     element: 'Optional video ad'

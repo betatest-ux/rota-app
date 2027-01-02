@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs one part of the phone checks on an iPhone simulator. Needs a Mac with Xcode, Maestro and XcodeGen.
-# Usage: scripts/ios-simulator-checks.sh app|widget|backup|store path/to/MyShiftWorkCalendar.app output-folder
+# Usage: scripts/ios-simulator-checks.sh app|look|import|widget|backup|store path/to/MyShiftWorkCalendar.app output-folder
 set -uo pipefail
 part=$1
 app=$(cd "$2" && pwd)
@@ -66,6 +66,9 @@ check_app() {
   else
     fail "shifts are in the phone's calendar once each"
   fi
+}
+check_look() {
+  flow calendar
   # Large text and the dark theme, to look at afterwards.
   xcrun simctl ui "$phone" appearance dark
   xcrun simctl ui "$phone" content_size accessibility-large
@@ -73,8 +76,6 @@ check_app() {
   xcrun simctl ui "$phone" appearance light
   xcrun simctl ui "$phone" content_size large
   flow phone-checks
-  flow optional-ad
-  flow import
   data=$(container "$bundle" data)
   database=Documents/SQLite/calendar.db
   if [ -f "$data/$database" ]; then pass "rota is stored where iCloud backs up"; else fail "rota is stored where iCloud backs up"; fi
@@ -85,6 +86,10 @@ check_app() {
   xcrun simctl install "$phone" "$app"
   after=$(sqlite3 "$(container "$bundle" data)/$database" "select value from probe where key='first'")
   if [ -n "$before" ] && [ "$before" = "$after" ]; then pass "an update keeps the data"; else fail "an update keeps the data"; fi
+}
+check_import() {
+  flow optional-ad
+  flow import
 }
 
 xcode_test() { # the name of a test in e2e/ios
@@ -137,6 +142,8 @@ check_store() {
 case $part in
 store) check_store ;;
 app) check_app ;;
+look) check_look ;;
+import) check_import ;;
 widget) check_widget ;;
 backup) check_backup ;;
 *) fail "unknown part: $part" ;;

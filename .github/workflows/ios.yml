@@ -81,7 +81,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [app, widget, backup, store]
+        part: [app, look, import, widget, backup, store]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -92,7 +92,7 @@ jobs:
         if: matrix.part == 'widget' || matrix.part == 'backup'
         run: which xcodegen || brew install --quiet xcodegen
       - name: Install Maestro
-        if: matrix.part == 'app' || matrix.part == 'store'
+        if: matrix.part != 'widget' && matrix.part != 'backup'
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
