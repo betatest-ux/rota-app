@@ -18,6 +18,19 @@ appId: com.socialcarekit.myshiftworkcalendar
 - launchApp
 - tapOn: 'More'
 - tapOn: 'Reminders'
+# The first try may have left it as a loud alarm, which a simulator does not show.
+- runFlow:
+    when:
+      visible: '1 hour before, every shift · Loud alarm'
+    commands:
+      - tapOn: '1 hour before, every shift.*'
+      - scrollUntilVisible:
+          element: 'Try it in 10 seconds'
+          centerElement: true
+      - tapOn:
+          text: 'Loud alarm'
+          index: 1
+      - tapOn: 'Save'
 - tapOn: '1 hour before, every shift.*'
 - scrollUntilVisible:
     element: 'Next one: .*'
@@ -50,6 +63,10 @@ appId: com.socialcarekit.myshiftworkcalendar
 - stopApp
 - launchApp
 - tapOn: 'More'
+# Otherwise the row can be behind the tabs, and the tap goes to a tab.
+- scrollUntilVisible:
+    element: 'Calendars and sharing'
+    centerElement: true
 - tapOn: 'Calendars and sharing'
 # On Android the test tool has already allowed everything.
 - tapOn:
@@ -61,6 +78,10 @@ appId: com.socialcarekit.myshiftworkcalendar
     optional: true
 - launchApp
 - tapOn: 'More'
+# Otherwise the row can be behind the tabs, and the tap goes to a tab.
+- scrollUntilVisible:
+    element: 'Calendars and sharing'
+    centerElement: true
 - tapOn: 'Calendars and sharing'
 - tapOn:
     text: 'Calendar, .*'

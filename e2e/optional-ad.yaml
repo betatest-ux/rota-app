@@ -2,9 +2,12 @@
 appId: com.socialcarekit.myshiftworkcalendar
 ---
 - launchApp
+- extendedWaitUntil:
+    visible: 'Add shifts|Part of SocialCareKit.*'
+    timeout: 60000
 - runFlow:
     when:
-      visible: 'Where do you work.*'
+      visible: 'Part of SocialCareKit.*'
     file: setup.yaml
 - tapOn: 'More'
 - scrollUntilVisible:
