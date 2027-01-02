@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.socialcarekit'
+version = '1.0.0'
+
+android {
+  namespace "com.socialcarekit.readrota"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // Reads writing with no connection and sends nothing anywhere (docs/decisions/0018).
+  implementation 'cz.adaptech.tesseract4android:tesseract4android:4.9.0'
+  // Finds QR codes.
+  implementation 'com.google.zxing:core:3.5.3'
+}

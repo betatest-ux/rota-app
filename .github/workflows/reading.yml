@@ -1,0 +1,26 @@
+name: Reading rotas on an iPhone
+
+# Tries Apple's text reader on the sample rotas. It is the same one on a Mac.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/reading.yml
+      - modules/read-rota/ios/Page.swift
+      - samples/rotas/**
+      - scripts/reading/**
+      - src/domain/import/boxes.ts
+
+permissions:
+  contents: read
+
+jobs:
+  score:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+      - run: scripts/reading/score.sh

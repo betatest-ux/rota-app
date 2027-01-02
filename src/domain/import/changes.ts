@@ -1,0 +1,94 @@
+import type { SegmentInput } from '../shifts/duty';
+import { type KnownType, type Meanings, type Wanted, keyOf, shiftFor } from './meanings';
+import type { FoundDay } from './table';
+
+export type ExistingShift = {
+  id: string;
+  date: string;
+  status: 'planned' | 'worked' | 'swapped' | 'cancelled' | 'sick' | 'leave';
+  shiftTypeId: string | null;
+  segments: SegmentInput[];
+};
+export type RotaChange =
+  /** `shiftId` is set when a shift that was cancelled is back on. */
+  | { kind: 'add'; date: string; wanted: Wanted; shiftId: string | null }
+  | { kind: 'change'; date: string; wanted: Wanted; shiftId: string }
+  /** `sure` is false when the rota says nothing for that day, rather than "off". */
+  | { kind: 'remove'; date: string; shiftId: string; sure: boolean };
+export type Comparison = {
+  changes: RotaChange[];
+  /** How many shifts are already right. */
+  same: number;
+  /** Days left alone because you are on leave, off sick, or have said what you worked. */
+  kept: string[];
+  /** Boxes the app could not turn into a shift. */
+  unread: { date: string; text: string }[];
+};
+
+const times = (segments: SegmentInput[]) =>
+  segments.map(({ kind, start, end }) => `${kind} ${start} ${end}`).join();
+const isSame = (shift: ExistingShift, wanted: Wanted) =>
+  wanted.status === 'planned'
+    ? times(shift.segments) === times(wanted.segments) &&
+      wanted.newType === null &&
+      (wanted.typeId === null || shift.shiftTypeId === wanted.typeId)
+    : shift.status === wanted.status;
+
+/** Works out what has changed since the last rota. Reading the same rota twice changes nothing. */
+export function compareRota(
+  days: FoundDay[],
+  options: { meanings: Meanings; types: KnownType[]; existing: ExistingShift[] },
+): Comparison {
+  const { meanings, types, existing } = options;
+  const result: Comparison = { changes: [], same: 0, kept: [], unread: [] };
+  const byDate = new Map<string, FoundDay[]>();
+  for (const day of days) byDate.set(day.date, [...(byDate.get(day.date) ?? []), day]);
+  for (const [date, own] of [...byDate].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const wanted: Wanted[] = [];
+    let [off, leaveAlone] = [false, false];
+    for (const day of own) {
+      const key = keyOf(day.cell);
+      const meaning = key === null ? null : (meanings[key] ?? { kind: 'skip' as const });
+      if (day.cell.kind === 'off' || meaning?.kind === 'off') off = true;
+      else if (meaning?.kind === 'skip') leaveAlone = true;
+      else if (meaning) {
+        const shift = shiftFor(day, meaning, types);
+        if (shift) wanted.push(shift);
+        else {
+          result.unread.push({ date, text: day.text });
+          leaveAlone = true;
+        }
+      }
+    }
+    const here = existing.filter((shift) => shift.date === date);
+    const left = here.filter(({ status }) => status !== 'cancelled' && status !== 'swapped');
+    const todo = wanted.filter((each) => {
+      const at = left.findIndex((shift) => isSame(shift, each));
+      if (at < 0) return true;
+      left.splice(at, 1);
+      result.same++;
+      return false;
+    });
+    // Your own record of a day is worth more than the rota's.
+    const settled = left.filter(({ status }) => status !== 'planned');
+    if (settled.length > 0) {
+      if (todo.length > 0) result.kept.push(date);
+      continue;
+    }
+    const gone = here.filter(({ status }) => status === 'cancelled' || status === 'swapped');
+    for (const each of todo) {
+      const shift = left.shift();
+      if (shift) {
+        result.changes.push({ kind: 'change', date, wanted: each, shiftId: shift.id });
+        continue;
+      }
+      const back = gone.findIndex((old) => isSame({ ...old, status: 'planned' }, each));
+      const shiftId = back < 0 ? null : gone.splice(back, 1)[0]!.id;
+      result.changes.push({ kind: 'add', date, wanted: each, shiftId });
+    }
+    if (leaveAlone) continue;
+    const sure = off || wanted.length > 0;
+    left.forEach(({ id }) => result.changes.push({ kind: 'remove', date, shiftId: id, sure }));
+  }
+  return result;
+}

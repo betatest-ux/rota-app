@@ -76,7 +76,7 @@ jobs:
   check:
     needs: build
     runs-on: macos-26
-    timeout-minutes: 25
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:

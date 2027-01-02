@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["ReadRotaModule"] },
+  "android": { "modules": ["com.socialcarekit.readrota.ReadRotaModule"] }
+}
