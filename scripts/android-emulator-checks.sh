@@ -37,12 +37,14 @@ flow() {
   echo "RETRY $1: the first try failed"
   if "${run[@]}"; then pass "$1 (second try)"; else fail "$1"; fi
 }
-# What the app has sent and received, as counted by Android. Nothing, until somebody chooses the ad.
+# What the app has sent and received, as counted by Android. That includes what Google Play
+# services fetch for it. Rows with a tag repeat bytes from the row without one.
+# Nothing, until somebody chooses the ad.
 user=$(adb shell pm list packages -U "$bundle" | tr -d '\r' | sed -n 's/.*uid://p')
 traffic() {
   adb shell dumpsys netstats --poll >/dev/null 2>&1
   adb shell dumpsys netstats detail | tr -d '\r' |
-    awk -v u="uid=$user" '/ident=|uid=/ { mine = index($0 " ", u " ") } mine { for (i = 1; i <= NF; i++) if ($i ~ /^(rb|tb)=/) { split($i, n, "="); sum += n[2] } } END { print sum + 0 }'
+    awk -v u="uid=$user" '/ident=|uid=/ { mine = index($0 " ", u " ") && /tag=0x0/ } mine { for (i = 1; i <= NF; i++) if ($i ~ /^(rb|tb)=/) { split($i, n, "="); sum += n[2] } } END { print sum + 0 }'
 }
 # Every connection the app itself makes, by address. The names of the servers are in network.pcap.
 watch_connections() {

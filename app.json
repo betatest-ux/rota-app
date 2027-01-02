@@ -53,6 +53,7 @@
       "./plugins/with-backup-rules",
       "./plugins/with-optional-camera",
       "./plugins/with-exact-alarms",
+      "./plugins/with-no-font-download",
       [
         "expo-font",
         {

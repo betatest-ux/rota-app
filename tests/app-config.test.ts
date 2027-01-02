@@ -26,3 +26,9 @@ test('Android leaves out the folders that could push the rota over its backup li
   expect(plugin).toContain("const FOLDERS = ['pictures', 'copies']");
   expect(expo.plugins).toContain('./plugins/with-backup-rules');
 });
+
+test('Android does not download an emoji font when the app opens', () => {
+  const plugin = readFileSync('plugins/with-no-font-download.js', 'utf8');
+  expect(plugin).toContain('androidx.emoji2.text.EmojiCompatInitializer');
+  expect(expo.plugins).toContain('./plugins/with-no-font-download');
+});
