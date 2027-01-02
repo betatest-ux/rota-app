@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AppState, BackHandler, Keyboard, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackupScreen from '@/app/backup';
@@ -9,6 +9,7 @@ import { updates } from '@/services/updates';
 import { readWidgets } from '@/services/widgets/widgets';
 import { Button } from '@/ui/Button';
 import { Body, Card } from '@/ui/Card';
+import { Covered } from '@/ui/Covered';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { space, useTheme } from '@/ui/theme';
@@ -30,20 +31,7 @@ function Gate(props: { children: ReactNode; cover: ReactNode; show: boolean }) {
       subscription.remove();
     };
   }, []);
-  const { show } = props;
-  useEffect(() => {
-    if (!show) return;
-    Keyboard.dismiss();
-    // Back would move the screens that are hidden.
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
-    return () => subscription.remove();
-  }, [show]);
-  return (
-    <View style={styles.all}>
-      <View style={show ? styles.hidden : styles.all}>{props.children}</View>
-      {show ? props.cover : null}
-    </View>
-  );
+  return <Covered {...props} />;
 }
 const useDecision = () => useSyncExternalStore(updates.subscribe, updates.state, updates.state);
 
@@ -161,7 +149,5 @@ function NeededWithRota({ before }: { before: () => void }) {
 
 const styles = StyleSheet.create({
   all: { flex: 1 },
-  // Out of sight for screen readers as well.
-  hidden: { display: 'none' },
   back: { paddingHorizontal: space.m, alignItems: 'flex-start' },
 });

@@ -7,6 +7,7 @@ import { t } from '@/i18n/en-GB';
 import { CalendarProvider, useLive } from '@/services/calendar/CalendarProvider';
 import { onReminderTapped } from '@/services/phone';
 import { TroubleScreen } from '@/ui/TroubleScreen';
+import { LockGate } from '@/ui/LockGate';
 import { PlainUpdateGate, UpdateGate } from '@/ui/UpdateGate';
 import { useLoadedFonts } from '@/ui/loaded-fonts';
 import { fonts, useTheme } from '@/ui/theme';
@@ -22,9 +23,11 @@ export default function RootLayout() {
       )}
     >
       <StatusBar style="auto" />
-      <UpdateGate>
-        <Screens />
-      </UpdateGate>
+      <LockGate>
+        <UpdateGate>
+          <Screens />
+        </UpdateGate>
+      </LockGate>
     </CalendarProvider>
   );
 }

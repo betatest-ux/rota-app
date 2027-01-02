@@ -1,5 +1,5 @@
 import type { Store } from '@/db/store';
-import { inkOn } from '@/domain/calendar/colour';
+import { inkOn, isColour } from '@/domain/calendar/colour';
 import { dateOf, dayNumber, monthGrid, monthNumber } from '@/domain/calendar/grid';
 import { calendarFile, csvFile } from '@/domain/share/outputs';
 import { resolveDuty } from '@/domain/shifts/duty';
@@ -103,10 +103,13 @@ export const rotaCalendar = (rota: SharedRota, words: Words, now: number): strin
     { now, name: t.sharing.rota(words.name.trim()) },
   );
 
-const colours = ({ on, colour }: SharedShift) =>
-  on
+const colours = ({ on, colour: wanted }: SharedShift) => {
+  // A backup can come from anywhere, so this is checked before it goes into the page.
+  const colour = isColour(wanted) ? wanted : '#0f5257';
+  return on
     ? `background:${colour};color:${inkOn(colour)}`
     : `border:0.12rem solid ${colour};color:#172b2d;background:#fff`;
+};
 
 /** One month with the seven days across. */
 function monthHtml(rota: SharedRota, date: string, firstWeekday: number): string {

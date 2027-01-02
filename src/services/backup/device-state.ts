@@ -16,6 +16,8 @@ export type DeviceState = {
   'calendar.shown': PhoneCalendar[];
   /** Calendars other people share with this phone, for finding days off together. */
   'calendar.people': PhoneCalendar[];
+  /** Here and not in the rota, so a backup never locks somebody out of a new phone. */
+  lock: { on: true };
   /** Google's consent form has been used, so there has to be a way back to it. */
   'ads.consent': { once: true };
   /** The user knows that this phone cannot get newer versions. */

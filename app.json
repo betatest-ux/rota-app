@@ -151,6 +151,12 @@
           "delayAppMeasurementInit": true,
           "skAdNetworkItems": ["cstr6suwn9.skadnetwork"]
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Opens your rota, if you choose to lock this app."
+        }
       ]
     ],
     "experiments": {

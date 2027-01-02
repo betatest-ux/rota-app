@@ -42,6 +42,7 @@ const styles = `
 
 export function page(body: string, options: { margin: string }): string {
   return `<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>@page { margin: ${options.margin}; } ${styles}</style></head><body>${body}</body></html>`;
 }

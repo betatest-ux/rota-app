@@ -132,6 +132,8 @@ jest.mock('@/services/updates', () => {
     mockNew: () => (updates = make()),
   };
 });
+const mockLock = { answer: 'yes' };
+jest.mock('@/services/lock', () => ({ lockPort: { ask: async () => mockLock.answer } }));
 jest.mock('@/services/backup/copies', () => ({
   ...jest.requireActual<object>('@/services/backup/copies'),
   takeDailyCopy: () => null,
@@ -765,4 +767,35 @@ it('tells somebody with an old phone once, and never blocks them', async () => {
   screen.getByText('This phone cannot get newer versions');
   await press('Carry on');
   screen.getByLabelText('Job or workplace');
+});
+
+it('locks the app if the user wants, and never for good', async () => {
+  await setUp();
+  await openTab('More');
+  await press('Settings');
+  await fireEvent(screen.getByRole('switch', { name: /^Lock this app/ }), 'valueChange', true);
+  mockLock.answer = 'no';
+  const comeBack = (minutes: number) =>
+    act(async () => {
+      const say = (state: 'active' | 'background') =>
+        mockAppState.mock.calls.forEach(
+          ([event, listener]) => event === 'change' && listener(state),
+        );
+      say('background');
+      jest.setSystemTime(Date.now() + minutes * 60_000);
+      say('active');
+      await jest.advanceTimersByTimeAsync(0);
+    });
+  await comeBack(0.5);
+  expect(screen.queryByText('Locked')).toBeNull();
+  await comeBack(2);
+  screen.getByText('Locked');
+  expect(screen.queryByText('Lock this app')).toBeNull();
+  await press('Unlock');
+  screen.getByText('Locked');
+  // The phone's PIN has been taken away, so there is nothing to ask for.
+  mockLock.answer = 'impossible';
+  await press('Unlock');
+  expect(screen.queryByText('Locked')).toBeNull();
+  screen.getByText('Lock this app');
 });

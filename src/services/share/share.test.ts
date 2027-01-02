@@ -129,4 +129,19 @@ describe('a report', () => {
     expect(report.pay).toMatchObject([{ estimate: null, period: { start: '2027-01-01' } }]);
     expect(reportHtml(report, year).html).toContain('No hourly rate is set');
   });
+  test('a rota from a tampered backup cannot put anything of its own in the page', () => {
+    const store = setUp();
+    const nasty = `#000"><img src="https://example.com/x">`;
+    store.change('a', () => {
+      const [early] = store.shiftTypes();
+      store.save('shift_type', { ...early!, name: nasty, shortCode: nasty, colour: nasty });
+    });
+    const all = { ...month, jobId: null, names: true, timeOff: false };
+    for (const choice of [all, { ...all, from: '2027-01-04', to: '2027-01-10' }]) {
+      const words = { name: nasty, footer: true, weekStart: 0 };
+      const { html } = rotaHtml(readSharedRota(store, choice), words, 'pdf');
+      expect(html).not.toContain('<img');
+      expect(html).toContain("default-src 'none'");
+    }
+  });
 });

@@ -23,6 +23,7 @@ function clear() {
   const folder = new Directory(Paths.cache, 'sharing');
   if (folder.exists) folder.delete();
 }
+const BIGGEST = 100_000_000;
 const picked = (result: ImagePicker.ImagePickerResult): PickedFile | null => {
   const asset = result.assets?.[0];
   return result.canceled || !asset ? null : { url: asset.uri, name: asset.fileName ?? '' };
@@ -43,7 +44,12 @@ export const files: Files = {
     const chosen = await File.pickFileAsync({ mimeTypes: '*/*' });
     return chosen.canceled ? null : { url: chosen.result.uri, name: chosen.result.name };
   },
-  bytes: (url) => new File(url).bytes(),
+  async bytes(url) {
+    const file = new File(url);
+    // A video chosen by mistake would use up the phone's memory and close the app.
+    if ((file.size ?? 0) > BIGGEST) throw new RangeError('Too big');
+    return file.bytes();
+  },
   forget(url) {
     try {
       // Only a copy made for this app. A file in Google Drive or iCloud is the user's own.

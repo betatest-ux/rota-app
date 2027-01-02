@@ -23,6 +23,8 @@ import * as phone from '@/services/calendar/phone';
 import { phone as realPhone } from '@/services/phone';
 import { type Keeper, createKeeper } from '@/services/phone/keeper';
 import { type Importer, createImporter } from '@/services/import/importer';
+import { lockPort } from '@/services/lock';
+import { type Lock, createLock } from '@/services/lock/lock';
 import type { OtherEvent } from '@/services/phone-calendar/sync';
 
 type Told = 'ads.consent' | 'update.tooOld';
@@ -33,6 +35,7 @@ export type Calendar = {
   patterns: Patterns;
   keeper: Keeper;
   importer: Importer;
+  lock: Lock;
   /** Things this phone only needs to be told, or to find out, once. */
   told: { has: (what: Told) => boolean; remember: (what: Told) => void };
 };
@@ -78,11 +81,16 @@ function build(sql: Sql): Calendar {
   const importer = createImporter({ store, newId: phone.newId, keepCopy: keepCopy('import') });
   const keeper = createKeeper({ store, sql, now, phone: realPhone });
   const actions = createActions(store, phone.newId);
+  const lock = createLock({
+    ...{ port: lockPort, now },
+    isOn: () => getState(sql, 'lock') !== null,
+    save: (on) => setState(sql, 'lock', on ? { on: true } : null),
+  });
   const told = {
     has: (what: Told) => getState(sql, what) !== null,
     remember: (what: Told) => setState(sql, what, { once: true }),
   };
-  return { store, backups, patterns, keeper, importer, actions, told };
+  return { store, backups, patterns, keeper, importer, actions, told, lock };
 }
 
 const Context = createContext<Calendar | null>(null);

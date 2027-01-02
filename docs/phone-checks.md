@@ -37,7 +37,8 @@ Start as a new user would, and time yourself.
 14. Open **More**, **Bring in a rota** and take a picture of your real rota, with other names covered. Count how many boxes were right, wrong and "not read". Wrong ones matter most.
 15. Open **More**, **Share my rota** and send a picture and a PDF to yourself. Say if anything is cut off.
 16. With a second phone, try **When are we both off?** using the code on each screen.
-17. If you can, turn on TalkBack or VoiceOver and add one shift.
+17. Open **More**, **Settings** and turn on **Lock this app**. Close the app, wait a minute and open it. Try your face or fingerprint, then your PIN.
+18. If you can, turn on TalkBack or VoiceOver and add one shift.
 
 Say which words, colours or shift types are not what people at work would use.
 

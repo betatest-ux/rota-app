@@ -4,6 +4,7 @@ import BackupScreen from '@/app/backup';
 import { BackupError } from '@/services/backup/errors';
 import type { Importer } from '@/services/import/importer';
 import type { Keeper } from '@/services/phone/keeper';
+import type { Lock } from '@/services/lock/lock';
 import { CalendarContext } from '@/services/calendar/CalendarProvider';
 import { TroubleScreen } from '@/ui/TroubleScreen';
 
@@ -24,7 +25,12 @@ afterAll(removeTestFolders);
 
 async function show() {
   const notNeeded = { has: () => false, remember: () => undefined };
-  const unused = { keeper: {} as Keeper, importer: {} as Importer, told: notNeeded };
+  const unused = {
+    keeper: {} as Keeper,
+    importer: {} as Importer,
+    told: notNeeded,
+    lock: {} as Lock,
+  };
   const phone = { ...createTestPhone(), ...unused };
   const job = { name: 'Oak House', colour: '#000', nation: 'wales' as const, position: 0 };
   const add = (id: string) =>

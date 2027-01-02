@@ -1,9 +1,11 @@
+import { useState } from 'react';
+
 import type { AppearanceSetting } from '@/app/_layout';
 import { t } from '@/i18n/en-GB';
 import { useCalendar, useLive } from '@/services/calendar/CalendarProvider';
 import { Button } from '@/ui/Button';
-import { Body, Card } from '@/ui/Card';
-import { Choices } from '@/ui/Field';
+import { Body, Card, Notice } from '@/ui/Card';
+import { Choices, SwitchRow } from '@/ui/Field';
 import { Screen } from '@/ui/Screen';
 
 export default function SettingsScreen() {
@@ -30,6 +32,7 @@ export default function SettingsScreen() {
           options={t.dates.weekdays.map((label, value) => ({ value, label }))}
         />
       </Card>
+      <LockCard />
       <Card title={t.more.widgets}>
         <Body>{t.more.widgetsHelp[keeper.phone.canAddWidgets ? 'button' : 'byHand']}</Body>
         {keeper.phone.canAddWidgets
@@ -45,5 +48,26 @@ export default function SettingsScreen() {
           : null}
       </Card>
     </Screen>
+  );
+}
+
+function LockCard() {
+  const { lock } = useCalendar();
+  const [on, setOn] = useState(lock.isOn);
+  const [impossible, setImpossible] = useState(false);
+  const change = async (next: boolean) => {
+    setImpossible((await lock.change(next)) === 'impossible');
+    setOn(lock.isOn());
+  };
+  return (
+    <Card>
+      <SwitchRow
+        label={t.lock.setting}
+        help={t.lock.help}
+        value={on}
+        onChange={(next) => void change(next)}
+      />
+      {impossible ? <Notice>{t.lock.impossible}</Notice> : null}
+    </Card>
   );
 }
