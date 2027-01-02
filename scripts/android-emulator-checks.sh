@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the flows in e2e/ on an Android emulator, then turns it off. Needs the Android tools and Maestro.
-# Usage: scripts/android-emulator-checks.sh rota|look emulator-name path/to/app.apk output-folder
+# Usage: scripts/android-emulator-checks.sh rota|look|network emulator-name path/to/app.apk output-folder
 set -uo pipefail
 part=$1
 shift
@@ -16,7 +16,7 @@ fail() {
 }
 
 emulator -avd "$1" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
-  -timezone Europe/London >"$out/emulator.log" 2>&1 &
+  -timezone Europe/London -tcpdump "$out/network.pcap" >"$out/emulator.log" 2>&1 &
 trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
 timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' ||
   { fail "the emulator started"; tail -20 "$out/emulator.log"; exit 1; }
@@ -44,10 +44,17 @@ traffic() {
   adb shell dumpsys netstats detail | tr -d '\r' |
     awk -v u="uid=$user" '/ident=|uid=/ { mine = index($0 " ", u " ") } mine { for (i = 1; i <= NF; i++) if ($i ~ /^(rb|tb)=/) { split($i, n, "="); sum += n[2] } } END { print sum + 0 }'
 }
+# Every connection the app itself makes, by address. The names of the servers are in network.pcap.
+watch_connections() {
+  adb shell "while true; do cat /proc/net/tcp /proc/net/tcp6 /proc/net/udp /proc/net/udp6; sleep 0.3; done" |
+    awk -v u="$user" '$8 == u { print $3; fflush() }' >"$out/connections.txt" 2>/dev/null &
+}
 nothing_sent() {
   quiet=$(traffic)
   echo "Bytes used before the ad: $quiet (user $user)"
   if [ -n "$user" ] && [ "$quiet" = 0 ]; then pass "nothing is sent or received before the ad"; else fail "nothing is sent or received before the ad"; fi
+  sort "$out/connections.txt" 2>/dev/null | uniq -c | head -20
+  adb shell dumpsys netstats detail | tr -d '\r' >"$out/netstats.txt"
 }
 
 # The rota from the first shift to the reminders, and then with the app closed.
@@ -165,7 +172,16 @@ check_look() {
   if [ "$loud" -gt 0 ]; then pass "the counting of bytes works"; else fail "the counting of bytes works"; fi
 }
 
+# Opens the app and leaves it alone.
+check_network() {
+  adb shell monkey -p "$bundle" 1 >/dev/null 2>&1
+  sleep 60
+  nothing_sent
+}
+
+watch_connections
 case $part in
+network) check_network ;;
 rota) check_rota ;;
 look) check_look ;;
 *) fail "unknown part: $part" ;;
