@@ -62,6 +62,8 @@ const DayCell = memo(
           styles.cell,
           { borderColor: isChosen ? theme.primary : theme.line },
           isChosen ? { backgroundColor: theme.tint } : { backgroundColor: theme.surface },
+          // Told apart without fading, which would make them hard to read.
+          outside && !isChosen && { backgroundColor: theme.background },
           outside && styles.outside,
         ]}
       >
@@ -70,7 +72,7 @@ const DayCell = memo(
             <Text
               kind="label"
               maxFontSizeMultiplier={1.3}
-              color={isToday ? theme.onAccent : theme.text}
+              color={isToday ? theme.onAccent : outside ? theme.textSoft : theme.text}
             >
               {Number(day.date.slice(8))}
             </Text>
@@ -222,7 +224,7 @@ const styles = StyleSheet.create({
   week: { flexDirection: 'row', gap: 3 },
   weekday: { flex: 1, textAlign: 'center', paddingBottom: space.xs },
   cell: { flex: 1, height: 74, borderWidth: 1, borderRadius: 8, padding: 2, overflow: 'hidden' },
-  outside: { opacity: 0.6 },
+  outside: { borderStyle: 'dashed' },
   cellTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   number: {
     minWidth: 24,
