@@ -18,6 +18,14 @@ appId: com.socialcarekit.myshiftworkcalendar
 - assertVisible: 'No thanks'
 - takeScreenshot: ad-1-asking
 - tapOn: 'Watch ad'
+# The app gives up after 20 seconds, so it must never be stuck here.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          notVisible: 'Getting the ad.*'
+          timeout: 60000
 - waitForAnimationToEnd:
     timeout: 25000
 - takeScreenshot: ad-2-playing
