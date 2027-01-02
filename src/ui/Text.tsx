@@ -41,9 +41,12 @@ export function Text({ kind = 'body', soft, color, style, ...rest }: Props) {
   const theme = useTheme();
   const inBar = use(BarContext);
   const limit = rest.maxFontSizeMultiplier ?? inBar;
-  // On Android the limit does not reach the line height, which would push the words out of place.
-  const ownHeight = Platform.OS === 'android' && !!limit && PixelRatio.getFontScale() > limit;
   const header = kind === 'title' || kind === 'heading';
+  // On Android a size limit does not reach the line height, which would push the words out of place.
+  // Nor do the lines of big words grow as much as the letters, which would cut off the tail of a y.
+  const ownHeight =
+    Platform.OS === 'android' &&
+    PixelRatio.getFontScale() > (limit ?? (header || kind === 'time' ? 1.3 : Infinity));
   return (
     <NativeText
       accessibilityRole={header ? 'header' : undefined}
