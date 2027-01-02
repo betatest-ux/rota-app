@@ -1,0 +1,50 @@
+# Reads a made-up rota from a picture taken at an angle, saves it, and shares it as a picture.
+appId: com.socialcarekit.myshiftworkcalendar
+---
+- addMedia:
+    - ../samples/rotas/codes-photo.jpg
+- launchApp:
+    clearState: true
+- runFlow: setup.yaml
+- tapOn: 'More'
+- tapOn: 'Bring in a rota'
+- scrollUntilVisible:
+    element: 'Choose a picture'
+    centerElement: true
+- tapOn: 'Choose a picture'
+- waitForAnimationToEnd
+- takeScreenshot: import-1-picker
+- tapOn:
+    text: '(?i)^(photo|image|screenshot).*'
+    index: 0
+- extendedWaitUntil:
+    visible: 'Which row is yours\?'
+    timeout: 120000
+- takeScreenshot: import-2-who
+- tapOn: 'Dev Person.*'
+- assertVisible: 'This rota is for .*'
+- takeScreenshot: import-3-codes
+- tapOn: 'See what changes'
+- assertVisible: 'Save 7 changes'
+- takeScreenshot: import-4-changes
+- tapOn: 'Save 7 changes'
+- assertVisible: '7 changes saved.*'
+- tapOn: 'Go to my calendar'
+- takeScreenshot: import-5-calendar
+- tapOn: 'More'
+- scrollUntilVisible:
+    element: 'Share my rota'
+    centerElement: true
+- tapOn: 'Share my rota'
+- tapOn: 'Other dates'
+- scrollUntilVisible:
+    element: 'Calendar file'
+    centerElement: true
+- takeScreenshot: import-6-share
+- tapOn: 'Picture'
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: import-7-sent-picture
+# Leaves nothing behind for the flows that come next.
+- launchApp:
+    clearState: true

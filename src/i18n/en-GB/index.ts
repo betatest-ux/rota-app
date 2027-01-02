@@ -24,6 +24,7 @@ import { leave } from './leave';
 import { patterns } from './patterns';
 import { reminders } from './reminders';
 import { pay } from './pay';
+import { reports, sharing, together } from './share';
 import { undoLabels } from './undo';
 import { widget } from './widget';
 
@@ -84,6 +85,9 @@ export const t = {
   reminders,
   calendars,
   importing,
+  sharing,
+  reports,
+  together,
   ...{ hours, checkWords, nextSteps, happened, payPeriods },
   ...{ calendar, edit, setup, search, more, kinds, statuses, nations, starterNames },
   app: {

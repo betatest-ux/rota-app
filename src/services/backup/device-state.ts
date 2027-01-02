@@ -14,6 +14,8 @@ export type DeviceState = {
   'backup.reminderClosed': { at: number };
   'calendar.share': Share;
   'calendar.shown': PhoneCalendar[];
+  /** Calendars other people share with this phone, for finding days off together. */
+  'calendar.people': PhoneCalendar[];
 };
 
 export function getState<K extends keyof DeviceState>(db: Sql, id: K): DeviceState[K] | null {

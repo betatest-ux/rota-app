@@ -137,6 +137,9 @@ export function fillWithSampleRota(store: Store): void {
       ...{ id: 'hour-before', jobId: 'job-a', kind: 'shift', shiftTypeIds: [], enabled: true },
       ...{ lead: { minutesBefore: 60 }, loud: true, sound: 'bells' },
     });
+    store.save('other_rota', {
+      ...{ id: 'sam', name: 'Sam', snapshot: 'MSWC1|2027-01-04|Sam|0700-1430|A.A' },
+    });
     store.save('setting', { id: 'weekStart', value: { day: 0 } });
   });
   // So that there is a deletion to carry across too.

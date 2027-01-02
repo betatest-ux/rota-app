@@ -74,6 +74,9 @@ function Screens() {
         <Stack.Screen name="reminder/[id]" options={{ title: t.reminders.edit }} />
         <Stack.Screen name="calendars" options={{ title: t.calendars.title }} />
         <Stack.Screen name="import" options={{ title: t.importing.title }} />
+        <Stack.Screen name="share" options={{ title: t.sharing.title }} />
+        <Stack.Screen name="report" options={{ title: t.reports.title }} />
+        <Stack.Screen name="compare" options={{ title: t.together.title }} />
         <Stack.Screen name="search" options={{ title: t.search.title }} />
         <Stack.Screen name="settings" options={{ title: t.more.settings }} />
       </Stack.Protected>

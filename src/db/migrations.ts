@@ -235,6 +235,14 @@ export const migrations: readonly string[] = [
     enabled INTEGER NOT NULL CHECK (${yesNo('enabled')})
   ) STRICT;
   `,
+  `
+  -- When somebody else is at work, to find days off together.
+  CREATE TABLE other_rota (
+    ${stamped},
+    name TEXT NOT NULL,
+    snapshot TEXT NOT NULL CHECK (snapshot GLOB 'MSWC[0-9]*')
+  ) STRICT;
+  `,
 ];
 
 export const latestVersion = migrations.length;

@@ -1,0 +1,148 @@
+import { dayAndYear, length, month, shortDay, week } from './dates';
+import { money } from './pay';
+
+export const sharing = {
+  title: 'Share my rota',
+  card: 'Sharing and reports',
+  what: 'What to share',
+  periods: { week: 'A week', month: 'A month', dates: 'Other dates' },
+  from: 'From',
+  to: 'To',
+  show: 'What should each shift say?',
+  names: 'The shift type, such as Early',
+  work: '“Work”',
+  timeOff: 'Include leave and sickness',
+  timeOffHelp: 'If this is off, those days look like days off.',
+  job: 'Which job?',
+  name: 'Your name, if you want it at the top',
+  footer: 'Say which app made it',
+  never: 'Your pay, notes and pictures are never included.',
+  preview: 'What they will see',
+  nothing: 'There is nothing on these dates to share.',
+  tooLong: 'Choose a year or less.',
+  as: 'Send it as',
+  kinds: {
+    png: 'Picture',
+    pdf: 'PDF, to print',
+    text: 'Message',
+    ics: 'Calendar file',
+    csv: 'Spreadsheet',
+  },
+  working: 'Getting it ready…',
+  failed: 'That did not work. Please try again.',
+  live: 'Keep someone up to date',
+  liveHelp:
+    'Anything you send is a copy, and does not change when your rota does. A shared calendar does.',
+  rota: (name: string) => (name === '' ? 'My rota' : `${name}’s rota`),
+  madeWith: 'Made with My Shift Work Calendar, part of SocialCareKit',
+  file: (from: string, ending: string) => `rota-${from}.${ending}`,
+  range: (from: string, to: string) => (from === to ? dayAndYear(from) : week(from, to)),
+  monthName: month,
+  day: shortDay,
+  line: (date: string, parts: string[]) => `${shortDay(date)}: ${parts.join(', ')}`,
+  columns: ['Date', 'Day', 'Shift', 'Start', 'End', 'Job'],
+  off: 'Off',
+} as const;
+
+export const reports = {
+  title: 'Hours and pay reports',
+  help: 'Useful if you have a question about your pay, or for your own records.',
+  about: 'What should it show?',
+  hours: 'Hours',
+  pay: 'Hours and pay',
+  payWarning: 'This report shows your pay. Check who you send it to.',
+  payHelp: 'Pay is estimated from the rates you typed in, before tax and other deductions.',
+  kinds: { pdf: 'PDF', csv: 'Spreadsheet (CSV)' },
+  hoursTitle: (name: string) => (name === '' ? 'Hours report' : `Hours report for ${name}`),
+  payTitle: (name: string) =>
+    name === '' ? 'Hours and pay report' : `Hours and pay report for ${name}`,
+  file: (kind: 'hours' | 'pay', from: string, ending: string) => `${kind}-${from}.${ending}`,
+  made: (date: string) => `Made on ${dayAndYear(date)}.`,
+  columns: {
+    ...{ date: 'Date', job: 'Job', shift: 'Shift', times: 'Times', status: 'What happened' },
+    ...{ start: 'Start', end: 'End', working: 'Working time', wage: 'Minimum wage hours' },
+    paid: 'Paid hours',
+  },
+  decimal: {
+    ...{ working: 'Working time (hours)', wage: 'Minimum wage hours', paid: 'Paid hours' },
+  },
+  planned: 'To come',
+  assumed: 'Worked as planned',
+  changed: (times: string) => `Worked, planned ${times}`,
+  total: 'Total',
+  worked: 'Worked',
+  toCome: 'Still to come',
+  leave: 'On leave',
+  sick: 'Off sick',
+  length,
+  money,
+  counted: {
+    title: 'How the hours are counted',
+    lines: [
+      'Working time is all the time at work, and all of a sleep-in.',
+      'Minimum wage hours leave out time asleep in a sleep-in, and breaks when you are free to rest.',
+      'Paid hours are what your employer pays by the hour, from the settings in the app.',
+      'A finished shift counts as worked as planned unless you said otherwise.',
+    ],
+  },
+  amount: 'Amount',
+  forPeriod: (from: string, to: string) => `Pay for ${week(from, to)}`,
+  allPay: 'Total estimated pay',
+  missingRate: (from: string, to: string) =>
+    `No hourly rate is set for part of ${week(from, to)}, so its pay is left out.`,
+  estimate:
+    'This is an estimate from the person’s own records, not from their employer. It is before tax and other deductions.',
+  line: 'Detail',
+} as const;
+
+export const together = {
+  title: 'When are we both off?',
+  help: 'Compare your rota with a partner, friend or colleague who has this app, or whose calendar you can see on this phone.',
+  people: 'Compare with',
+  none: 'Add someone below to see when you are both off.',
+  until: (date: string) => `Their rota is known until ${dayAndYear(date)}`,
+  ended: (date: string) => `Their rota ended on ${dayAndYear(date)}. Ask them for a new one.`,
+  calendar: (title: string, account: string) => `From the calendar “${title}”, ${account}`,
+  remove: (name: string) => `Remove ${name}`,
+
+  add: 'Add someone',
+  addHelp:
+    'Ask them to open this page in their app and show you their code, or send you their file.',
+  take: 'Take a picture of their code',
+  choose: 'Choose a picture of it',
+  file: 'Open a file they sent',
+  useCalendar: 'Use a shared calendar',
+  calendarHelp:
+    'Choose a calendar with only their shifts in it. Every event with a start and end time counts as work. All-day events do not count.',
+  calendarLimit: 'This stays up to date by itself.',
+  noCalendars: 'There are no other calendars on this phone.',
+  added: (name: string) => `${name} has been added.`,
+  noName: 'No name',
+  notFound:
+    'The app could not find a code there. Hold the phone flat above the code, with all of it in the picture.',
+  notAFile: 'That is not a rota sent from this app.',
+
+  mine: 'Send mine',
+  mineHelp:
+    'Only your name and the times you work are in it. Not what the shifts are, or your pay.',
+  name: 'Your name',
+  showCode: 'Show my code',
+  hideCode: 'Hide my code',
+  code: 'A QR code with your rota in it',
+  codeUntil: (date: string) => `It covers your shifts until ${dayAndYear(date)}.`,
+  send: 'Send a file',
+  fileName: 'my-rota.myshifts',
+
+  results: 'You are all off',
+  resultsTwo: 'You are both off',
+  kinds: { allDay: 'All day', part: 'Part of a day too' },
+  filter: 'Show',
+  allDay: 'All day',
+  part: (from: string, to: string, minutes: number) => `${from} to ${to}, ${length(minutes)}`,
+  justFinished: (names: string[]) => `after a night shift (${names.join(', ')})`,
+  you: 'you',
+  nothing: 'Nothing in this time. Try including parts of days.',
+  more: 'Show more',
+  known: (date: string) =>
+    `Worked out until ${dayAndYear(date)}, the last day everybody’s rota is known.`,
+} as const;

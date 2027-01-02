@@ -68,6 +68,7 @@ check_app() {
   xcrun simctl ui "$phone" appearance light
   xcrun simctl ui "$phone" content_size large
   flow phone-checks
+  flow import
   data=$(container "$bundle" data)
   database=Documents/SQLite/calendar.db
   if [ -f "$data/$database" ]; then pass "rota is stored where iCloud backs up"; else fail "rota is stored where iCloud backs up"; fi

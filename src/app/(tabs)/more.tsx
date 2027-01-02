@@ -34,9 +34,14 @@ export default function MoreScreen() {
         {page(t.edit.shiftTypes, 'paint', '/shift-types')}
         {page(t.importing.title, 'list', '/import')}
         {page(t.reminders.title, 'bell', '/reminders')}
-        {page(t.calendars.title, 'calendar', '/calendars')}
         {page(t.backup.open, 'backup', '/backup')}
         {page(t.more.settings, 'settings', '/settings')}
+      </Card>
+      <Card title={t.sharing.card}>
+        {page(t.sharing.title, 'share', '/share')}
+        {page(t.together.title, 'heart', '/compare')}
+        {page(t.calendars.title, 'calendar', '/calendars')}
+        {page(t.reports.title, 'chart', '/report')}
       </Card>
       <Card title={t.more.kit}>
         <Body>{t.app.partOf}</Body>

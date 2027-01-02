@@ -15,7 +15,8 @@ def tidy(text):
     return re.sub(r'\s+', '', text.replace('—', '-').replace('–', '-')).upper()
 
 
-for name, table in truth.items():
+# Each rota is there three times: as made, photographed at an angle, and in a dim room.
+for name, table in ((f'{rota}-{kind}', table) for rota, table in truth.items() for kind in ('clean', 'photo', 'dim')):
     boxes = json.load(open(f'{folder}/{name}.json'))
     size = open(f'{folder}/{name}.json.size').read()
     if size != f'{len(table)}x{len(table[0])}':

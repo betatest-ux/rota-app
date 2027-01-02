@@ -121,6 +121,9 @@ export function createKeeper(options: { store: Store; sql: Sql; now: () => numbe
       timer = setTimeout(() => void refresh(), SOON);
     },
     ...{ share, shown, phone },
+    /** Calendars other people share, for finding days off together. Only read when needed. */
+    people: () => getState(sql, 'calendar.people') ?? [],
+    setPeople: (next: PhoneCalendar[]) => setState(sql, 'calendar.people', next),
     /** Starts, changes or stops putting shifts in a calendar. The old one is tidied first. */
     async setShare(next: Share | null): Promise<void> {
       const before = share();

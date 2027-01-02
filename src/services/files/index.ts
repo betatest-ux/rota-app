@@ -2,9 +2,10 @@ import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { Share } from 'react-native';
+import { Platform, Share } from 'react-native';
 
 import { newId } from '@/services/calendar/phone';
+import { REM } from '@/services/share/html';
 
 import ReadRota from '../../../modules/read-rota';
 import { type Files, NoCamera, type PickedFile, fileKinds } from './types';
@@ -26,6 +27,8 @@ const picked = (result: ImagePicker.ImagePickerResult): PickedFile | null => {
   const asset = result.assets?.[0];
   return result.canceled || !asset ? null : { url: asset.uri, name: asset.fileName ?? '' };
 };
+// A pixel on a printed page is a point on an iPhone, and three quarters of one on Android.
+const base = `<style>html { font-size: ${Platform.OS === 'ios' ? REM : (REM * 4) / 3}px }</style>`;
 // As sharp as possible, because small writing has to be read.
 const options = { mediaTypes: 'images', quality: 1, exif: false } as const;
 
@@ -60,7 +63,7 @@ export const files: Files = {
   shareText: async (text) => void (await Share.share({ message: text })),
   async print(html, kind, size) {
     const { uri } = await Print.printToFileAsync({
-      ...{ html, ...size },
+      ...{ html: html.replace('</head>', `${base}</head>`), ...size },
       margins: { left: 0, top: 0, right: 0, bottom: 0 },
     });
     const pdf = new File(uri);

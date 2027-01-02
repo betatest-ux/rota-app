@@ -84,6 +84,9 @@ export const length = (minutes: number) => {
   if (hours === 0) return some(rest, 'minute');
   return rest === 0 ? some(hours, 'hour') : `${some(hours, 'hour')} ${some(rest, 'minute')}`;
 };
+/** 7h 30m. Only in tables, where there is no room for the words. */
+export const shortLength = (minutes: number) =>
+  `${Math.floor(minutes / 60)}h${minutes % 60 === 0 ? '' : ` ${minutes % 60}m`}`;
 /** Roughly, for a countdown: 3 days, 5 hours 10 minutes. */
 export const countdown = (minutes: number) =>
   minutes >= 2880 ? some(Math.floor(minutes / 1440), 'day') : length(minutes);

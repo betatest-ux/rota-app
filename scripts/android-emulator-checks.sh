@@ -35,6 +35,7 @@ flow() {
   echo "RETRY $1: the first try failed"
   if "${run[@]}"; then pass "$1 (second try)"; else fail "$1"; fi
 }
+flow import
 flow calendar
 flow pattern
 flow hours

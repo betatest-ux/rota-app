@@ -133,6 +133,9 @@ export default function HoursScreen() {
         </Card>
       ) : null}
       {hours ? <ThreeCounts hours={hours} /> : null}
+      <Card>
+        <LinkRow icon="chart" label={t.reports.title} onPress={() => router.push('/report')} />
+      </Card>
     </Screen>
   );
 }

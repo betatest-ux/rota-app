@@ -254,6 +254,14 @@ export const reminder = sqliteTable('reminder', {
   enabled: yesNo('enabled').notNull(),
 });
 
+/** When somebody else is at work, to find days off together. Nothing else about them is known. */
+export const otherRota = sqliteTable('other_rota', {
+  ...stamped,
+  name: text('name').notNull(),
+  /** As it was sent. See `src/domain/share/snapshot.ts`. */
+  snapshot: text('snapshot').notNull(),
+});
+
 /** Choices that belong to the user and should follow them to a new phone. */
 export const setting = sqliteTable('setting', {
   ...stamped,
@@ -275,6 +283,7 @@ export const userTables = {
   appointment,
   attachment,
   reminder,
+  other_rota: otherRota,
   setting,
 } as const;
 export type UserTable = keyof typeof userTables;

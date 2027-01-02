@@ -575,3 +575,57 @@ it('brings in a rota, asks once about codes, and says what changed the next time
   await press('Save 2 changes');
   expect(shifts().map(({ date }) => date.slice(8))).toEqual(['12', '13']);
 });
+
+it('shares a rota without pay, and makes a pay report only when asked', async () => {
+  await setUp();
+  await press('Add shifts');
+  await press(day(7));
+  await press('Done');
+  await openTab('More');
+  await press('Share my rota');
+  await press('Message');
+  expect(mockFiles.sent.at(-1)).toEqual([expect.stringContaining('Thu 7 Jan: Early, 07:00 to')]);
+  await press('Picture');
+  expect(mockFiles.sent.at(-1)).toEqual(['rota-2027-01-01.png', 'png', expect.any(String)]);
+  await press('Spreadsheet');
+  const sent = JSON.stringify(mockFiles.sent);
+  expect(sent).not.toContain('£');
+  await act(async () => router.back());
+  await press('Hours and pay reports');
+  await press('PDF');
+  expect(mockFiles.sent.at(-1)).toEqual(['hours-2027-01-01.pdf', 'pdf', expect.any(String)]);
+  await press('Hours and pay', 'radio');
+  screen.getByText(/This report shows your pay/);
+  await press('PDF');
+  expect(mockFiles.sent.at(-1)).toEqual([
+    ...['pay-2027-01-01.pdf', 'pdf'],
+    expect.stringContaining('No hourly rate is set'),
+  ]);
+});
+
+it('finds when two people are both off', async () => {
+  await setUp();
+  await press('Add shifts');
+  await press(day(7));
+  await press('Done');
+  await openTab('More');
+  await press('When are we both off?');
+  // Sam works six days from the 6th to the 14th. The user works on the 7th.
+  mockFiles.bytes = new TextEncoder().encode('MSWC1|2027-01-06|Sam|0700-1430|A.A..AAAA');
+  await press('Open a file they sent');
+  screen.getByText('Sam has been added.');
+  screen.getByText('Saturday 9 January');
+  expect(screen.queryByText('Thursday 7 January')).toBeNull();
+  await press('Part of a day too', 'radio');
+  expect(screen.getAllByText('14:30 to 23:00, 8 hours 30 minutes')).toHaveLength(7);
+  await fireEvent.changeText(screen.getByLabelText('Your name'), 'Amy');
+  await press('Send a file');
+  expect(mockFiles.sent.at(-1)).toEqual([
+    ...['my-rota.myshifts', 'myshifts'],
+    expect.stringMatching(/^MSWC1\|2027-01-06\|Amy\|0700-1430\|\.A\.+$/),
+  ]);
+  await press('Show my code');
+  screen.getByLabelText('A QR code with your rota in it');
+  await press('Remove Sam');
+  screen.getByText('Add someone below to see when you are both off.');
+});
