@@ -4,9 +4,11 @@ These need about 45 minutes per phone. Make a new build first: older ones do not
 
 ## Get the app onto the phone
 
-On a computer with Node.js 22.16 or later, in this folder:
+On a computer with Node.js 22.16 or later. The first two lines download the project and go into its folder, where every later command must be run:
 
 ```bash
+git clone -b claude/dreamy-wright-0kqhtb https://github.com/betatest-ux/rota-app.git
+cd rota-app
 npm install
 npx eas-cli@latest login --device
 npx eas-cli@latest init
