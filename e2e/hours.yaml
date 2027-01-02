@@ -2,7 +2,9 @@
 appId: com.socialcarekit.myshiftworkcalendar
 ---
 - launchApp
-- tapOn: 'Hours'
+- tapOn:
+    text: 'Hours'
+    retryTapIfNoChange: true
 - assertVisible: 'Paid hours'
 - takeScreenshot: hours-1-week
 - tapOn: 'Month'

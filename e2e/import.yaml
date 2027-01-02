@@ -5,6 +5,10 @@ appId: com.socialcarekit.myshiftworkcalendar
     - ../samples/rotas/codes-photo.jpg
 - launchApp:
     clearState: true
+# A slow simulator can take a minute to start the app again, and to show its photos.
+- extendedWaitUntil:
+    visible: 'Part of SocialCareKit.*'
+    timeout: 90000
 - runFlow: setup.yaml
 - tapOn: 'More'
 - tapOn: 'Bring in a rota'
@@ -12,9 +16,11 @@ appId: com.socialcarekit.myshiftworkcalendar
     element: 'Choose a picture'
     centerElement: true
 - tapOn: 'Choose a picture'
-- waitForAnimationToEnd
-- takeScreenshot: import-1-picker
 # A photo, and not the tab called Photos.
+- extendedWaitUntil:
+    visible: '(?i)^(photo|image|screenshot)\b.*'
+    timeout: 90000
+- takeScreenshot: import-1-picker
 - tapOn:
     text: '(?i)^(photo|image|screenshot)\b.*'
     index: 0
