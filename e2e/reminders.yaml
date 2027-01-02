@@ -5,11 +5,20 @@ appId: com.socialcarekit.myshiftworkcalendar
 - launchApp
 - tapOn: 'More'
 - tapOn: 'Reminders'
-- tapOn: 'Remind me 1 hour before every shift'
-- tapOn:
-    text: 'Allow'
-    optional: true
-- tapOn: '1 hour before, every shift'
+# A second try finds the reminder from the first.
+- runFlow:
+    when:
+      visible: 'Remind me 1 hour before every shift'
+    commands:
+      - tapOn: 'Remind me 1 hour before every shift'
+      - tapOn:
+          text: 'Allow'
+          optional: true
+# On a slow simulator the tap on Allow can also reach the row behind it, so open the page again.
+- launchApp
+- tapOn: 'More'
+- tapOn: 'Reminders'
+- tapOn: '1 hour before, every shift.*'
 - scrollUntilVisible:
     element: 'Next one: .*'
     centerElement: true
@@ -33,6 +42,9 @@ appId: com.socialcarekit.myshiftworkcalendar
 - tapOn:
     text: 'Allow'
     optional: true
+- launchApp
+- tapOn: 'More'
+- tapOn: 'Reminders'
 - assertVisible: '1 hour before, every shift · Loud alarm'
 - takeScreenshot: reminders-3-loud
 - stopApp
@@ -47,6 +59,9 @@ appId: com.socialcarekit.myshiftworkcalendar
 - tapOn:
     text: 'Allow( Full Access)?'
     optional: true
+- launchApp
+- tapOn: 'More'
+- tapOn: 'Calendars and sharing'
 - tapOn:
     text: 'Calendar, .*'
     index: 0

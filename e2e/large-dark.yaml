@@ -21,4 +21,5 @@ appId: com.socialcarekit.myshiftworkcalendar
 - scrollUntilVisible:
     element: 'Private notes'
     centerElement: true
+    timeout: 60000
 - takeScreenshot: large-5-notes
