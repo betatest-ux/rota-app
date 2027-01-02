@@ -83,6 +83,60 @@ describe('bringing in a rota', () => {
     expect(shifts()).toEqual([]);
   });
 
+  test('knows what you have changed since the last rota', () => {
+    const { store, importer } = setUp();
+    const amy = rotaOf(openPasted(paper, TODAY)).rota.people[0]!;
+    const meanings: Meanings = {
+      ...meaningsOf(importer.questions(amy, 'job', null)),
+      TR: { kind: 'skip' },
+    };
+    const { changes } = importer.compare(amy, 'job', meanings);
+    importer.apply({ jobId: 'job', changes, meanings, name: amy.name });
+    const [first] = store.shiftsBetween('2027-01-04', '2027-01-04');
+    const segments = [{ ...first!.segments[0]!, start: '09:00', end: '17:00' }];
+    store.change('shift', () => store.save('shift', { ...first!, segments }));
+    const next = rotaOf(openPasted(paper.replace('\tE\tL\t', '\tL\tE\t'), TODAY)).rota.people[0]!;
+    expect(importer.compare(next, 'job', meanings).changes).toMatchObject([
+      { kind: 'change', date: '2027-01-04', edited: true },
+      { kind: 'change', date: '2027-01-05', edited: false },
+    ]);
+  });
+
+  test('a pattern keeps a shift that is not on the rota yet', async () => {
+    const { store, importer } = setUp();
+    const type = (id: string, name: string, start: string, end: string) => ({
+      ...{ id, name, code: name[0], start, end, brk: 0, colour: 'green' },
+    });
+    const day = type('early', 'Early', '08:00', '16:00');
+    const data = {
+      ...{ types: [day, type('night', 'Night', '21:00', '07:00')], auto: 'p' },
+      patterns: [{ id: 'p', name: 'Mine', start: '2027-01-04', days: ['early', 'night', ''] }],
+      shifts: [{ ...day, date: '2027-01-04', type: 'early' }],
+    };
+    const text = JSON.stringify({
+      kind: 'sck-my-kit',
+      data: { sck_rota_v1: JSON.stringify(data) },
+    });
+    const { rota, kit } = rotaOf(
+      await openRota({
+        ...{ url: '', bytes: async () => strToU8(text), today: TODAY, reader: null as never },
+      }),
+    );
+    const me = rota.people[0]!;
+    const questions = importer.questions(me, 'job', kit);
+    expect(questions.map(({ dates }) => dates)).toEqual([['2027-01-04'], []]);
+    const meanings = meaningsOf(questions);
+    const { changes } = importer.compare(me, 'job', meanings);
+    const cycle = kit!.pattern!.cycle;
+    importer.apply({ jobId: 'job', changes, meanings, name: '', cycle });
+    const night = store.shiftTypes().find(({ name }) => name === 'Night')!;
+    expect(importer.patternFrom(kit!, 'job')?.cycle).toEqual([early, night.id, null]);
+    // Left out by the user, so there is no whole pattern to carry on with.
+    const without = { ...meanings, [cycle[1]!]: { kind: 'skip' as const } };
+    importer.apply({ jobId: 'job', changes: [], meanings: without, name: '', cycle });
+    expect(importer.patternFrom(kit!, 'job')).toBeNull();
+  });
+
   test('brings over My Kit, makes its shift types once, and can carry on with its pattern', () => {
     const { store, importer, shifts } = setUp();
     const type = (id: string, name: string, start: string, end: string) => ({

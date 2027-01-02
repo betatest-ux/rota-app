@@ -70,7 +70,7 @@ export default function CompareScreen() {
   const chosen = people.filter(({ id }) => !left.has(id));
   const until = chosen.reduce((least, each) => (each.until < least ? each.until : least), last);
   const mine = useLive((s) => myBusy(s, today, last), [today, last]);
-  const key = chosen.map(({ id, busy }) => `${id} ${busy.length} ${busy[0]?.start}`).join();
+  const key = JSON.stringify(chosen.map(({ id, busy }) => [id, busy]));
   const days = useMemo(
     () =>
       chosen.length === 0

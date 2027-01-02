@@ -18,6 +18,9 @@ test.each([
   ['Thursday', { weekday: 3 }],
   ['9th', { day: 9 }],
   ['January 2027', { month: 1, year: 2027 }],
+  ['4 Jan 2027, 07:30-15:00', { year: 2027, month: 1, day: 4 }],
+  ['7.30-15.00', null],
+  ['7.30/3.00', null],
   ['Early', null],
   ['07:30-15:00', null],
   ['37.5', null],
@@ -29,6 +32,15 @@ test.each([
 test('keeps what is left after the date', () => {
   expect(readPartDate('Mon 4 Jan: 07:30-15:00 Early')?.rest).toBe('07:30-15:00 Early');
   expect(readPartDate('Mon 7am-3pm')).toEqual({ part: { weekday: 0 }, rest: '7am-3pm' });
+  expect(readPartDate('Mon 4 Jan 7.30-15.00')).toEqual({
+    ...{ part: { weekday: 0, day: 4, month: 1 }, rest: '7.30-15.00' },
+  });
+  expect(readPartDate('Mon 7.30-15.00')).toEqual({ part: { weekday: 0 }, rest: '7.30-15.00' });
+  // A start time is not a year, even at 8pm.
+  for (const times of ['0730-1500', '2000-0800', '2000 to 8am']) {
+    expect(readPartDate(`4 Jan ${times}`)).toEqual({ part: { day: 4, month: 1 }, rest: times });
+    expect(readPartDate(`Jan 4 ${times}`)).toEqual({ part: { day: 4, month: 1 }, rest: times });
+  }
   expect(readPartDate('Mon 07:00-15:00')).toEqual({ part: { weekday: 0 }, rest: '07:00-15:00' });
 });
 
@@ -83,6 +95,18 @@ describe('working out the dates', () => {
     expect(resolveDates(parts, { today: TODAY, repeats: true })?.dates).toEqual([
       ...['2027-01-04', '2027-01-04', '2027-01-06'],
     ]);
+  });
+  test('whole dates are used as they are, however long ago and in any order', () => {
+    const parts = ['06/01/2024', '04/01/2024', '20/09/2024'].map((text) => part(text)!);
+    expect(resolveDates(parts, { today: TODAY, repeats: true })).toEqual({
+      dates: ['2024-01-06', '2024-01-04', '2024-09-20'],
+      sure: true,
+    });
+    const week = ['Mon', 'Tue', 'Wed'].map((text) => part(text)!);
+    const near = { year: 2024, month: 1, day: 8 };
+    expect(resolveDates(week, { today: TODAY, near })?.dates[0]).toBe('2024-01-08');
+    const wrong = [{ year: 2024, month: 2, day: 31 }];
+    expect(resolveDates(wrong, { today: TODAY, repeats: true })).toBeNull();
   });
   test('gives up on dates that cannot be', () => {
     expect(resolveDates([{ month: 2, day: 30 }], { today: TODAY })).toBeNull();

@@ -2,6 +2,7 @@ import type { NewRow, Store } from '@/db/store';
 import { type Comparison, type RotaChange, compareRota } from '@/domain/import/changes';
 import {
   type KnownType,
+  type Meaning,
   type Meanings,
   type Question,
   type Wanted,
@@ -15,7 +16,14 @@ import type { PatternDraft } from '@/services/calendar/patterns';
 import { keepBookingRight } from '@/services/leave/leave';
 
 /** What was chosen last time, so that the next rota takes a few taps. */
-type Remembered = { name?: string; codes?: Meanings };
+type Remembered = {
+  name?: string;
+  codes?: Meanings;
+  /** When each import was saved. A shift changed since then was changed by the user. */
+  saved?: number[];
+};
+/** Enough for a new rota every week for two years. */
+const MOST_SAVED = 104;
 const settingId = (jobId: string) => `import:${jobId}`;
 
 /** Brings the rota of one job in from somewhere else. Nothing is saved before `apply`. */
@@ -39,11 +47,13 @@ export function createImporter(options: { store: Store; newId: NewId; keepCopy: 
     },
 
     questions(person: FoundPerson, jobId: string, kit: KitRota | null): Question[] {
-      const known = questionsFor(person.days, typesFor(jobId), remembered(jobId).codes);
+      const days = [...person.days, ...(kit?.unused ?? [])];
+      const known = questionsFor(days, typesFor(jobId), remembered(jobId).codes);
       if (!kit) return known;
       // SocialCareKit knows what its own shifts are.
       return known.map((question) => ({
         ...question,
+        dates: question.dates.filter((date) => date !== ''),
         meaning:
           question.meaning === null || question.meaning.kind === 'times'
             ? (kit.meanings[question.key] ?? question.meaning)
@@ -53,9 +63,14 @@ export function createImporter(options: { store: Store; newId: NewId; keepCopy: 
 
     compare(person: FoundPerson, jobId: string, meanings: Meanings): Comparison {
       const dates = person.days.map(({ date }) => date).sort();
+      const { saved = [] } = remembered(jobId);
       const existing = store
         .shiftsBetween(dates[0] ?? '', dates.at(-1) ?? '')
-        .filter((shift) => shift.jobId === jobId);
+        .filter((shift) => shift.jobId === jobId)
+        .map((shift) => ({
+          ...shift,
+          edited: shift.userEdited && !saved.includes(shift.updatedAt),
+        }));
       return compareRota(person.days, { meanings, types: typesFor(jobId), existing });
     },
 
@@ -65,8 +80,10 @@ export function createImporter(options: { store: Store; newId: NewId; keepCopy: 
       changes: RotaChange[];
       meanings: Meanings;
       name: string;
+      /** The days of a pattern to carry on with, whose shift types are needed too. */
+      cycle?: (string | null)[];
     }): void {
-      const { jobId, changes, name } = chosen;
+      const { jobId, changes, name, cycle = [] } = chosen;
       if (changes.length > 0) keepCopy();
       const codes: Meanings = { ...remembered(jobId).codes, ...chosen.meanings };
       store.change('import', () => {
@@ -85,6 +102,11 @@ export function createImporter(options: { store: Store; newId: NewId; keepCopy: 
           made.set(key, row.id);
           return row.id;
         };
+        let savedAt: number | undefined;
+        const save = (row: NewRow<'shift'>) => {
+          store.save('shift', row);
+          savedAt ??= store.get('shift', row.id)?.updatedAt;
+        };
         for (const change of changes) {
           const before =
             change.kind === 'add' && change.shiftId === null
@@ -96,7 +118,7 @@ export function createImporter(options: { store: Store; newId: NewId; keepCopy: 
             if (before.patternVersionId === null) {
               keepBookingRight(store, before, null);
               store.remove('shift', before.id);
-            } else store.save('shift', { ...before, status: 'cancelled', userEdited: true });
+            } else save({ ...before, status: 'cancelled', userEdited: true });
             continue;
           }
           const { wanted, date } = change;
@@ -105,7 +127,11 @@ export function createImporter(options: { store: Store; newId: NewId; keepCopy: 
             ...{ date, status: wanted.status, segments: wanted.segments, userEdited: true },
             ...{ shiftTypeId: typeId(wanted), note: before?.note ?? wanted.note },
           };
-          store.save('shift', { ...row, leaveBookingId: keepBookingRight(store, before, row) });
+          save({ ...row, leaveBookingId: keepBookingRight(store, before, row) });
+        }
+        for (const key of cycle) {
+          const meaning = key === null ? undefined : codes[key];
+          if (meaning?.kind === 'new') typeId({ typeId: null, newType: meaning.type });
         }
         for (const [key, meaning] of Object.entries(codes)) {
           if (meaning.kind !== 'new') continue;
@@ -113,8 +139,11 @@ export function createImporter(options: { store: Store; newId: NewId; keepCopy: 
           if (id) codes[key] = { kind: 'type', id };
           else delete codes[key];
         }
-        const { name: known } = remembered(jobId);
-        store.saveSetting(settingId(jobId), { name: name || known, codes });
+        const { name: known, saved = [] } = remembered(jobId);
+        store.saveSetting(settingId(jobId), {
+          ...{ name: name || known, codes },
+          saved: [...saved, ...(savedAt === undefined ? [] : [savedAt])].slice(-MOST_SAVED),
+        } satisfies Remembered);
       });
     },
 
@@ -122,10 +151,14 @@ export function createImporter(options: { store: Store; newId: NewId; keepCopy: 
     patternFrom(kit: KitRota, jobId: string): PatternDraft | null {
       if (!kit.pattern) return null;
       const { codes = {} } = remembered(jobId);
-      const cycle = kit.pattern.cycle.map((key) => {
-        const meaning = key === null ? undefined : codes[key];
-        return meaning?.kind === 'type' ? meaning.id : null;
-      });
+      const cycle: (string | null)[] = [];
+      for (const key of kit.pattern.cycle) {
+        const meaning: Meaning | undefined = key === null ? { kind: 'off' } : codes[key];
+        if (meaning?.kind === 'type') cycle.push(meaning.id);
+        else if (meaning?.kind === 'off') cycle.push(null);
+        // A working day must never turn into a day off.
+        else return null;
+      }
       if (cycle.every((id) => id === null)) return null;
       return {
         ...{ patternId: null, jobId, name: kit.pattern.name, cycle, anchor: kit.pattern.anchor },

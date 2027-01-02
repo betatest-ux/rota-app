@@ -30,6 +30,7 @@ export type Question = {
   meaning: Meaning | null;
 };
 
+const minuteOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 const showRanges = (ranges: { start: string; end: string }[]) =>
   ranges.map(({ start, end }) => `${start}-${end}`).join(',');
 /** The same for every box that should get the same answer. Null if there is nothing to ask. */
@@ -48,6 +49,14 @@ const sameTimes = (type: KnownType, { start, end }: { start: string; end: string
   return own.start === start && own.end === end;
 };
 
+/** 2.00 to 10.00 is 14:00 to 22:00 as well, when the half of the day is not written. */
+const sameOnClock = (type: KnownType, { start, end }: { start: string; end: string }) => {
+  const own = bounds(type.segments);
+  const same = (a: string | undefined, b: string) =>
+    a !== undefined && (minuteOf(a) - minuteOf(b)) % 720 === 0;
+  return same(own.start, start) && same(own.end, end);
+};
+
 /** What the app can tell for itself. Never a guess: null if there is any doubt. */
 function work(cell: Question['cell'], types: KnownType[]): Meaning | null {
   const { code } = cell;
@@ -56,7 +65,13 @@ function work(cell: Question['cell'], types: KnownType[]): Meaning | null {
     const byCode = planned.filter((type) => tidyCode(type.shortCode) === code);
     const named = planned.filter((type) => tidyCode(type.name) === code);
     const found = byCode.length > 0 ? byCode : named;
-    if (found.length === 1) return { kind: 'type', id: found[0]!.id };
+    const [only] = found;
+    // The type's own times settle which half of the day is meant. Any others have to be checked.
+    const clear =
+      cell.kind === 'code' ||
+      !cell.check ||
+      (cell.ranges.length === 1 && only && sameOnClock(only, cell.ranges[0]!));
+    if (found.length === 1 && clear) return { kind: 'type', id: found[0]!.id };
   }
   if (cell.kind === 'code') return null;
   const [range] = cell.ranges;
@@ -66,6 +81,7 @@ function work(cell: Question['cell'], types: KnownType[]): Meaning | null {
     if (found.length === 1) return { kind: 'type', id: found[0]!.id };
     if (found.length > 1) return null;
   }
+  if (cell.check) return null;
   // Overnight could be a waking night or a sleep-in, which are paid and counted differently.
   return cell.ranges.every(({ start, end }) => start < end) ? { kind: 'times', as: 'work' } : null;
 }
@@ -105,7 +121,6 @@ export type Wanted = {
   note: string | null;
 };
 
-const minuteOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 /** Times that overlap would otherwise be taken as carrying on the next day. */
 const followOn = (segments: SegmentInput[]) =>
   segments.every(({ start }, i) => {
@@ -124,7 +139,7 @@ const possible = (segments: SegmentInput[], date: string) => {
 /** The shift one box asks for. Null if its times cannot be right. */
 export function shiftFor(day: FoundDay, meaning: Meaning, types: KnownType[]): Wanted | null {
   const { cell, date } = day;
-  const ranges = cell.kind === 'times' ? cell.ranges : [];
+  let ranges = cell.kind === 'times' ? cell.ranges : [];
   const with_ = (segments: SegmentInput[], more: Partial<Wanted> = {}): Wanted | null =>
     followOn(segments) && possible(segments, date)
       ? {
@@ -148,6 +163,8 @@ export function shiftFor(day: FoundDay, meaning: Meaning, types: KnownType[]): W
   const more: Partial<Wanted> =
     'id' in type ? { typeId: type.id, status: type.status } : { newType: type };
   const own = bounds(type.segments);
+  if (cell.kind === 'times' && cell.check && ranges.length === 1 && 'id' in type)
+    if (sameOnClock(type, ranges[0]!)) ranges = [{ start: own.start!, end: own.end! }];
   const [first] = ranges;
   const last = ranges.at(-1);
   // The type can have parts the rota does not show, such as a sleep-in between two shifts.

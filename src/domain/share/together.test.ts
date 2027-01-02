@@ -25,6 +25,13 @@ describe('a snapshot', () => {
     expect(readSnapshot(writeSnapshot(sam))).toEqual(sam);
     expect(readSnapshot(writeSnapshot({ ...sam, busy: [] }))).toEqual({ ...sam, busy: [] });
   });
+  test('a night that is still going when it starts is not left out', () => {
+    const night = { start: toMinute('2027-01-03', '21:00'), end: toMinute('2027-01-04', '07:30') };
+    const sent = readSnapshot(
+      writeSnapshot({ name: 'Sam', from: '2027-01-04', to: '2027-01-10', busy: [night] }),
+    );
+    expect(sent?.busy).toEqual([{ ...night, start: toMinute('2027-01-04', '00:00') }]);
+  });
   test('works for any rota', () => {
     const shift = fc.tuple(
       ...[fc.integer({ min: 0, max: 89 }), fc.integer({ min: 0, max: 1439 })],

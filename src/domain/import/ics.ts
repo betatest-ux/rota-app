@@ -72,7 +72,13 @@ export function readCalendarFile(
   const days: FoundDay[] = [];
   let skipped = 0;
   let event: Record<string, Property> | null = null;
-  let without = new Set<string>();
+  /** Days a repeating event is not on, by the id of the event: taken off, or moved elsewhere. */
+  const without = new Map<string, Set<string>>();
+  const leaveOut = (id: string, when: When | null) => {
+    if (when) without.set(id, (without.get(id) ?? new Set()).add(when.date));
+  };
+  const events: { id: string; event: Record<string, Property> }[] = [];
+  let off: string[] = [];
   const until = addDays(options.today, 365);
   for (const line of lines) {
     const found = /^([A-Z-]+)((?:;[^:"]*(?:"[^"]*"[^:"]*)*)?):(.*)$/i.exec(line);
@@ -81,39 +87,41 @@ export function readCalendarFile(
     const key = name.toUpperCase();
     if (key === 'BEGIN' && value.toUpperCase() === 'VEVENT') {
       event = {};
-      without = new Set();
+      off = [];
     } else if (key === 'END' && value.toUpperCase() === 'VEVENT' && event) {
-      const { DTSTART, DTEND, SUMMARY, RRULE, STATUS } = event;
-      const start = DTSTART && readWhen(DTSTART);
-      const end = DTEND && readWhen(DTEND);
-      const title = unescape(SUMMARY?.value ?? '').trim();
+      // One with no id is never mixed up with another.
+      const id = event.UID?.value ?? `none ${events.length}`;
+      events.push({ id, event });
+      off.forEach((value) => leaveOut(id, readWhen({ value, day: false })));
+      const changed = event['RECURRENCE-ID'];
+      if (changed) leaveOut(id, readWhen(changed));
       event = null;
-      if (!start || STATUS?.value.toUpperCase() === 'CANCELLED') continue;
-      const dates = RRULE ? repeats(RRULE.value.toUpperCase(), start.date, until) : [start.date];
-      if (!dates) {
-        skipped++;
-        continue;
-      }
-      const length =
-        start.time && end?.time
-          ? toMinute(end.date, end.time) - toMinute(start.date, start.time)
-          : null;
-      // Something that lasts for days is not a shift.
-      const timed = length !== null && length > 0 && length <= 1500;
-      const code = tidyCode(title) || null;
-      for (const date of dates) {
-        if (without.has(date)) continue;
-        const ranges = [{ start: start.time ?? '', end: end?.time ?? '' }];
-        const cell: Cell = timed ? { kind: 'times', ranges, code, check: false } : readCell(title);
-        days.push({ date, text: title, cell });
-      }
-    } else if (event && key === 'EXDATE') {
-      value.split(',').forEach((each) => {
-        const when = readWhen({ value: each, day: false });
-        if (when) without.add(when.date);
-      });
-    } else if (event) {
-      event[key] ??= { value, day: /VALUE=DATE(?:;|$)/i.test(more) };
+    } else if (event && key === 'EXDATE') off.push(...value.split(','));
+    else if (event) event[key] ??= { value, day: /VALUE=DATE(?:;|$)/i.test(more) };
+  }
+  for (const { id, event } of events) {
+    const { DTSTART, DTEND, SUMMARY, RRULE, STATUS } = event;
+    const start = DTSTART && readWhen(DTSTART);
+    const end = DTEND && readWhen(DTEND);
+    const title = unescape(SUMMARY?.value ?? '').trim();
+    if (!start || STATUS?.value.toUpperCase() === 'CANCELLED') continue;
+    const dates = RRULE ? repeats(RRULE.value.toUpperCase(), start.date, until) : [start.date];
+    if (!dates) {
+      skipped++;
+      continue;
+    }
+    const length =
+      start.time && end?.time
+        ? toMinute(end.date, end.time) - toMinute(start.date, start.time)
+        : null;
+    // Something that lasts for days is not a shift.
+    const timed = length !== null && length > 0 && length <= 1500;
+    const code = tidyCode(title) || null;
+    for (const date of dates) {
+      if (RRULE && without.get(id)?.has(date)) continue;
+      const ranges = [{ start: start.time ?? '', end: end?.time ?? '' }];
+      const cell: Cell = timed ? { kind: 'times', ranges, code, check: false } : readCell(title);
+      days.push({ date, text: title, cell });
     }
   }
   if (days.length === 0) return null;

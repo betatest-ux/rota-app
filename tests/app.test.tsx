@@ -798,4 +798,19 @@ it('locks the app if the user wants, and never for good', async () => {
   await press('Unlock');
   expect(screen.queryByText('Locked')).toBeNull();
   screen.getByText('Lock this app');
+
+  // A picture is shown in a window of its own, which has to be hidden too.
+  mockLock.answer = 'yes';
+  await fireEvent(screen.getByRole('switch', { name: /^Lock this app/ }), 'valueChange', true);
+  await act(async () => router.push({ pathname: '/shift/[id]', params: { id: 'new' } }));
+  await press('Choose a picture');
+  await fireEvent.press(screen.getByRole('imagebutton', { name: 'Picture 1' }));
+  screen.getByRole('button', { name: 'Remove picture' });
+  mockLock.answer = 'no';
+  await comeBack(2);
+  expect(screen.queryByRole('button', { name: 'Remove picture' })).toBeNull();
+  mockLock.answer = 'yes';
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Unlock' }).at(-1)!);
+  await act(async () => jest.advanceTimersByTimeAsync(0));
+  screen.getByRole('button', { name: 'Remove picture' });
 });

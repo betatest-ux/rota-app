@@ -23,6 +23,11 @@ function clear() {
   const folder = new Directory(Paths.cache, 'sharing');
   if (folder.exists) folder.delete();
 }
+// An iPhone puts the files you pick in `tmp`, beside `Library`, and sometimes adds `/private`.
+const plain = (url: string) => url.replace('file:///private/', 'file:///');
+const places = [Paths.cache.uri, Paths.cache.uri.replace(/Library\/Caches\/?$/, 'tmp/')].map(plain);
+/** A copy made for this app. A file in Google Drive or iCloud is the user's own. */
+const isOurs = (url: string) => places.some((place) => plain(url).startsWith(place));
 const BIGGEST = 100_000_000;
 const picked = (result: ImagePicker.ImagePickerResult): PickedFile | null => {
   const asset = result.assets?.[0];
@@ -52,8 +57,7 @@ export const files: Files = {
   },
   forget(url) {
     try {
-      // Only a copy made for this app. A file in Google Drive or iCloud is the user's own.
-      if (url.startsWith(Paths.cache.uri)) new File(url).delete();
+      if (isOurs(url)) new File(url).delete();
     } catch {
       // The phone clears this folder by itself in the end.
     }

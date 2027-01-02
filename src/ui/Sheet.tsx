@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@/i18n/en-GB';
 
 import { IconButton } from './Button';
+import { Window } from './Covered';
 import { PageText, Text } from './Text';
 import { corner, space, useTheme } from './theme';
 
@@ -13,7 +14,7 @@ export function Sheet(props: { title: string; onClose: () => void; children: Rea
   const theme = useTheme();
   const { bottom } = useSafeAreaInsets();
   return (
-    <Modal transparent animationType="slide" onRequestClose={props.onClose} statusBarTranslucent>
+    <Window transparent animationType="slide" onRequestClose={props.onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={styles.back}>
         {/* Tapping outside closes it. Screen readers have the close button instead. */}
         <Pressable accessible={false} style={styles.outside} onPress={props.onClose} />
@@ -35,7 +36,7 @@ export function Sheet(props: { title: string; onClose: () => void; children: Rea
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </Window>
   );
 }
 

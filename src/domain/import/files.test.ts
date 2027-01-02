@@ -67,6 +67,23 @@ describe('a calendar file', () => {
     ]);
     expect(dates('RRULE:FREQ=WEEKLY')).toHaveLength(52);
   });
+  test('one day of a repeating event that was moved, or taken off', () => {
+    const file = (...events: string[]) =>
+      ['BEGIN:VCALENDAR', ...events.map((each) => `BEGIN:VEVENT\n${each}\nEND:VEVENT`)].join('\n');
+    const found = readCalendarFile(
+      file(
+        // The change can come before the event it belongs to.
+        'UID:a\nRECURRENCE-ID;TZID=Europe/London:20270111T073000\nDTSTART:20270112T073000\nDTEND:20270112T150000\nSUMMARY:E',
+        'UID:a\nDTSTART:20270104T073000\nDTEND:20270104T150000\nSUMMARY:E\nRRULE:FREQ=WEEKLY;COUNT=4',
+        'UID:a\nRECURRENCE-ID:20270118T073000Z\nDTSTART:20270118T073000\nSTATUS:CANCELLED',
+        'UID:b\nDTSTART:20270118T140000\nDTEND:20270118T220000\nSUMMARY:L',
+      ),
+      { today: '2027-01-01' },
+    );
+    expect(found?.rota.people[0]!.days.map(({ date, text }) => `${date.slice(8)} ${text}`)).toEqual(
+      ['04 E', '12 E', '18 L', '25 E'],
+    );
+  });
   test('says how many it could not follow', () => {
     const found = read(
       event('DTSTART:20270104T073000', 'DTEND:20270104T150000', 'SUMMARY:E'),

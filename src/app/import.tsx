@@ -141,7 +141,10 @@ export default function ImportScreen() {
   if (step.at === 'changes' && jobId) {
     const { person, meanings, kit } = step;
     const save = (changes: RotaChange[]) => {
-      importer.apply({ jobId, changes, meanings, name: person.name });
+      importer.apply({
+        ...{ jobId, changes, meanings, name: person.name },
+        cycle: kit?.pattern?.cycle,
+      });
       forget();
       setPicture(null);
       setStep({ at: 'done', saved: changes.length, kit });

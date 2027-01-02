@@ -27,7 +27,10 @@ export function ChangesStep(props: {
   // Worked out once, so that the list cannot move under a thumb.
   const [{ changes, same, kept, unread }] = useState(props.comparison);
   const [ticked, setTicked] = useState(
-    () => new Set(changes.filter((change) => change.kind !== 'remove' || change.sure)),
+    () =>
+      new Set(
+        changes.filter((change) => !change.edited && (change.kind !== 'remove' || change.sure)),
+      ),
   );
   const [shifts] = useState(
     () =>
@@ -69,7 +72,9 @@ export function ChangesStep(props: {
       <CheckRow
         key={i}
         label={`${t.dates.shortDay(change.date)}: ${look.name}`}
-        detail={`${t.dates.shiftTimes((wanted ?? before!).segments)} · ${why}`}
+        detail={`${t.dates.shiftTimes((wanted ?? before!).segments)} · ${why}${
+          change.edited ? ` · ${t.importing.yours}` : ''
+        }`}
         mark={<ShiftMark look={look} status={status} />}
         checked={ticked.has(change)}
         onChange={(on) => {

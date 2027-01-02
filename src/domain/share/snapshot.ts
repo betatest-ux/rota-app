@@ -19,7 +19,12 @@ const nextEnd = (date: string, from: string, to: string) => (to > from ? date : 
  */
 export function writeSnapshot({ name, from, to, busy }: Snapshot): string {
   const days = Array.from({ length: daysBetween(from, to) + 1 }, () => [] as string[]);
-  for (const { start, end } of [...busy].sort((a, b) => a.start - b.start)) {
+  // A night that began the day before starts at midnight here, as its own date is not sent.
+  const midnight = toMinute(from, '00:00');
+  const sent = busy.map(({ start, end }) =>
+    start < midnight && end > midnight ? { start: midnight, end } : { start, end },
+  );
+  for (const { start, end } of sent.sort((a, b) => a.start - b.start)) {
     const [first, last] = [wallClock(start), wallClock(end)];
     const day = days[daysBetween(from, first.date)];
     if (!day) continue;

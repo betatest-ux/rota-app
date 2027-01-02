@@ -58,7 +58,9 @@ export const importing = {
   codesTitle: 'What do these mean?',
   codesHelp: 'The app remembers your answers for next time.',
   knownTitle: 'These are already known',
-  on: (dates: string[]) => `On ${list(dates.map(shortDay), 3)}`,
+  on: (dates: string[]) =>
+    dates.length === 0 ? 'In your pattern' : `On ${list(dates.map(shortDay), 3)}`,
+  yours: 'You added or changed this yourself',
   checkTimes: 'These times could be read in two ways, so check them.',
   meaning: {
     off: 'Day off',

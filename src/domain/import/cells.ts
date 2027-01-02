@@ -21,9 +21,31 @@ function half(hour: string, minute: string | undefined, letter: string | undefin
   if (minute === undefined && !letter) return null;
   if (number > 24 || (letter && (number < 1 || number > 12))) return null;
   const clock = letter ? (number % 12) + (letter.toLowerCase() === 'p' ? 12 : 0) : number % 24;
-  // 07:30 and 19:30 are 24-hour times. 7.30 could be either.
+  // 07:30 is a 24-hour time. 7.30 could be either.
   const plain = !letter && hour.length === 1;
   return { hour: clock, minute: minute ?? '00', half: letter, plain };
+}
+/** Shorter or longer than this is not a likely shift. */
+const LIKELY = { from: 3 * 60, to: 16 * 60 };
+/**
+ * Works out which half of the day is meant when it is not written, as in 7.30 to 3.00. False if
+ * there is more than one likely answer.
+ */
+function settle(start: Half, end: Half): boolean {
+  const hours = ({ hour, half: letter }: Half) =>
+    letter || hour === 0 || hour > 12 ? [hour] : [hour % 24, (hour + 12) % 24];
+  const length = (from: number, to: number) =>
+    (to * 60 + Number(end.minute) - from * 60 - Number(start.minute) + 1440) % 1440;
+  const likely = hours(start)
+    .flatMap((from) => hours(end).map((to) => [from, to] as const))
+    .filter(([from, to]) => length(from, to) >= LIKELY.from && length(from, to) <= LIKELY.to);
+  if (likely.length === 1) {
+    [start.hour, end.hour] = likely[0]!;
+    return true;
+  }
+  // 7.30 to 3.00 is far more often the afternoon than a 19 and a half hour shift.
+  if (end.plain && end.hour < 12 && length(start.hour, end.hour) > LIKELY.to) end.hour += 12;
+  return false;
 }
 const show = ({ hour, minute }: Half) => `${String(hour).padStart(2, '0')}:${minute}`;
 
@@ -45,6 +67,8 @@ export function tidyCode(text: string): string {
 }
 
 export function readCell(text: string): Cell {
+  // Part of the box could not be read, so what it says is not to be trusted.
+  if (new RegExp(`(^|\\s)\\${UNREAD}(\\s|$)`).test(text)) return { kind: 'unread' };
   const ranges: { start: string; end: string }[] = [];
   let check = false;
   const rest = text.replace(
@@ -60,12 +84,7 @@ export function readCell(text: string): Cell {
     ) => {
       const [start, end] = [half(h1, m1, l1), half(h2!, m2, l2)];
       if (!start || !end) return whole;
-      if (start.plain || end.plain) {
-        check = true;
-        // 7.30 to 3.00 is far more often the afternoon than a 19 and a half hour shift.
-        const length = (end.hour - start.hour + 24) % 24;
-        if (end.plain && end.hour < 12 && length > 14) end.hour += 12;
-      }
+      if ((start.plain || end.plain) && !settle(start, end)) check = true;
       ranges.push({ start: show(start), end: show(end) });
       return ' ';
     },
@@ -74,7 +93,6 @@ export function readCell(text: string): Cell {
   if (ranges.length > 0) return { kind: 'times', ranges, code: code === '' ? null : code, check };
   const bare = text.trim();
   if (bare === '') return { kind: 'blank' };
-  if (bare === UNREAD) return { kind: 'unread' };
   if (offWords.has(bare.toUpperCase()) || offWords.has(code)) return { kind: 'off' };
   return code === '' ? { kind: 'blank' } : { kind: 'code', code };
 }

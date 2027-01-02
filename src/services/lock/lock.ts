@@ -64,7 +64,9 @@ export function createLock(options: {
       if (!asking && left === null) left = now();
     },
     back: () => {
-      const away = left === null ? 0 : now() - left;
+      // The question closing looks like coming back. Asking again then would never end.
+      if (left === null) return;
+      const away = now() - left;
       left = null;
       // Time going backwards means the phone's clock was changed.
       if (!asking && isOn() && (away >= AWAY || away < 0)) set(true);

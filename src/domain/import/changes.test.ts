@@ -34,6 +34,7 @@ const rota = (...texts: string[]): FoundDay[] =>
   }));
 const shift = (day: number, typeId: string, more: Partial<ExistingShift> = {}): ExistingShift => ({
   ...{ id: `${day}-${typeId}`, date: `2027-01-${String(day).padStart(2, '0')}`, status: 'planned' },
+  edited: false,
   ...{ shiftTypeId: typeId, segments: types.find(({ id }) => id === typeId)?.segments ?? [] },
   ...more,
 });
@@ -59,6 +60,13 @@ describe('what the codes mean', () => {
     expect(ask(['TR', 'O1', '22:00-07:00', '08:00-16:00'])).toEqual({
       ...{ TR: null, O1: null, '22:00-07:00': null },
       '08:00-16:00': { kind: 'times', as: 'work' },
+    });
+  });
+  test('asks when times could be read in two ways, unless they match a shift type', () => {
+    expect(ask(['2.00-10.00', '7.00-2.30', '7.00-16.00'])).toEqual({
+      '02:00-10:00': null,
+      '07:00-14:30': { kind: 'type', id: 'Early' },
+      '07:00-16:00': { kind: 'times', as: 'work' },
     });
   });
   test('remembers, unless the shift type has gone', () => {
@@ -138,6 +146,7 @@ describe('what changed', () => {
               status: change.wanted.status,
               shiftTypeId: change.wanted.typeId,
               segments: change.wanted.segments,
+              edited: false,
             },
           ],
     );
@@ -150,6 +159,28 @@ describe('what changed', () => {
         kind: 'change',
         wanted: { typeId: 'Early', segments: [{ kind: 'work', start: '08:00', end: '15:00' }] },
       },
+    ]);
+  });
+  test('the afternoon, when that is what the shift type says', () => {
+    const days = rota('2.00-10.00');
+    const meanings: Meanings = { '02:00-10:00': { kind: 'type', id: 'Late' } };
+    const { changes } = compareRota(days, { meanings, types, existing: [] });
+    expect(changes).toMatchObject([{ wanted: { segments: [{ start: '14:00', end: '22:00' }] } }]);
+  });
+  test('says when a change would replace something you did yourself', () => {
+    const days = rota('E', 'E', 'OFF', 'E');
+    const existing = [
+      ...[shift(4, 'Late', { edited: true }), shift(5, 'Late'), shift(6, 'Late', { edited: true })],
+      shift(7, 'Early', { edited: true, status: 'cancelled' }),
+    ];
+    const { changes } = compareRota(days, { meanings: known(days), types, existing });
+    expect(changes.map(({ kind, edited }) => [kind, edited])).toEqual([
+      ...[
+        ['change', true],
+        ['change', false],
+        ['remove', true],
+        ['add', true],
+      ],
     ]);
   });
   test('a split shift on the rota keeps its type, and the sort of work', () => {

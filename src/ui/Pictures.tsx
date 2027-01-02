@@ -1,6 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@/i18n/en-GB';
@@ -8,6 +8,7 @@ import { keepPicture, pictureUri } from '@/services/calendar/phone';
 
 import { Button, IconButton } from './Button';
 import { Card, Notice } from './Card';
+import { Window } from './Covered';
 import { Text } from './Text';
 import { corner, space, useTheme } from './theme';
 
@@ -88,7 +89,7 @@ export function Pictures(props: {
         {t.edit.picturesHelp}
       </Text>
       {shown ? (
-        <Modal animationType="fade" onRequestClose={() => setShown(null)}>
+        <Window animationType="fade" onRequestClose={() => setShown(null)}>
           <View
             accessibilityViewIsModal
             style={[styles.full, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
@@ -112,7 +113,7 @@ export function Pictures(props: {
               style={styles.picture}
             />
           </View>
-        </Modal>
+        </Window>
       ) : null}
     </Card>
   );

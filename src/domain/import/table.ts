@@ -1,5 +1,5 @@
 import { addDays, daysBetween } from '../time/periods';
-import { type Cell, readCell } from './cells';
+import { type Cell, UNREAD, readCell } from './cells';
 import { type PartDate, readPartDate, resolveDates } from './dates';
 
 /** Rows of boxes, as on the page. Every format is turned into one of these. */
@@ -24,6 +24,43 @@ export const turn = (table: Table): Table =>
   Array.from({ length: Math.max(0, ...table.map((row) => row.length)) }, (_, column) =>
     table.map((_, row) => at(table, row, column)),
   );
+
+/** A name or a heading, without the mark for a line of it that could not be read. */
+const clean = (text: string) =>
+  join(text.split(' ').filter((word) => word !== UNREAD)) || text.trim();
+
+const nameTitles = {
+  name: /^(?:full |staff |employee(?:'s)? |carer(?:'s)? )?names?$/i,
+  first: /^(?:first|given) ?names?$|^forenames?$/i,
+  last: /^(?:last|family) ?names?$|^surnames?$/i,
+};
+/**
+ * Which columns beside the dates have people's names. Without a heading it is the one that differs
+ * most, as several people can have the same job title. Empty if there is no telling.
+ */
+function nameColumns(table: Table, width: number, headers: Set<number>): number[] {
+  const columns = Array.from({ length: width }, (_, column) => column);
+  const titled = (title: RegExp) =>
+    columns.find((column) =>
+      [...headers].some(
+        (row) =>
+          title.test(clean(at(table, row, column))) || title.test(at(table, row - 1, column)),
+      ),
+    );
+  const name = titled(nameTitles.name);
+  if (name !== undefined) return [name];
+  const [first, last] = [titled(nameTitles.first), titled(nameTitles.last)];
+  if (first !== undefined && last !== undefined) return [first, last];
+  const different = columns.map((column) => {
+    const own = table.flatMap((_, row) =>
+      headers.has(row) ? [] : [clean(at(table, row, column))],
+    );
+    // Hours and staff numbers are all different too.
+    return new Set(own.filter((text) => text !== '' && text !== UNREAD && !/\d/.test(text))).size;
+  });
+  const most = Math.max(0, ...different);
+  return most === 0 ? [] : [different.indexOf(most)];
+}
 
 type Header = { row: number; columns: number[]; parts: PartDate[] };
 
@@ -89,6 +126,8 @@ function readAcross(table: Table, options: Options): FoundRota | null {
   const headers = table.map((_, row) => headerOf(table, row)).filter((header) => header !== null);
   const blocks = mergeHeaders(headers);
   if (blocks.length === 0) return null;
+  const before = Math.min(...blocks.map(({ header }) => header.columns[0]!));
+  const names = nameColumns(table, before, new Set(blocks.flatMap(({ rows }) => rows)));
   const people = new Map<string, FoundDay[]>();
   const all: string[] = [];
   let sure = true;
@@ -122,14 +161,16 @@ function readAcross(table: Table, options: Options): FoundRota | null {
     const end = blocks[b + 1]?.rows[0] ?? table.length;
     let name = '';
     for (let row = rows.at(-1)! + 1; row < end; row++) {
-      const own = (table[row] ?? []).slice(0, days[0]!.column).map((text) => text.trim());
+      const own = (table[row] ?? []).slice(0, days[0]!.column).map(clean);
       const label = join(own);
       const cells = days.map(({ column }) =>
         join(Array.from({ length: step }, (_, i) => at(table, row, column + i))),
       );
       if (label === '' && cells.every((text) => text === '')) continue;
       // A row with no name carries on from the one above, such as a second shift that day.
-      if (label !== '') name = own.find((text) => text !== '' && !/^\d+$/.test(text)) ?? label;
+      const named = join(names.map((column) => own[column] ?? ''));
+      if (named !== '') name = named;
+      else if (label !== '') name = own.find((text) => text !== '' && !/^\d+$/.test(text)) ?? label;
       const known = people.get(name) ?? [];
       people.set(name, known);
       days.forEach(({ date }, i) => {
@@ -182,22 +223,31 @@ function readDown(table: Table, options: Options): FoundRota | null {
     const other = dated[beside]?.find((each) => each.row === row);
     return other && other.rest === '' ? { ...other.part, ...part } : part;
   });
-  const resolved = resolveDates(parts, { ...options, repeats: true });
-  if (!resolved) return null;
+  const given = { ...options, repeats: true };
+  let resolved = resolveDates(parts, given);
+  if (!resolved) {
+    // The newest can be first.
+    const turned = resolveDates([...parts].reverse(), given);
+    if (!turned) return null;
+    resolved = { ...turned, dates: turned.dates.reverse() };
+  }
+  const { dates, sure } = resolved;
 
   const top = rows[0]!.row - 1;
-  const titles = Array.from({ length: width }, (_, i) => (top < 0 ? '' : at(table, top, i)));
+  const titles = Array.from({ length: width }, (_, i) => (top < 0 ? '' : clean(at(table, top, i))));
   const isDate = (i: number) => i === column || i === beside;
   const list = titles.some((title) => headings.start.test(title) || headings.shift.test(title));
   const named = titles.flatMap((title, i) =>
     !isDate(i) && title !== '' && !headings.other.test(title) ? [{ title, i }] : [],
   );
   const of = (columns: number[] | null) =>
-    rows.map(({ row, rest }, n): FoundDay => {
-      const others = columns ?? titles.map((_, i) => i).filter((i) => !isDate(i));
-      const text = join([columns ? '' : rest, ...others.map((i) => at(table, row, i))]);
-      return { date: resolved.dates[n]!, text, cell: readCell(text) };
-    });
+    rows
+      .map(({ row, rest }, n): FoundDay => {
+        const others = columns ?? titles.map((_, i) => i).filter((i) => !isDate(i));
+        const text = join([columns ? '' : rest, ...others.map((i) => at(table, row, i))]);
+        return { date: dates[n]!, text, cell: readCell(text) };
+      })
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   let people: FoundPerson[];
   if (list) {
     const wanted = (['shift', 'start', 'end'] as const)
@@ -207,8 +257,8 @@ function readDown(table: Table, options: Options): FoundRota | null {
   } else if (named.length >= 2) {
     people = named.map(({ title, i }) => ({ name: title, days: of([i]) }));
   } else people = [{ name: '', days: of(null) }];
-  const { dates, sure } = resolved;
-  return { people, first: dates[0]!, last: dates.at(-1)!, sure };
+  const ordered = [...dates].sort();
+  return { people, first: ordered[0]!, last: ordered.at(-1)!, sure };
 }
 
 /** A date written above or beside the table, such as "Week commencing 4 January 2027". */

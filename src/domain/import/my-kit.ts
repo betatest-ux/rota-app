@@ -1,12 +1,14 @@
 import type { SegmentKind } from '../shifts/duty';
 import { readPartDate } from './dates';
-import { tidyCode } from './cells';
+import { type Cell, tidyCode } from './cells';
 import { type Meanings, keyOf } from './meanings';
 import type { FoundDay, FoundRota } from './table';
 
 /** The rota out of a My Kit backup from socialcarekit.com. Nothing else in the file is read. */
 export type KitRota = {
   rota: FoundRota;
+  /** Shift types the pattern uses that no shift in the file does. They have no real date. */
+  unused: FoundDay[];
   /** Its shift types, for any you do not have yet. */
   meanings: Meanings;
   /** The pattern it was filling in by itself. Each day is a key in `meanings`, or null for off. */
@@ -49,6 +51,7 @@ export function readMyKit(text: string): KitRota | null {
     return null;
   }
   const meanings: Meanings = {};
+  const cells = new Map<string, Cell>();
   /** A shift copies its type's name, times and so on, so both are read the same way. */
   const read = (item: Loose, typeId: string) => {
     const [start, end] = [time(item.start), time(item.end)];
@@ -59,6 +62,7 @@ export function readMyKit(text: string): KitRota | null {
       ...{ code: tidyCode(name) || null, check: false },
     };
     const key = keyOf(cell)!;
+    cells.set(key, cell);
     const length = (Number(end.slice(0, 2)) - Number(start.slice(0, 2)) + 24) % 24 || 24;
     const brk = typeof item.brk === 'number' && Number.isInteger(item.brk) ? item.brk : 0;
     const unpaid = brk > 0 && brk < length * 60 - 60 ? { unpaidBreakMinutes: brk } : {};
@@ -92,7 +96,8 @@ export function readMyKit(text: string): KitRota | null {
   const cycle = Array.isArray(auto?.days)
     ? auto.days.slice(0, 400).map((id) => types.get(String(id)) ?? null)
     : [];
-  const used = new Set([...days.map((day) => keyOf(day.cell)), ...cycle]);
+  const onRota = new Set(days.map((day) => keyOf(day.cell)));
+  const used = new Set([...onRota, ...cycle]);
   return {
     rota: {
       people: [{ name: '', days }],
@@ -100,6 +105,9 @@ export function readMyKit(text: string): KitRota | null {
       last: days.at(-1)!.date,
       sure: true,
     },
+    unused: [...cells].flatMap(([key, cell]) =>
+      cycle.includes(key) && !onRota.has(key) ? [{ date: '', text: '', cell }] : [],
+    ),
     meanings: Object.fromEntries(Object.entries(meanings).filter(([key]) => used.has(key))),
     pattern:
       anchor && cycle.some((key) => key !== null)

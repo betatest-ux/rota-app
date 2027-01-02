@@ -24,6 +24,8 @@ const WEEKDAY =
   '(mon(?:day)?|tue(?:s(?:day)?)?|wed(?:s|nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)';
 const DAY = '(\\d{1,2})(?:st|nd|rd|th)?';
 const gap = '[\\s,.:-]*';
+// A start time can look like a year: 2000-0800.
+const YEAR = '(20\\d{2})(?!\\s*(?:-|–|—|to|until|till)\\s*\\d{1,2}(?:[:.]?\\d{2}|\\s*[ap]m)\\b)';
 const find = (source: string) => new RegExp(source, 'i');
 
 const named = (names: string[], text: string) => names.indexOf(text.slice(0, 3).toLowerCase());
@@ -38,26 +40,27 @@ const forms: Form[] = [
   },
   {
     // The day comes first in the UK. 01/25/2027 can only be American.
-    pattern: find('\\b(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4}|\\d{2})\\b'),
-    read: ([, d, m, y]) =>
+    // The same mark both times, or 7.30-15.00 would be a date.
+    pattern: find('(?<![\\d.:])(\\d{1,2})([/.-])(\\d{1,2})\\2(\\d{4}|\\d{2})\\b(?![.:]\\d)'),
+    read: ([, d, , m, y]) =>
       Number(m) > 12
         ? { year: yearOf(y), month: Number(d), day: Number(m) }
         : { year: yearOf(y), month: Number(m), day: Number(d) },
   },
   {
-    pattern: find(`\\b${DAY}${gap}(?:of )?${MONTH}\\b(?:[\\s,.]*(\\d{4}))?`),
+    pattern: find(`\\b${DAY}${gap}(?:of )?${MONTH}\\b(?:[\\s,.]*${YEAR})?`),
     read: ([, d, m, y]) => ({ day: Number(d), month: named(monthNames, m!) + 1, year: yearOf(y) }),
   },
   {
-    pattern: find(`\\b${MONTH}[\\s.]+${DAY}\\b(?![:.]\\d)(?:[\\s,]+(\\d{4}))?`),
+    pattern: find(`\\b${MONTH}[\\s.]+${DAY}\\b(?![:.]\\d)(?:[\\s,]+${YEAR})?`),
     read: ([, m, d, y]) => ({ day: Number(d), month: named(monthNames, m!) + 1, year: yearOf(y) }),
   },
   {
-    pattern: find('\\b(\\d{1,2})/(\\d{1,2})\\b(?!/)'),
+    pattern: find('(?<![\\d.:/])(\\d{1,2})/(\\d{1,2})\\b(?!/|[.:]\\d)'),
     read: ([, d, m]) => ({ day: Number(d), month: Number(m) }),
   },
   {
-    pattern: find(`\\b${MONTH}[\\s,]+(\\d{4})\\b`),
+    pattern: find(`\\b${MONTH}[\\s,]+${YEAR}\\b`),
     read: ([, m, y]) => ({ month: named(monthNames, m!) + 1, year: Number(y) }),
   },
 ];
@@ -123,6 +126,16 @@ const fits = (date: string, { year, month, day, weekday }: PartDate) =>
   (day === undefined || Number(date.slice(8)) === day) &&
   (weekday === undefined || weekdayOf(date) === weekday);
 
+/** The date itself, if the rota gives all of it. Null if there is no such day. */
+function wholeDate(part: PartDate): string | null {
+  const { year, month, day } = part;
+  if (year === undefined || month === undefined || day === undefined) return null;
+  const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const real = new Date(`${date}T00:00:00Z`);
+  const exists = !Number.isNaN(real.getTime()) && real.toISOString().startsWith(date);
+  return exists && fits(date, part) ? date : null;
+}
+
 const LOOK = 400;
 /** The soonest date that fits, from `from` on. */
 function nextFit(from: string, part: PartDate, within: number): string | null {
@@ -136,7 +149,8 @@ function nextFit(from: string, part: PartDate, within: number): string | null {
 /**
  * Turns a run of part dates into real ones. It looks for the run nearest to today where every part
  * fits, so "Mon 4" to "Sun 10" finds the right month. `near` is a date found elsewhere on the page,
- * such as "Week commencing 4 January".
+ * such as "Week commencing 4 January". A list `repeats`: it can have two shifts on one day, and whole
+ * dates in any order.
  */
 export function resolveDates(
   parts: PartDate[],
@@ -149,14 +163,19 @@ export function resolveDates(
     const dates = [start];
     for (const part of others) {
       const from = repeats ? dates.at(-1)! : addDays(dates.at(-1)!, 1);
-      const date = nextFit(from, part, part.day === undefined ? 6 : repeats ? 62 : 10);
+      const date =
+        (repeats && wholeDate(part)) ||
+        nextFit(from, part, part.day === undefined ? 6 : repeats ? 62 : 10);
       if (!date) return null;
       dates.push(date);
     }
     return dates;
   };
   const nearby = near && resolveNear(near, today);
-  const starts = Array.from({ length: 2 * LOOK + 1 }, (_, i) => addDays(today, i - LOOK))
+  const whole = wholeDate(first);
+  const middle = near?.year === undefined ? today : (nearby?.from ?? today);
+  const around = Array.from({ length: 2 * LOOK + 1 }, (_, i) => addDays(middle, i - LOOK));
+  const starts = (whole ? [whole] : around)
     .filter((date) => fits(date, first))
     .filter((date) => {
       if (!nearby || first.month !== undefined) return true;
@@ -165,7 +184,7 @@ export function resolveDates(
     });
   // A rota is more often for the weeks to come than for those gone by.
   const distance = (date: string) => {
-    const days = daysBetween(today, date);
+    const days = daysBetween(middle, date);
     return days >= 0 ? days : -2 * days;
   };
   const weekdaysOnly = parts.every(({ day }) => day === undefined);
@@ -190,6 +209,10 @@ export function resolveDates(
 }
 
 function resolveNear(near: PartDate, today: string): { from: string; days: number } | undefined {
+  const whole = wholeDate(near);
+  if (whole) return { from: whole, days: 6 };
+  if (near.year !== undefined && near.month !== undefined && near.day === undefined)
+    return { from: `${near.year}-${String(near.month).padStart(2, '0')}-01`, days: 30 };
   const starts = Array.from({ length: 2 * LOOK + 1 }, (_, i) => addDays(today, i - LOOK))
     .filter((date) => fits(date, near))
     .sort((a, b) => Math.abs(daysBetween(today, a)) - Math.abs(daysBetween(today, b)));

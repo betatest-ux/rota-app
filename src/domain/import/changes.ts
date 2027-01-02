@@ -1,4 +1,5 @@
 import type { SegmentInput } from '../shifts/duty';
+import { UNREAD } from './cells';
 import { daysBetween } from '../time/periods';
 import { type KnownType, type Meanings, type Wanted, keyOf, shiftFor } from './meanings';
 import type { FoundDay } from './table';
@@ -9,13 +10,18 @@ export type ExistingShift = {
   status: 'planned' | 'worked' | 'swapped' | 'cancelled' | 'sick' | 'leave';
   shiftTypeId: string | null;
   segments: SegmentInput[];
+  /** The user put it there or changed it by hand, and it is not as the last rota left it. */
+  edited: boolean;
 };
-export type RotaChange =
+/** `edited` is set when it would undo something the user did, so they have to choose it. */
+export type RotaChange = { edited: boolean } &
   /** `shiftId` is set when a shift that was cancelled is back on. */
-  | { kind: 'add'; date: string; wanted: Wanted; shiftId: string | null }
-  | { kind: 'change'; date: string; wanted: Wanted; shiftId: string }
-  /** `sure` is false when the rota says nothing for that day, rather than "off". */
-  | { kind: 'remove'; date: string; shiftId: string; sure: boolean };
+  (
+    | { kind: 'add'; date: string; wanted: Wanted; shiftId: string | null }
+    | { kind: 'change'; date: string; wanted: Wanted; shiftId: string }
+    /** `sure` is false when the rota says nothing for that day, rather than "off". */
+    | { kind: 'remove'; date: string; shiftId: string; sure: boolean }
+  );
 export type Comparison = {
   changes: RotaChange[];
   /** How many shifts are already right. */
@@ -49,7 +55,7 @@ export function compareRota(
     let [off, leaveAlone] = [false, false];
     for (const day of own) {
       if (day.cell.kind === 'unread') {
-        result.unread.push({ date, text: '' });
+        result.unread.push({ date, text: day.text.replaceAll(UNREAD, ' ').trim() });
         leaveAlone = true;
         continue;
       }
@@ -85,16 +91,22 @@ export function compareRota(
     for (const each of todo) {
       const shift = left.shift();
       if (shift) {
-        result.changes.push({ kind: 'change', date, wanted: each, shiftId: shift.id });
+        const { id, edited } = shift;
+        result.changes.push({ kind: 'change', date, wanted: each, shiftId: id, edited });
         continue;
       }
       const back = gone.findIndex((old) => isSame({ ...old, status: 'planned' }, each));
-      const shiftId = back < 0 ? null : gone.splice(back, 1)[0]!.id;
-      result.changes.push({ kind: 'add', date, wanted: each, shiftId });
+      const old = back < 0 ? null : gone.splice(back, 1)[0]!;
+      result.changes.push({
+        ...{ kind: 'add', date, wanted: each },
+        ...{ shiftId: old?.id ?? null, edited: old?.edited ?? false },
+      });
     }
     if (leaveAlone) continue;
     const sure = off || wanted.length > 0;
-    left.forEach(({ id }) => result.changes.push({ kind: 'remove', date, shiftId: id, sure }));
+    left.forEach(({ id, edited }) =>
+      result.changes.push({ kind: 'remove', date, shiftId: id, sure, edited }),
+    );
   }
   return result;
 }

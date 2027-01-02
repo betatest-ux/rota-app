@@ -19,6 +19,14 @@ test.each([
   // The afternoon is a guess, so it is marked to be checked.
   ['7.30-3.00', times('07:30', '15:00', { check: true })],
   ['9.00-5.00', times('09:00', '17:00', { check: true })],
+  ['2.00-10.00', times('02:00', '10:00', { check: true })],
+  // Only one way of reading these makes a likely shift.
+  ['7.30-15.00', times('07:30', '15:00')],
+  ['2.30-22.30', times('14:30', '22:30')],
+  ['8.00-20.00', times('08:00', '20:00')],
+  // Part of the box could not be read, so none of it is trusted.
+  ['LD ?', { kind: 'unread' }],
+  ['? 07:30-15:00', { kind: 'unread' }],
   ['', { kind: 'blank' }],
   ['  ', { kind: 'blank' }],
   ['OFF', { kind: 'off' }],

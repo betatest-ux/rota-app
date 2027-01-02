@@ -102,3 +102,16 @@ test('the question itself does not count as leaving', async () => {
   await settle();
   expect([lock.isLocked(), phone.asked]).toEqual([false, 1]);
 });
+
+test('saying no leaves it to the button, until the app has really been left', async () => {
+  const { phone, lock, away } = build(true);
+  phone.answer = 'no';
+  await lock.unlock();
+  // An iPhone says the app is back when the question closes.
+  lock.back();
+  await settle();
+  expect(phone.asked).toBe(1);
+  away(5_000);
+  await settle();
+  expect(phone.asked).toBe(2);
+});

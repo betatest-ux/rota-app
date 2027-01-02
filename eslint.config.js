@@ -28,8 +28,13 @@ const widgetImports = {
   regex: '^(?!\\.{1,2}/|expo-widgets$|@expo/ui/)',
   message: 'Files in src/widgets must use relative imports (docs/decisions/0004-widgets.md).',
 };
+const windows = {
+  group: ['react-native'],
+  importNames: ['Modal'],
+  message: 'Use Window from src/ui/Covered.tsx, which the lock screen can hide.',
+};
 const restrict = (...patterns) => ({
-  'no-restricted-imports': ['error', { patterns }],
+  'no-restricted-imports': ['error', { patterns: [...patterns, windows] }],
 });
 
 // Later entries replace earlier ones for the same rule, so each lists everything it needs.
@@ -47,6 +52,13 @@ module.exports = defineConfig([
           message: 'Only the update check may use the network (PLAN.md section 4.1).',
         })),
       ],
+    },
+  },
+  // The one place that may open a window.
+  {
+    files: ['src/ui/Covered.tsx'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [purchases, adsLibrary, adsService] }],
     },
   },
   { files: ['src/services/updates/**'], rules: { 'no-restricted-globals': 'off' } },

@@ -22,12 +22,13 @@ Both work with no connection. Our module `modules/read-rota` opens the picture o
 
 ## Never guess
 
-- A box with writing that cannot be read is shown as unread. It is never taken as a day off.
+- A box with writing that cannot be read, or only partly, is shown as unread. It is never taken as a day off.
+- Times that could be morning or afternoon, such as 2.00-10.00, are always asked about unless they match a shift type.
 - The user says what each code means the first time. The app remembers it for that workplace.
 - Nothing is saved until the user has seen every change, and one tap undoes it all.
-- Bringing in the same rota twice changes nothing. Shifts the user has edited stay as they are unless they choose otherwise.
+- Bringing in the same rota twice changes nothing. Shifts the user has added or edited stay as they are unless they choose otherwise: those changes start unticked and say why. The app remembers when each import was saved, so it can tell its own changes from the user's.
 - Files are limited in size and number of pages, and a picture is removed from the app's folder after reading.
-- From a My Kit backup, only the rota is read.
+- From a My Kit backup, only the rota is read. Its pattern is only offered if every working day in it has a shift type, so a shift can never turn into a day off.
 
 ## Sharing
 

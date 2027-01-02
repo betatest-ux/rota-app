@@ -267,7 +267,9 @@ class ReadRotaModule : Module() {
         val colour = row[x]
         val shade =
           (Color.red(colour) * 299 + Color.green(colour) * 587 + Color.blue(colour) * 114) / 1000
-        grey[y * width + x] = shade.toByte()
+        // Anything see-through is on white paper.
+        val solid = Color.alpha(colour)
+        grey[y * width + x] = (shade * solid / 255 + 255 - solid).toByte()
       }
     }
     picture.recycle()

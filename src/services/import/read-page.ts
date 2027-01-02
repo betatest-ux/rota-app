@@ -56,10 +56,10 @@ export async function readPage(
     );
     places.forEach(({ box }, i) => {
       const row = table[box.row]!;
-      row[box.column] = `${row[box.column]} ${tidyReading(texts[i] ?? '')}`.trim();
+      // Any line that could not be read is marked, so that none of it is lost without a word.
+      const said = tidyReading(texts[i] ?? '') || UNREAD;
+      row[box.column] = `${row[box.column]} ${said}`.trim();
     });
-    // Writing that could not be read must not look like a day with nothing on it.
-    places.forEach(({ box }) => (table[box.row]![box.column] ||= UNREAD));
     const rota = readTable(table, { today });
     if (rota?.sure) return { pages, rota };
     const near = await heading(grid.top * scale);
