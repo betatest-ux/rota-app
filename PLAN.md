@@ -567,7 +567,7 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 **Done when:** at least 3 real, anonymised payslips from different employers match to the penny, or the difference is explained.
 
-**Status, 1 January 2027:** built, and tested with made-up rotas. Decision note 15 has the choices made. **Still open:** the payslips above. None has been tried yet, so the owner needs to collect them.
+**Status, 2 January 2027:** built, and tested with made-up rotas, including on an Android emulator and an iPhone simulator. Decision note 15 has the choices made. **Still open:** the payslips above. None has been tried yet, so the owner needs to collect them.
 
 ### Phase 7: Leave
 - Entitlement, accrual, bookings, sickness, leave planner.
@@ -586,7 +586,7 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 **Done when:** reminders fire correctly across a restart, a clock change and an edited shift, and a shift change reaches a second person's phone through a shared calendar.
 
-**Status, 1 January 2027:** built, and tested on a computer. Decision note 17 has the choices made. **Still open:** the emulator and iPhone simulator runs, and the owner's checks that an alarm is heard and that a change reaches a second phone (`docs/phone-checks.md`).
+**Status, 2 January 2027:** built, and tested on an Android emulator and an iPhone simulator. Reminders, the widgets and putting shifts in the phone's calendar work on both. On Android, reminders also come after a restart and with the app closed. Decision note 17 has the choices made. **Still open:** the loud alarm on iPhone, which a simulator cannot show (note 8), and the owner's checks that an alarm is heard and that a change reaches a second phone (`docs/phone-checks.md`).
 
 ### Phase 9: Sharing and import
 - Image, PDF, text, calendar and CSV output. Hours and pay reports.
@@ -596,14 +596,14 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 **Done when:** importing the same file twice changes nothing, a real My Kit backup imports correctly, photo import works on at least 5 real rota layouts, and no shared output contains pay unless it is a pay report the user asked for.
 
-**Status, 2 January 2027:** built, and tested on a computer with made-up rotas. Decision note 18 has the choices made. **Still open:** real rota photos and a real My Kit backup, which the owner needs to provide, and the emulator and iPhone simulator runs.
+**Status, 2 January 2027:** built, and tested with made-up rotas on a computer, an Android emulator and an iPhone simulator, from choosing a photo to sharing the result. Decision note 18 has the choices made. **Still open:** real rota photos and a real My Kit backup, which the owner needs to provide.
 
 ### Phase 10: Optional ad
 - Build section 10 exactly.
 
 **Done when:** the network test passes, refusal and failure paths work, and AdMob's reply is on file.
 
-**Status, 2 January 2027:** built with Google's test ads, and the network test and the refusal and failure paths pass on a computer. Decision note 19 has the choices made. It stays hidden in store builds until real ad units are added. **Still open:** the owner's AdMob account and Google's reply.
+**Status, 2 January 2027:** built with Google's test ads, and the network test and the refusal and failure paths pass on a computer. Google's test ad played on an iPhone simulator. On an Android emulator, the app used no data at all until the ad. Decision note 19 has the choices made. It stays hidden in store builds until real ad units are added. **Still open:** the owner's AdMob account and Google's reply.
 
 ### Phase 11: Quality pass
 - Accessibility audit with VoiceOver and TalkBack at 200% text. Performance on an old phone. Dark theme check.
@@ -624,7 +624,7 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 **Done when:** every row of section 3.2 works free of charge, both stores approve the app and it has run for a week at 100% without a serious fault. Then prove required updates work with version 1.0.1 on both stores.
 
-**Status, 2 January 2027:** the store texts, form answers, launch checklist (`docs/store`) and website drafts (`docs/website`) are written, and the competitor recheck is done (decision note 22). **Still open, as they need the owner's accounts, approval or testers:** everything in `docs/store/launch-checklist.md`.
+**Status, 2 January 2027:** the store texts, form answers, launch checklist, pictures (`docs/store`) and website drafts (`docs/website`) are written, and the competitor recheck is done (decision note 22). **Still open, as they need the owner's accounts, approval or testers:** everything in `docs/store/launch-checklist.md`.
 
 ---
 
