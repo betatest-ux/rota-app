@@ -2,9 +2,13 @@
 appId: com.socialcarekit.myshiftworkcalendar
 ---
 - launchApp
+# A slow simulator can take a while to show its first page.
+- extendedWaitUntil:
+    visible: 'Add shifts|Part of SocialCareKit.*'
+    timeout: 60000
 - runFlow:
     when:
-      visible: 'Where do you work.*'
+      visible: 'Part of SocialCareKit.*'
     file: setup.yaml
 - takeScreenshot: calendar-1-empty
 - tapOn: 'Next month'

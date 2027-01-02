@@ -80,6 +80,8 @@ jobs:
     timeout-minutes: 50
     strategy:
       fail-fast: false
+      # GitHub is short of Macs, and cancels a part that has waited 20 minutes for one.
+      max-parallel: 3
       matrix:
         part: [app, look, import, widget, backup, store]
     steps:

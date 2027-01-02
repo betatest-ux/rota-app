@@ -131,7 +131,8 @@ pictures() { # a folder for them
   try_twice "pictures for the store: $1" maestro --device "$phone" test --no-ansi "$flows/store.yaml"
   popd >/dev/null || return
   # Maestro keeps its pictures in a folder of its own.
-  find "$HOME/.maestro/tests" -name 'store-*.png' -newer "$documents/calendar.db" -exec cp {} "$out/$1/" \;
+  find "$(ls -td "$HOME"/.maestro/tests/*/ | head -1)" -name 'store-*.png' -exec cp {} "$out/$1/" \;
+  [ "$(ls "$out/$1" | wc -l)" -eq 6 ] || fail "all six pictures were kept: $1"
   sips -g pixelWidth -g pixelHeight "$out/$1"/store-*.png | grep pixel | sort | uniq -c
 }
 check_store() {
@@ -141,6 +142,10 @@ check_store() {
   xcrun simctl boot "$phone" || true
   xcrun simctl bootstatus "$phone" -b >/dev/null
   british
+  # An iPad shows the date at the top, and only changes its style when it starts.
+  xcrun simctl shutdown "$phone"
+  xcrun simctl boot "$phone"
+  xcrun simctl bootstatus "$phone" -b >/dev/null
   xcrun simctl install "$phone" "$app"
   xcrun simctl launch "$phone" "$bundle" && sleep 15
   pictures ipad
