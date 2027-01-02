@@ -30,7 +30,7 @@ Start as a new user would, and time yourself.
 7. Open **Hours**. Compare the week with what you know you worked, and read one of the checks. Say if anything in it is wrong or hard to follow.
 8. Open **Pay** and set up your real rates. Then tap **Check my payslip** and type in one you have. Say if the app's figure differs, and by how much. This is the best test of pay there is.
 9. Open **Leave**, set up your leave year, and compare what is left with what your employer says. Then try **Find the longest break**.
-10. Open **More**, **Reminders** and add one before a shift with **Loud alarm** on. Tap **Try it in 10 seconds**, turn on silent mode and lock the phone. Repeat with Do Not Disturb on. Write down each time whether you heard it.
+10. Open **More**, **Reminders** and add one before a shift with **Loud alarm** on. Tap **Try it in 10 seconds**, turn on silent mode and lock the phone. Repeat with the phone unlocked, and with Do Not Disturb on. **On an iPhone this is the only real test of the loud alarm.** Write down each time whether you heard it.
 11. Restart the phone and leave the app closed. Check that your next real reminder still comes.
 12. Add both widgets to your home screen. Look at them during your next shift, without opening the app.
 13. Open **More**, **Calendars and sharing** and follow **Share your rota with someone**. Change a shift, then ask them how long it took to reach their phone.

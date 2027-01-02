@@ -14,7 +14,8 @@
 Each has an automated test one minute inside the limit, exactly on it and one minute past it (`src/domain/rest/review.test.ts`).
 
 - **The 48-hour average looks ahead.** It finds the first week in the next six months that would go over, while there is still time to say no to a shift.
-- It stays quiet when the app has too little of the rota to know. It still shows the average, and says which shifts it is based on.
+- It stays quiet when the app has too little of the rota to know. It still shows the average after four weeks, and says which shifts it is based on.
+- Until the app has four weeks of the rota, the average is not shown at all. A week or two would give a figure that looks alarming and means nothing.
 - Weekly rest can be by week or by fortnight. Fortnights are counted from a fixed Monday, so they do not move with the dates on the screen.
 - A check on a week belongs to the day that week ends, so it is never counted in two months.
 - **Every check can be turned off,** from its own explanation or in Check settings. Nothing is called illegal.

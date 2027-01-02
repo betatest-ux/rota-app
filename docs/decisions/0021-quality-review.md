@@ -28,3 +28,11 @@ A page that goes wrong now says so and offers a backup, and the rest of the app 
 ## Accessibility
 
 An automatic check (axe) of the calendar, every tab and 13 pages under More, light and dark, found no missing labels. Faint text was fixed. It still reports that the web preview does not say which choice is selected; phones are told in another way, and TalkBack and VoiceOver have yet to confirm it.
+
+## Found by running it on an emulator and a simulator
+
+- **The app used 2.9 MB of data at its first start on Android,** for a newer emoji font. It is now turned off (note 19).
+- **Large text on Android cut the tails off letters.** Android makes big text grow more slowly than small text, but not the space for each line, so headings now let the phone choose that space.
+- **Words slid under the clock on iPhone** on pages without a bar at the top. They now stop below it.
+
+To repeat these checks, see `.github/workflows/android.yml` and `ios.yml`. They run side by side in parts, and each keeps its pictures. A part that passes only on its second try says so.
