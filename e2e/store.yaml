@@ -3,13 +3,15 @@
 appId: com.socialcarekit.myshiftworkcalendar
 ---
 - launchApp
+- tapOn:
+    text: 'Not now'
+    optional: true
 - tapOn: 'Next month'
 - waitForAnimationToEnd
+- takeScreenshot: store-1-month
 - tapOn:
     text: '\w+ \d+ \w+, Late, sleep-in and early.*'
     index: 0
-- waitForAnimationToEnd
-- takeScreenshot: store-1-month
 - scrollUntilVisible:
     element: 'Late, sleep-in and early.*'
     centerElement: true
@@ -32,6 +34,7 @@ appId: com.socialcarekit.myshiftworkcalendar
     element: 'Find the longest break.*'
     centerElement: true
 - tapOn: 'Find the longest break.*'
+- assertVisible: 'Pick a month.*'
 - waitForAnimationToEnd
 - takeScreenshot: store-5-leave
 - stopApp

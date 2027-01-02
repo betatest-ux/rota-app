@@ -11,6 +11,7 @@
 - Google's measuring at start-up is turned off.
 - The app gives up permission to read the phone's advertising id, and the permissions for interest-based ads.
 - A test goes through the app and fails if any screen uses the internet. On the Android emulator, the system's own count of the app's traffic must be zero until the ad.
+- On 2 January 2027 that count found 2.9 MB at the first start. A library that comes with React Native asks Google Play services for a newer emoji font, and Android counts the download against the app. `plugins/with-no-font-download.js` turns it off, and the count is now zero. On older phones, the newest emoji may show as empty boxes.
 
 **When it runs**
 - Google's consent form comes first. If it has been shown, the ad screen keeps a way back to it, as Google requires.

@@ -17,10 +17,10 @@ const [E, L, LSE, N] = (['early', 'late', 'late_sleep_early', 'waking_night'] as
   starterTypeId,
 ) as [string, string, string, string];
 const cycle = [
-  ...[L, E, null, LSE, null, null, L],
-  ...[E, null, N, N, null, null, null],
-  ...[E, L, E, null, null, LSE, null],
-  ...[null, N, N, null, E, null, null],
+  ...[E, L, null, LSE, null, null, null],
+  ...[E, null, N, N, null, null, E],
+  ...[E, E, L, null, null, LSE, null],
+  ...[null, N, N, null, E, L, null],
 ];
 
 test('the rota in the store pictures', () => {
@@ -50,6 +50,12 @@ test('the rota in the store pictures', () => {
       ...{ bankHolidays: false, wholeShift: false, priority: 0 },
     };
     store.save('pay_rule', { ...rule, id: 'rate', kind: 'base', amount: 132_000 });
+    store.save('pay_rule', {
+      ...{ ...rule, id: 'weekend', kind: 'enhancement', basisPoints: 2500, days: [5, 6] },
+    });
+    store.save('pay_rule', {
+      ...{ ...rule, id: 'sleep-in', kind: 'flat', amount: 600_000, segmentKinds: ['sleep_in'] },
+    });
     store.save('leave_year', {
       ...{ id: `oak:${year}-04-01`, jobId: 'oak', unit: 'hours', carriedOverMinutes: 0 },
       ...{ startDate: `${year}-04-01`, endDate: `${year + 1}-03-31`, entitlementMinutes: 12_600 },
@@ -62,7 +68,13 @@ test('the rota in the store pictures', () => {
     const snapshot = writeSnapshot({ name: 'Sam', from: monday, to: days.at(-1)!, busy });
     store.save('other_rota', { id: 'sam', name: 'Sam', snapshot });
   });
-  createActions(store, newId).addStarters(starters, ({ id }) => starterNames[id]);
+  const withBreaks = starters.map((starter) => ({
+    ...starter,
+    segments: starter.segments.map((part) =>
+      part.kind === 'sleep_in' ? part : { ...part, unpaidBreakMinutes: 30 },
+    ),
+  }));
+  createActions(store, newId).addStarters(withBreaks, ({ id }) => starterNames[id]);
   createPatterns({ store, newId, now, keepCopy: () => {} }).apply({
     ...{ patternId: null, jobId: 'oak', name: 'Four-week rota', cycle },
     ...{ anchor: monday, from: monday },

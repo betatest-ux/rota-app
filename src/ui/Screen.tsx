@@ -18,12 +18,16 @@ export function Screen({ children, footer, top }: Props) {
       // Android needs this too: the window no longer shrinks when the keyboard opens.
       behavior="padding"
       keyboardVerticalOffset={header}
-      style={[styles.screen, { backgroundColor: theme.background }]}
+      style={[
+        styles.screen,
+        // Outside the part that scrolls, so that words never slide under the phone's clock.
+        { backgroundColor: theme.background, paddingTop: top ? insets.top : 0 },
+      ]}
     >
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: space.m + (top ? insets.top : 0) },
+          { paddingTop: space.m },
           { paddingBottom: space.l + (footer ? 0 : insets.bottom) },
           { paddingLeft: space.m + insets.left, paddingRight: space.m + insets.right },
         ]}

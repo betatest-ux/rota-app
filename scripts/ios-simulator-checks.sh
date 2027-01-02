@@ -14,11 +14,16 @@ device() { # its name, as a pattern
   xcrun simctl list devices available -j |
     python3 -c "import json,re,sys; d=json.load(sys.stdin)['devices']; print([p['udid'] for r in sorted(d) if 'iOS' in r for p in d[r] if re.fullmatch(sys.argv[1], p['name'])][-1])" "$1"
 }
+british() { # dates and times as people in the UK see them
+  xcrun simctl spawn "$phone" defaults write -g AppleLocale -string en_GB
+  xcrun simctl spawn "$phone" defaults write -g AppleLanguages -array en-GB
+}
 name='iPhone 17'
 [ "$part" = store ] && name='iPhone 17 Pro Max'
 phone=$(device "$name")
 xcrun simctl boot "$phone" || true
 xcrun simctl bootstatus "$phone" -b >/dev/null
+british
 xcrun simctl install "$phone" "$app"
 
 # A new simulator is busy for a while after it starts, and can freeze for a minute. Wait until the
@@ -125,8 +130,9 @@ pictures() { # a folder for them
   pushd "$out/$1" >/dev/null || return
   try_twice "pictures for the store: $1" maestro --device "$phone" test --no-ansi "$flows/store.yaml"
   popd >/dev/null || return
-  ls "$out/$1"/store-*.png | wc -l
-  sips -g pixelWidth -g pixelHeight "$out/$1"/store-1-month.png | tail -2
+  # Maestro keeps its pictures in a folder of its own.
+  find "$HOME/.maestro/tests" -name 'store-*.png' -newer "$documents/calendar.db" -exec cp {} "$out/$1/" \;
+  sips -g pixelWidth -g pixelHeight "$out/$1"/store-*.png | grep pixel | sort | uniq -c
 }
 check_store() {
   pictures iphone
@@ -134,6 +140,7 @@ check_store() {
   phone=$(device 'iPad Pro 13.*')
   xcrun simctl boot "$phone" || true
   xcrun simctl bootstatus "$phone" -b >/dev/null
+  british
   xcrun simctl install "$phone" "$app"
   xcrun simctl launch "$phone" "$bundle" && sleep 15
   pictures ipad

@@ -8,8 +8,9 @@ appId: com.socialcarekit.myshiftworkcalendar
     file: setup.yaml
 - tapOn: 'More'
 - scrollUntilVisible:
+    # Too near the end of the page to reach the middle of the screen.
     element: 'Optional video ad'
-    centerElement: true
+    timeout: 60000
 - tapOn: 'Optional video ad'
 - assertVisible: 'No thanks'
 - takeScreenshot: ad-1-asking
