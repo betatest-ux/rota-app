@@ -91,15 +91,15 @@ The first version. Tell us what would make it better for your shifts at socialca
 
 ## Screenshots
 
-Use these six, in this order. The words go above each picture.
+Use these six, in this order. The words go above each picture. They are ready in `docs/store/pictures`, with Google's banner. `scripts/store-pictures.mjs` says how to make them again.
 
 | Screen | Words |
 |---|---|
 | Month with a full rota | Your whole rota at a glance |
 | A duty with a sleep-in | Sleep-ins counted properly |
-| Hours, with a short rest pointed out | Spot short rests |
+| Hours, with a check about rest | Spot when rest is too short |
 | Pay estimate | Know your pay before payday |
 | Leave planner | The longest break for the least leave |
 | When are we both off? | Find days off together |
 
-Sizes: iPhone 1320 × 2868, iPad 2064 × 2752, Android phone at least 1080 pixels wide. Google also needs a 1024 × 500 banner. Use made-up names only.
+Sizes: iPhone 1320 × 2868, iPad 2064 × 2752, Android phone 1080 × 2400. [Google allows](https://support.google.com/googleplay/android-developer/answer/9866151) up to 2.3 times as long as wide. It also needs a 1024 × 500 banner. Use made-up names only.

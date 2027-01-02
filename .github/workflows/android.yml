@@ -12,6 +12,7 @@ on:
       - modules/**
       - plugins/**
       - scripts/android-emulator-checks.sh
+      - tests/store-rota.test.ts
       - src/app/**
       - src/domain/**
       - src/rules/**
@@ -81,7 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [rota, look, network]
+        part: [rota, look, network, store]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -107,6 +108,13 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+      # A made-up rota for the pictures in the store.
+      - uses: actions/setup-node@v4
+        if: matrix.part == 'store'
+        with:
+          node-version-file: package.json
+      - if: matrix.part == 'store'
+        run: npm ci && STORE_ROTA="$PWD/store.db" npx jest tests/store-rota
       - name: Run the checks
         run: scripts/android-emulator-checks.sh ${{ matrix.part }} phone app-release.apk results
       - uses: actions/upload-artifact@v4

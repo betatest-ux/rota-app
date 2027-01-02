@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the flows in e2e/ on an Android emulator, then turns it off. Needs the Android tools and Maestro.
-# Usage: scripts/android-emulator-checks.sh rota|look|network emulator-name path/to/app.apk output-folder
+# Usage: scripts/android-emulator-checks.sh rota|look|network|store emulator-name path/to/app.apk output-folder
 set -uo pipefail
 part=$1
 shift
@@ -182,7 +182,31 @@ check_network() {
 }
 
 watch_connections
+# Pictures of a made-up rota for Google Play. STORE_ROTA=store.db npx jest tests/store-rota makes it.
+check_store() {
+  adb root >/dev/null
+  adb wait-for-device
+  local files=/data/data/$bundle/files/SQLite owner
+  owner=$(adb shell stat -c %u "/data/data/$bundle" | tr -d '\r')
+  adb shell "mkdir -p $files && rm -f $files/calendar.db*"
+  adb push store.db "$files/calendar.db" >/dev/null
+  adb shell "chown -R $owner:$owner $files && restorecon -R $files"
+  adb shell settings put system time_12_24 24
+  adb shell settings put global sysui_demo_allowed 1
+  demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
+  demo enter
+  demo clock -e hhmm 0941
+  demo battery -e level 100 -e plugged false
+  demo network -e wifi show -e level 4 -e fully true -e mobile hide
+  demo notifications -e visible false
+  flow store
+  mkdir -p "$out/android"
+  find "$(ls -td "$HOME"/.maestro/tests/*/ | head -1)" -name 'store-*.png' -exec cp {} "$out/android/" \;
+  [ "$(ls "$out/android" | wc -l)" -eq 6 ] || fail "all six pictures were kept"
+}
+
 case $part in
+store) check_store ;;
 network) check_network ;;
 rota) check_rota ;;
 look) check_look ;;
