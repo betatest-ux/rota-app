@@ -1,0 +1,49 @@
+# The pictures for the stores, in the order of docs/store/listing.md. The rota is already there:
+# see tests/store-rota.test.ts.
+appId: com.socialcarekit.myshiftworkcalendar
+---
+- launchApp
+- tapOn: 'Next month'
+- waitForAnimationToEnd
+- tapOn:
+    text: '\w+ \d+ \w+, Late, sleep-in and early.*'
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: store-1-month
+- scrollUntilVisible:
+    element: 'Late, sleep-in and early.*'
+    centerElement: true
+- tapOn: 'Late, sleep-in and early.*'
+- assertVisible: 'Shift type'
+- waitForAnimationToEnd
+- takeScreenshot: store-2-duty
+- stopApp
+- launchApp
+- tapOn: 'Hours'
+- tapOn: 'Month'
+- waitForAnimationToEnd
+- takeScreenshot: store-3-hours
+- tapOn: 'Pay'
+- assertVisible: 'Estimated pay'
+- waitForAnimationToEnd
+- takeScreenshot: store-4-pay
+- tapOn: 'Leave'
+- scrollUntilVisible:
+    element: 'Find the longest break.*'
+    centerElement: true
+- tapOn: 'Find the longest break.*'
+- waitForAnimationToEnd
+- takeScreenshot: store-5-leave
+- stopApp
+- launchApp
+- tapOn: 'More'
+- scrollUntilVisible:
+    element: 'When are we both off\?'
+    centerElement: true
+- tapOn: 'When are we both off\?'
+- assertVisible: 'Compare with'
+- scrollUntilVisible:
+    element: 'You are both off'
+    centerElement: false
+- waitForAnimationToEnd
+- takeScreenshot: store-6-together

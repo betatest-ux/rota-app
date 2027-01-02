@@ -12,6 +12,7 @@ on:
       - modules/**
       - plugins/**
       - scripts/ios-simulator-checks.sh
+      - tests/store-rota.test.ts
       - src/app/**
       - src/domain/**
       - src/rules/**
@@ -80,7 +81,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [app, widget, backup]
+        part: [app, widget, backup, store]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -88,13 +89,20 @@ jobs:
           name: iphone-app
       - run: tar -xf app.tar
       - name: Install XcodeGen
-        if: matrix.part != 'app'
+        if: matrix.part == 'widget' || matrix.part == 'backup'
         run: which xcodegen || brew install --quiet xcodegen
       - name: Install Maestro
-        if: matrix.part == 'app'
+        if: matrix.part == 'app' || matrix.part == 'store'
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      # A made-up rota for the pictures in the stores.
+      - uses: actions/setup-node@v4
+        if: matrix.part == 'store'
+        with:
+          node-version-file: package.json
+      - if: matrix.part == 'store'
+        run: npm ci && STORE_ROTA="$PWD/store.db" npx jest tests/store-rota
       - name: Run the checks
         run: scripts/ios-simulator-checks.sh ${{ matrix.part }} MyShiftWorkCalendar.app results
       - uses: actions/upload-artifact@v4

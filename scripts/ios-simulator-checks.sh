@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs one part of the phone checks on an iPhone simulator. Needs a Mac with Xcode, Maestro and XcodeGen.
-# Usage: scripts/ios-simulator-checks.sh app|widget|backup path/to/MyShiftWorkCalendar.app output-folder
+# Usage: scripts/ios-simulator-checks.sh app|widget|backup|store path/to/MyShiftWorkCalendar.app output-folder
 set -uo pipefail
 part=$1
 app=$(cd "$2" && pwd)
@@ -10,8 +10,13 @@ flows=$(cd "$(dirname "$0")/../e2e" && pwd)
 bundle=com.socialcarekit.myshiftworkcalendar
 failed=0
 
-phone=$(xcrun simctl list devices available -j |
-  python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([p['udid'] for r in sorted(d) if 'iOS' in r for p in d[r] if p['name']=='iPhone 17'][-1])")
+device() { # its name, as a pattern
+  xcrun simctl list devices available -j |
+    python3 -c "import json,re,sys; d=json.load(sys.stdin)['devices']; print([p['udid'] for r in sorted(d) if 'iOS' in r for p in d[r] if re.fullmatch(sys.argv[1], p['name'])][-1])" "$1"
+}
+name='iPhone 17'
+[ "$part" = store ] && name='iPhone 17 Pro Max'
+phone=$(device "$name")
 xcrun simctl boot "$phone" || true
 xcrun simctl bootstatus "$phone" -b >/dev/null
 xcrun simctl install "$phone" "$app"
@@ -101,7 +106,36 @@ check_backup() {
   try_twice "a chosen backup file is saved to again after a restart, and opens" xcode_test BackupCheck
 }
 
+# The pictures for the App Store, at the sizes Apple asks for. Needs the made-up rota in store.db.
+pictures() { # a folder for them
+  xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 \
+    --wifiBars 3 --cellularBars 4 || true
+  local documents
+  documents=$(container "$bundle" data)/Documents/SQLite
+  xcrun simctl terminate "$phone" "$bundle" || true
+  mkdir -p "$documents"
+  rm -f "$documents"/calendar.db*
+  cp store.db "$documents/calendar.db"
+  mkdir -p "$out/$1"
+  pushd "$out/$1" >/dev/null || return
+  try_twice "pictures for the store: $1" maestro --device "$phone" test --no-ansi "$flows/store.yaml"
+  popd >/dev/null || return
+  ls "$out/$1"/store-*.png | wc -l
+  sips -g pixelWidth -g pixelHeight "$out/$1"/store-1-month.png | tail -2
+}
+check_store() {
+  pictures iphone
+  xcrun simctl shutdown "$phone"
+  phone=$(device 'iPad Pro 13.*')
+  xcrun simctl boot "$phone" || true
+  xcrun simctl bootstatus "$phone" -b >/dev/null
+  xcrun simctl install "$phone" "$app"
+  xcrun simctl launch "$phone" "$bundle" && sleep 15
+  pictures ipad
+}
+
 case $part in
+store) check_store ;;
 app) check_app ;;
 widget) check_widget ;;
 backup) check_backup ;;
