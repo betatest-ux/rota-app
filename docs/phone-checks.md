@@ -8,10 +8,12 @@ On a computer with Node.js 22.16 or later, in this folder:
 
 ```bash
 npm install
-npx eas-cli@latest login
+npx eas-cli@latest login --device
 npx eas-cli@latest init
 npx eas-cli@latest build --profile preview --platform android
 ```
+
+`--device` lets you approve the login in a browser on any phone or computer. Without it, the login only works in a browser on the same machine, so it hangs over a remote connection such as Termius.
 
 `init` links the project to your Expo account and changes `app.json`; commit that change. When the build finishes, open its link on the phone and install the app.
 
