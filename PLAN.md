@@ -153,7 +153,7 @@ These belong in the separate `betatest-ux/socialcarekit` repository and need the
 | Backup to your own cloud storage | Shifter | 2 |
 | Future years | ShiftLife Organizer | 4 |
 
-Sources: the My Shift Planner, Shifter and Supershift rows come from the makers' own pages. The rest come from rival apps' comparison articles. My Shift Planner's FAQ dates from 2022. Spoke also sells upgrades but does not list what they are, so check it by hand. Recheck every row in the live apps during Phase 12.
+Sources: the My Shift Planner, Shifter and Supershift rows come from the makers' own pages. The rest come from rival apps' comparison articles. My Shift Planner's FAQ dates from 2022. Spoke also sells upgrades but does not list what they are, so check it by hand. Checked again from the makers' pages on 2 January 2027: nothing they charge for is missing here, and My Shift Planner has since made several patterns free (decision note 22).
 
 **Beyond any of them,** also free: true sleep-in duties, payslip check, minimum wage check, rest checks for care work, "What changed?", leave planner, protected history and SocialCareKit guidance beside each result.
 
@@ -623,6 +623,8 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 - Staged Google Play release: 10%, 50%, 100%.
 
 **Done when:** every row of section 3.2 works free of charge, both stores approve the app and it has run for a week at 100% without a serious fault. Then prove required updates work with version 1.0.1 on both stores.
+
+**Status, 2 January 2027:** the store texts, form answers, launch checklist (`docs/store`) and website drafts (`docs/website`) are written, and the competitor recheck is done (decision note 22). **Still open, as they need the owner's accounts, approval or testers:** everything in `docs/store/launch-checklist.md`.
 
 ---
 

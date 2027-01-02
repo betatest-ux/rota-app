@@ -60,10 +60,13 @@ export default function MoreScreen() {
       <Card>
         {page(t.more.about, 'info', '/about')}
         {ads.available ? page(t.optionalAd.title, 'shown', '/optional-ad') : null}
-        {page(t.checks.open, 'checks', '/phone-checks')}
+        {inStores ? null : page(t.checks.open, 'checks', '/phone-checks')}
       </Card>
     </Screen>
   );
 }
+
+/** The page for testing a phone is not for the public. */
+const inStores = process.env.EXPO_PUBLIC_STORE_BUILD === '1';
 
 const styles = StyleSheet.create({ title: { paddingHorizontal: 4 } });
