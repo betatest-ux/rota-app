@@ -603,7 +603,7 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 **Done when:** the network test passes, refusal and failure paths work, and AdMob's reply is on file.
 
-**Status, 2 January 2027:** built with Google's test ads, and the network test and the refusal and failure paths pass on a computer. Google's test ad played on an iPhone simulator. On an Android emulator, the app used no data at all until the ad. Decision note 19 has the choices made. It stays hidden in store builds until real ad units are added. **Still open:** the owner's AdMob account and Google's reply.
+**Status, 2 January 2027:** built with Google's test ads, and the network test and the refusal and failure paths pass on a computer. Google's test ad played on an iPhone simulator and an Android emulator. On Android, the app used no data at all until the ad. Decision note 19 has the choices made. It stays hidden in store builds until real ad units are added. **Still open:** the owner's AdMob account and Google's reply.
 
 ### Phase 11: Quality pass
 - Accessibility audit with VoiceOver and TalkBack at 200% text. Performance on an old phone. Dark theme check.
