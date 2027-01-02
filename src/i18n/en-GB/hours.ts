@@ -56,6 +56,8 @@ export const hours = {
   aWeek: (minutes: number) => `${length(minutes)} a week`,
   averagePart: (from: string) =>
     `The app only has your shifts from ${dates.dayAndYear(from)}, so this is not your full average. If you started work then, add the date to your job.`,
+  averageSoon: (from: string) =>
+    `The app only has your shifts from ${dates.dayAndYear(from)}. It needs 4 weeks of them to show an average. Look at a later week to see it now. If you started work then, add the date to your job.`,
   averageLeave: 'Days of leave and sickness are replaced by later days you work, as the law says.',
   averageIncomplete: 'Some of those days are not in your rota yet, so this may be too low.',
   optedOut: 'You told the app you have opted out of the 48-hour limit.',

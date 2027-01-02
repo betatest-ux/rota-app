@@ -118,7 +118,11 @@ export default function HoursScreen() {
         <LinkRow icon="settings" label={t.hours.settings} onPress={() => router.push('/checks')} />
       </Card>
 
-      {averages && averages.week.averageMinutes > 0 ? (
+      {averages && averages.week.averageMinutes > 0 && !averages.enough ? (
+        <Card title={t.hours.average}>
+          <Body>{t.hours.averageSoon(averages.week.periodStart)}</Body>
+        </Card>
+      ) : averages && averages.week.averageMinutes > 0 ? (
         <Card title={t.hours.average}>
           <Text kind="time">{t.hours.aWeek(averages.week.averageMinutes)}</Text>
           <Body soft>{t.hours.averageFor(averages.week.weeks, averageEnd)}</Body>

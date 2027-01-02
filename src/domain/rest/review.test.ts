@@ -262,6 +262,16 @@ describe('averages', () => {
       findings: [{ check: 'average_week' }],
     });
   });
+  it('shows no average from a few days, which would look far too high', () => {
+    const from = (firstShift: string, started: string | null = null) =>
+      look(weeks(4, 5, '20:00'), {}, { history: { started, firstShift } })!;
+    // Two long days at the end of a week are not 84 hours a week.
+    expect(from(addDays(end, -1))).toMatchObject({ covered: false, enough: false });
+    expect(from(addDays(end, 1 - 4 * 7 + 1)).enough).toBe(false);
+    expect(from(addDays(end, 1 - 4 * 7)).enough).toBe(true);
+    // The law does average over a short time for somebody who has just started.
+    expect(from(addDays(end, -1), addDays(end, -1)).enough).toBe(true);
+  });
   it('has no average for under 18s, or for dates without rules', () => {
     expect(look([], { under18: true })).toBeNull();
     expect(look([], {}, { periodEnd: '2020-01-05' })).toBeNull();

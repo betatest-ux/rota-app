@@ -170,6 +170,8 @@ export type History = {
   /** The first shift in the app. */
   firstShift: string | null;
 };
+/** With less than this, a few shifts close together would look like far too many hours a week. */
+const ENOUGH_WEEKS = 4;
 export type Averages = {
   week: AverageWeek;
   night: NightWork | null;
@@ -177,6 +179,8 @@ export type Averages = {
   nightLimitMinutes: number;
   /** False when the app only has part of the time the average should cover. */
   covered: boolean;
+  /** False when that part is so short that the average would mean little. */
+  enough: boolean;
   findings: Finding[];
 };
 
@@ -260,6 +264,7 @@ export function reviewAverages(options: {
   }
   return {
     ...{ week: now.week, night, covered, findings },
+    enough: covered || now.week.weeks >= ENOUGH_WEEKS,
     ...{ limitMinutes: adult.weeklyMinutes, nightLimitMinutes: adult.nightAverageMinutes },
   };
 }
