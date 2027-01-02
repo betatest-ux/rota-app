@@ -3,11 +3,9 @@
 appId: com.socialcarekit.myshiftworkcalendar
 ---
 - launchApp
-- tapOn:
-    text: 'Not now'
-    optional: true
 - tapOn: 'Next month'
 - waitForAnimationToEnd
+- assertNotVisible: 'Not now'
 - takeScreenshot: store-1-month
 - tapOn:
     text: '\w+ \d+ \w+, Late, sleep-in and early.*'

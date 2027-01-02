@@ -4,6 +4,7 @@ import { writeSnapshot } from '@/domain/share/snapshot';
 import { toMinute } from '@/domain/time/london';
 import { addDays, weekday } from '@/domain/time/periods';
 import { starterNames } from '@/i18n/en-GB/calendar';
+import { setState } from '@/services/backup/device-state';
 import { createActions } from '@/services/calendar/actions';
 import { createPatterns } from '@/services/calendar/patterns';
 
@@ -31,6 +32,8 @@ test('the rota in the store pictures', () => {
   const now = () => Date.parse(`${monday}T00:30Z`);
   const sql = openTestCalendar(process.env.STORE_ROTA);
   const store = createStore({ sql, now });
+  // Without the reminder to back up, which would be in the first picture.
+  setState(sql, 'backup.reminderClosed', { at: Date.now() });
   let ids = 0;
   const newId = () => `made-up-${++ids}`;
   const year = Number(today.slice(0, 4)) - (today.slice(5) < '04-01' ? 1 : 0);
