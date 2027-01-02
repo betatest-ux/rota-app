@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@/i18n/en-GB';
 import { Icon } from '@/ui/Icon';
+import { safeTab } from '@/ui/SafeScreen';
 import { BarText, Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 
@@ -12,6 +13,7 @@ export default function TabLayout() {
   const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
+      screenLayout={safeTab}
       screenOptions={{
         headerShown: false,
         tabBarHideOnKeyboard: true,

@@ -6,6 +6,7 @@ import { Appearance, Platform } from 'react-native';
 import { t } from '@/i18n/en-GB';
 import { CalendarProvider, useLive } from '@/services/calendar/CalendarProvider';
 import { onReminderTapped } from '@/services/phone';
+import { safeScreen } from '@/ui/SafeScreen';
 import { TroubleScreen } from '@/ui/TroubleScreen';
 import { LockGate } from '@/ui/LockGate';
 import { PlainUpdateGate, UpdateGate } from '@/ui/UpdateGate';
@@ -57,6 +58,7 @@ function Screens() {
 
   return (
     <Stack
+      screenLayout={safeScreen}
       screenOptions={{
         contentStyle: { backgroundColor: theme.background },
         headerStyle: { backgroundColor: theme.surface },

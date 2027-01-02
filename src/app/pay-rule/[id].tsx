@@ -43,14 +43,15 @@ const flat = (segmentKinds: SegmentKind[]) => ({ kind: 'flat' as const, segmentK
 export default function PayRuleScreen() {
   const params = useLocalSearchParams<{
     id: string;
-    job: string;
+    job?: string;
     kind?: 'base' | 'extra';
     replaces?: string;
   }>();
+  const jobId = params.job ?? '';
   const { store, actions } = useCalendar();
   const today = useToday();
   const isNew = params.id === 'new';
-  const [job] = useState(() => store.get('job', params.job));
+  const [job] = useState(() => store.get('job', jobId));
   const [replaces] = useState((): Row<'pay_rule'> | undefined =>
     params.replaces ? store.get('pay_rule', params.replaces) : undefined,
   );
@@ -66,12 +67,12 @@ export default function PayRuleScreen() {
     const id = actions.newId();
     if (replaces) return draftOf({ ...replaces, id, effectiveFrom: today, effectiveTo: null });
     // A first rate covers the shifts already in the rota, and so do the extras that go with it.
-    const base = store.payRules(params.job).filter((each) => each.kind === 'base');
+    const base = store.payRules(jobId).filter((each) => each.kind === 'base');
     const earliest = [job?.startDate, store.firstShift(), today].filter((date) => !!date).sort()[0];
     const known = base.at(-1)?.effectiveFrom;
-    if (params.kind !== 'base') return draftOf(blank(id, params.job, known ?? earliest ?? today));
+    if (params.kind !== 'base') return draftOf(blank(id, jobId, known ?? earliest ?? today));
     const from = known ? today : (earliest ?? today);
-    return draftOf({ ...blank(id, params.job, from), kind: 'base' });
+    return draftOf({ ...blank(id, jobId, from), kind: 'base' });
   });
   const [draft, setDraft] = useState(first);
   // A new extra starts by asking what it is for, which fills in most of the rest.

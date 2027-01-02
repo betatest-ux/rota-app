@@ -814,3 +814,33 @@ it('locks the app if the user wants, and never for good', async () => {
   await act(async () => jest.advanceTimersByTimeAsync(0));
   screen.getByRole('button', { name: 'Remove picture' });
 });
+
+const nonsense = ['nothing', '%27%3B--', '../../x', '999999999999'];
+it.each([
+  ...['shift', 'shift-type', 'appointment', 'job', 'pattern', 'pay-rule', 'time-off', 'reminder'],
+  ...['payslip', 'my-leave', 'my-pay', 'leave-planner'],
+])('a link to %s with nonsense in it changes nothing', async (route) => {
+  await setUp();
+  const saved = () => mockRota.getFirstSync('SELECT max(id) AS last FROM change_action');
+  const before = saved();
+  const junk = '?date=2027-99-99&start=x&end=%00&kind=x&jobId=x&from=x&to=x&job=x';
+  for (const id of ['new', ...nonsense]) {
+    for (const params of ['', junk]) {
+      await act(async () => router.push(`/${route}/${encodeURIComponent(id)}${params}` as never));
+      await act(async () => jest.advanceTimersByTimeAsync(0));
+    }
+  }
+  expect(saved()).toEqual(before);
+});
+
+it('a page that goes wrong does not take the app with it', async () => {
+  const quiet = jest.spyOn(console, 'error').mockImplementation(() => {});
+  await setUp();
+  // The same thing twice in a link comes as a list, which nothing expects.
+  await act(async () => router.push('/pay-rule/new?job=a&job=b' as never));
+  screen.getByText('This page stopped working');
+  await act(async () => router.back());
+  await act(async () => jest.advanceTimersByTimeAsync(0));
+  screen.getByRole('button', { name: 'Add shifts' });
+  quiet.mockRestore();
+});

@@ -103,6 +103,10 @@ export const t = {
     partOf: 'Part of SocialCareKit, free tools for UK care staff.',
     visitSite: 'Visit SocialCareKit',
   },
+  failed: {
+    title: 'This page stopped working',
+    text: 'Your rota is safe. Go back, or try again. If it keeps happening, you can open an earlier copy in Backup.',
+  },
   trouble: {
     title: 'Your rota could not be opened',
     ...openProblems,

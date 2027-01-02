@@ -613,6 +613,8 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 **Done when:** every required-update case passes on real phones using a Play test track, with the iOS lookup simulated until launch, and no known data-loss or accessibility-blocking bug remains.
 
+**Status, 2 January 2027:** built and reviewed. Required updates pass every case in tests on a computer, the code and security reviews are done and their findings fixed (decision note 21), and the app lock promised in section 4 was added (note 20). **Still open, as they need real phones:** VoiceOver and TalkBack, an old phone, moving to a new phone, and updates from a Play test track.
+
 ### Phase 12: Beta and launch
 - Website changes from section 2.6.
 - Store listings that say the app is part of SocialCareKit, screenshots, privacy labels, age rating, "Contains ads".
