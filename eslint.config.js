@@ -12,7 +12,7 @@ const adsLibrary = {
 };
 const adsService = {
   group: ['@/services/ads', '@/services/ads/**', '**/services/ads', '**/services/ads/**'],
-  message: 'Only src/app/optional-ad.tsx may use the ads service (PLAN.md section 10).',
+  message: 'Only the optional ad screen may use the ads service (PLAN.md section 10).',
 };
 const outsideDomain = {
   // An allow list: relative paths, @/domain, @/rules and temporal-polyfill. Nothing else.
@@ -51,7 +51,11 @@ module.exports = defineConfig([
   },
   { files: ['src/services/updates/**'], rules: { 'no-restricted-globals': 'off' } },
   { files: ['src/services/ads/**'], rules: restrict(purchases) },
-  { files: ['src/app/optional-ad.tsx'], rules: restrict(purchases, adsLibrary) },
+  // More only asks whether there is an ad screen to show.
+  {
+    files: ['src/app/optional-ad.tsx', 'src/app/(tabs)/more.tsx'],
+    rules: restrict(purchases, adsLibrary),
+  },
   { files: ['src/widgets/**'], rules: restrict(purchases, adsLibrary, adsService, widgetImports) },
   {
     files: ['src/domain/**', 'src/rules/**'],

@@ -7,15 +7,24 @@ import { t } from '@/i18n/en-GB';
 import { CalendarProvider, useLive } from '@/services/calendar/CalendarProvider';
 import { onReminderTapped } from '@/services/phone';
 import { TroubleScreen } from '@/ui/TroubleScreen';
+import { PlainUpdateGate, UpdateGate } from '@/ui/UpdateGate';
 import { useLoadedFonts } from '@/ui/loaded-fonts';
 import { fonts, useTheme } from '@/ui/theme';
 
 export default function RootLayout() {
   if (!useLoadedFonts()) return null;
   return (
-    <CalendarProvider trouble={(trouble) => <TroubleScreen {...trouble} />}>
+    <CalendarProvider
+      trouble={(trouble) => (
+        <PlainUpdateGate>
+          <TroubleScreen {...trouble} />
+        </PlainUpdateGate>
+      )}
+    >
       <StatusBar style="auto" />
-      <Screens />
+      <UpdateGate>
+        <Screens />
+      </UpdateGate>
     </CalendarProvider>
   );
 }
@@ -77,6 +86,7 @@ function Screens() {
         <Stack.Screen name="share" options={{ title: t.sharing.title }} />
         <Stack.Screen name="report" options={{ title: t.reports.title }} />
         <Stack.Screen name="compare" options={{ title: t.together.title }} />
+        <Stack.Screen name="optional-ad" options={{ title: t.optionalAd.title }} />
         <Stack.Screen name="search" options={{ title: t.search.title }} />
         <Stack.Screen name="settings" options={{ title: t.more.settings }} />
       </Stack.Protected>

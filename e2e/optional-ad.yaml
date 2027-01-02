@@ -1,0 +1,18 @@
+# Asks for Google's test ad. Whether one comes depends on Google, so both endings are allowed.
+appId: com.socialcarekit.myshiftworkcalendar
+---
+- launchApp
+- tapOn: 'More'
+- scrollUntilVisible:
+    element: 'Optional video ad'
+    centerElement: true
+- tapOn: 'Optional video ad'
+- assertVisible: 'No thanks'
+- takeScreenshot: ad-1-asking
+- tapOn: 'Watch ad'
+- waitForAnimationToEnd:
+    timeout: 25000
+- takeScreenshot: ad-2-playing
+- stopApp
+- launchApp
+- assertVisible: 'Add shifts'

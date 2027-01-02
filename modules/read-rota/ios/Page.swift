@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreText
 import Foundation
 import ImageIO
 import Vision
@@ -190,11 +191,56 @@ struct Page {
 }
 
 extension Page {
-  /// Reads each line by itself.
+  /// Reads each line. Vision often sees nothing in a picture of one or two letters, so every line
+  /// has a printed word put before it, and many lines go on one page. Of four ways tried on the
+  /// sample rotas this was the most accurate and the fastest (docs/decisions/0018).
   func read(_ lines: [Line]) -> [String] {
-    lines.map { line in
-      guard let cut = cut(line, tall: 40, room: 20) else { return "" }
-      return cut.words().sorted { $0.box.minX < $1.box.minX }.map(\.text).joined(separator: " ")
+    let (tall, room, together) = (40, 16, 24)
+    let high = tall + room * 2
+    let label = Page.label(tall: tall, high: high)
+    return stride(from: 0, to: lines.count, by: together).flatMap { start -> [String] in
+      let cuts = lines[start..<min(lines.count, start + together)].map {
+        cut($0, tall: tall, room: room) ?? Page(width: 1, height: high, grey: [UInt8](repeating: 255, count: high))
+      }
+      let words = Page.stack(cuts, after: label).words()
+      return cuts.indices.map { row in
+        words.filter { Int($0.box.midY) / high == row }
+          .sorted { $0.box.minX < $1.box.minX }
+          .compactMap { word -> String? in
+            guard word.box.midX < CGFloat(label.width) else { return word.text }
+            // The printed word itself, or the two read as one.
+            return word.text.split(separator: ":", maxSplits: 1).dropFirst().first.map(String.init)
+          }
+          .joined(separator: " ")
+      }
     }
+  }
+
+  private static func label(tall: Int, high: Int) -> Page {
+    let font = CTFontCreateWithName("Helvetica" as CFString, CGFloat(tall), nil)
+    let key = NSAttributedString.Key(kCTFontAttributeName as String)
+    let line = CTLineCreateWithAttributedString(
+      NSAttributedString(string: "Shift:", attributes: [key: font]))
+    let width = Int(CTLineGetTypographicBounds(line, nil, nil, nil)) + 20
+    let blank = Page(width: width, height: high, grey: [UInt8](repeating: 255, count: width * high))
+    return Page(size: CGSize(width: width, height: high)) { context in
+      context.textPosition = CGPoint(x: 10, y: CGFloat(high) / 2 - CGFloat(tall) * 0.36)
+      CTLineDraw(line, context)
+    } ?? blank
+  }
+
+  /// One below another, each with the label on its left.
+  private static func stack(_ cuts: [Page], after label: Page) -> Page {
+    let width = label.width + (cuts.map(\.width).max() ?? 0)
+    var grey: [UInt8] = []
+    grey.reserveCapacity(width * label.height * cuts.count)
+    for cut in cuts {
+      for y in 0..<label.height {
+        grey += label.grey[y * label.width..<(y + 1) * label.width]
+        grey += cut.grey[y * cut.width..<(y + 1) * cut.width]
+        grey += [UInt8](repeating: 255, count: width - label.width - cut.width)
+      }
+    }
+    return Page(width: width, height: label.height * cuts.count, grey: grey)
   }
 }

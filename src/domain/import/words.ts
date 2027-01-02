@@ -9,6 +9,8 @@ const middle = (numbers: number[]) => [...numbers].sort((a, b) => a - b)[numbers
 export const tidyReading = (text: string) =>
   text
     .replace(/(^|\s)(?:[|_\\\]}—]{2,}|[|_\\\]}])(?=\s|$)/g, ' ')
+    // A slash is only left over at the edges. "4 / 1" is a date.
+    .replace(/^\s*\/\s|\s\/\s*$/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 

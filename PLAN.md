@@ -181,7 +181,7 @@ Sources: the My Shift Planner, Shifter and Supershift rows come from the makers'
 | Builds | EAS Build and Submit | Container has no Xcode or simulators |
 | Updates | Required as soon as one is available | Section 4.1 |
 | Widgets | `expo-widgets` on both platforms | Decision note 4 |
-| Reading rota photos | Google ML Kit, on the phone, through `@infinitered/react-native-mlkit-text-recognition` | It gives word positions, which a rota table needs. Decision note 7 |
+| Reading rota photos | Apple Vision on iPhone, Tesseract on Android, through our own `modules/read-rota` | Both work with no connection and send nothing. Google ML Kit was dropped because it reports usage. Decision note 18 |
 | Alarms | `expo-notifications` on Android. A small module using Apple's AlarmKit on iPhones with iOS 26 or later | Decision note 8 |
 | Backup file | A small module of our own, `modules/backup-file` | Decision notes 6 and 11 |
 | Tests | Jest and `fast-check` for logic, React Native Testing Library for screens, Maestro for device flows | |
@@ -596,10 +596,14 @@ One phase at a time, in order. Each ends with passing tests, a commit and a shor
 
 **Done when:** importing the same file twice changes nothing, a real My Kit backup imports correctly, photo import works on at least 5 real rota layouts, and no shared output contains pay unless it is a pay report the user asked for.
 
+**Status, 2 January 2027:** built, and tested on a computer with made-up rotas. Decision note 18 has the choices made. **Still open:** real rota photos and a real My Kit backup, which the owner needs to provide, and the emulator and iPhone simulator runs.
+
 ### Phase 10: Optional ad
 - Build section 10 exactly.
 
 **Done when:** the network test passes, refusal and failure paths work, and AdMob's reply is on file.
+
+**Status, 2 January 2027:** built with Google's test ads, and the network test and the refusal and failure paths pass on a computer. Decision note 19 has the choices made. It stays hidden in store builds until real ad units are added. **Still open:** the owner's AdMob account and Google's reply.
 
 ### Phase 11: Quality pass
 - Accessibility audit with VoiceOver and TalkBack at 200% text. Performance on an old phone. Dark theme check.

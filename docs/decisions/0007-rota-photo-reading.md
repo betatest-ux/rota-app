@@ -1,6 +1,6 @@
 # 7. Reading a rota from a photo
 
-**Date:** 31 December 2026. **Status:** library chosen. Accuracy on real rotas is still unknown.
+**Date:** 31 December 2026. **Status:** replaced by note 18. ML Kit sends usage figures to Google, so it is not used.
 
 **Decision:** use Google's ML Kit text recognition through `@infinitered/react-native-mlkit-text-recognition` (5.0.1 when checked). Install it in Phase 9, not before.
 

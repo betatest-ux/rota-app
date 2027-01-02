@@ -23,6 +23,7 @@ export const links = {
   offers: 'https://socialcarekit.com/offers/',
   reportError: 'https://socialcarekit.com/report-error/',
   contact: 'https://socialcarekit.com/contact/',
+  reportAd: 'https://support.google.com/google-ads/answer/7660847',
   shareCalendar: {
     google: 'https://support.google.com/calendar/answer/37082',
     apple: 'https://support.apple.com/en-gb/guide/iphone/iph7613c4fb/ios',

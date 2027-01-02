@@ -13,6 +13,7 @@ import type { Sql } from '@/db/sql';
 import { type Store, createStore } from '@/db/store';
 import { wallClock } from '@/domain/time/london';
 import { type Backups, createBackups } from '@/services/backup/backups';
+import { getState, setState } from '@/services/backup/device-state';
 import { type Copy, listCopies, takeDailyCopy } from '@/services/backup/copies';
 import { unusedPictures } from '@/services/backup/tidy-pictures';
 import { type Actions, createActions } from '@/services/calendar/actions';
@@ -24,6 +25,7 @@ import { type Keeper, createKeeper } from '@/services/phone/keeper';
 import { type Importer, createImporter } from '@/services/import/importer';
 import type { OtherEvent } from '@/services/phone-calendar/sync';
 
+type Told = 'ads.consent' | 'update.tooOld';
 export type Calendar = {
   store: Store;
   backups: Backups;
@@ -31,6 +33,8 @@ export type Calendar = {
   patterns: Patterns;
   keeper: Keeper;
   importer: Importer;
+  /** Things this phone only needs to be told, or to find out, once. */
+  told: { has: (what: Told) => boolean; remember: (what: Told) => void };
 };
 export type Trouble = {
   problem: OpenProblem;
@@ -74,7 +78,11 @@ function build(sql: Sql): Calendar {
   const importer = createImporter({ store, newId: phone.newId, keepCopy: keepCopy('import') });
   const keeper = createKeeper({ store, sql, now, phone: realPhone });
   const actions = createActions(store, phone.newId);
-  return { store, backups, patterns, keeper, importer, actions };
+  const told = {
+    has: (what: Told) => getState(sql, what) !== null,
+    remember: (what: Told) => setState(sql, what, { once: true }),
+  };
+  return { store, backups, patterns, keeper, importer, actions, told };
 }
 
 const Context = createContext<Calendar | null>(null);

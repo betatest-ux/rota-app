@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
 
+import { AppState } from 'react-native';
+
 import type { Sql } from '@/db/sql';
 import { createStore } from '@/db/store';
 
@@ -73,6 +75,63 @@ jest.mock('@/services/files', () => {
     },
   };
 });
+// Counts as used the moment anything loads it.
+const mockAds = { used: 0, result: 'watched' };
+jest.mock('react-native-google-mobile-ads', () => {
+  mockAds.used++;
+  const listeners = new Map<string, () => void>();
+  const ad = {
+    addAdEventListener: (event: string, listener: () => void) => {
+      listeners.set(event, listener);
+      return () => undefined;
+    },
+    load: () => listeners.get(mockAds.result === 'none' ? 'error' : 'loaded')!(),
+    show: async () => {
+      if (mockAds.result === 'watched') listeners.get('earned')!();
+      listeners.get('closed')!();
+    },
+  };
+  return {
+    __esModule: true,
+    default: () => ({ setRequestConfiguration: async () => undefined, initialize: async () => [] }),
+    AdsConsent: {
+      gatherConsent: async () => ({
+        ...{ canRequestAds: true, privacyOptionsRequirementStatus: 'REQUIRED' },
+      }),
+    },
+    AdsConsentPrivacyOptionsRequirementStatus: { REQUIRED: 'REQUIRED' },
+    ...{ MaxAdContentRating: {}, AgeRestrictedTreatment: {} },
+    RewardedAd: { createForAdRequest: () => ad },
+    RewardedAdEventType: { LOADED: 'loaded', EARNED_REWARD: 'earned' },
+    AdEventType: { CLOSED: 'closed', ERROR: 'error' },
+  };
+});
+const mockStore = { decision: 'none', online: true, started: 0, signal: (_: boolean) => undefined };
+jest.mock('@/services/updates', () => {
+  const { createUpdates } = jest.requireActual<typeof import('@/services/updates/watcher')>(
+    '@/services/updates/watcher',
+  );
+  let updates: ReturnType<typeof createUpdates>;
+  const make = () =>
+    createUpdates({
+      store: {
+        online: async () => mockStore.online,
+        onOnlineChange: (listener) => {
+          mockStore.signal = (online) => void listener(online);
+          return () => undefined;
+        },
+        check: async () => ({ decision: mockStore.decision as 'none', interrupted: false }),
+        start: async () => ++mockStore.started > 0,
+      },
+      now: () => Date.now(),
+    });
+  return {
+    get updates() {
+      return (updates ??= make());
+    },
+    mockNew: () => (updates = make()),
+  };
+});
 jest.mock('@/services/backup/copies', () => ({
   ...jest.requireActual<object>('@/services/backup/copies'),
   takeDailyCopy: () => null,
@@ -96,15 +155,31 @@ beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2027-01-06T10:00:00Z') });
   mockRota = openNodeSqlite();
   mockBells.clear();
+  mockStore.decision = 'none';
+  jest.requireMock<{ mockNew: () => void }>('@/services/updates').mockNew();
   mockEvents.length = 0;
   Object.assign(mockFiles, { forgotten: [], sent: [] });
 });
 afterEach(() => jest.useRealTimers());
+// No screen but the optional ad may use the internet (PLAN.md section 10). On a phone this is
+// checked again by counting what the app has sent: scripts/android-emulator-checks.sh.
+const network = ['fetch', 'XMLHttpRequest', 'WebSocket'].map((name) => {
+  const used = jest.fn(() => {
+    throw new Error(`${name} was used`);
+  });
+  Object.defineProperty(globalThis, name, { value: used, configurable: true, writable: true });
+  return used;
+});
+afterEach(() => network.forEach((used) => expect(used).not.toHaveBeenCalled()));
 
 const store = () => createStore({ sql: mockRota, now: Date.now });
 const shifts = () => store().shiftsBetween('2027-01-01', '2027-12-31');
 const press = (name: string | RegExp, role = 'button') =>
   fireEvent.press(screen.getByRole(role, { name }));
+const mockAppState = jest.spyOn(AppState, 'addEventListener');
+/** As if the user had been in another app and came back. */
+const openedAgain = () =>
+  mockAppState.mock.calls.forEach(([event, listener]) => event === 'change' && listener('active'));
 /** Months to each side are ready for a swipe, but hidden. */
 const day = (number: number) => new RegExp(`^\\w+ ${number} January`);
 
@@ -628,4 +703,66 @@ it('finds when two people are both off', async () => {
   screen.getByLabelText('A QR code with your rota in it');
   await press('Remove Sam');
   screen.getByText('Add someone below to see when you are both off.');
+});
+
+it('plays one ad only when asked, and nothing of it loads before that', async () => {
+  await setUp();
+  await openTab('More');
+  await press('Optional video ad');
+  await press('No thanks');
+  await press('Optional video ad');
+  expect(mockAds.used).toBe(0);
+  mockAds.result = 'none';
+  await press('Watch ad');
+  screen.getByText('No ad available right now.');
+  expect(mockAds.used).toBe(1);
+  mockAds.result = 'left';
+  await press('Watch ad');
+  screen.getByText('The ad was not finished, so there is no badge.');
+  expect(store().setting('adBadge', null)).toBeNull();
+  mockAds.result = 'watched';
+  await press('Watch ad');
+  screen.getByText('Thank you. The badge is on your About page.');
+  screen.getByRole('link', { name: 'Report this ad' });
+  screen.getByRole('button', { name: 'Change what you agreed with Google' });
+  expect(screen.queryByRole('button', { name: 'Watch ad' })).toBeNull();
+  await act(async () => router.back());
+  await press('About this app');
+  screen.getByText('You watched a video ad on Wednesday 6 January 2027.');
+});
+
+it('asks for an update without hiding the next shift, and gives way when there is no signal', async () => {
+  await setUp();
+  await press('Add shifts');
+  await press(day(7));
+  await press('Done');
+  mockStore.decision = 'needed';
+  await act(async () => mockStore.signal(false));
+  // Seven hours later the app is opened again.
+  jest.setSystemTime(new Date('2027-01-06T17:00:00Z'));
+  await act(async () => {
+    openedAgain();
+    await jest.advanceTimersByTimeAsync(0);
+  });
+  screen.getByText('Update needed');
+  expect(screen.queryByRole('button', { name: 'Add shifts' })).toBeNull();
+  screen.getByText('Early');
+  screen.getByText(/^Tomorrow, 07:00/);
+  await press('Back up my rota');
+  screen.getByText('Choose where to keep it');
+  await press('Back to the update');
+  await press('Update now');
+  expect(mockStore.started).toBe(1);
+  screen.getByText('Update needed');
+  await act(async () => mockStore.signal(false));
+  expect(screen.queryByText('Update needed')).toBeNull();
+  screen.getByRole('button', { name: 'Add shifts' });
+});
+
+it('tells somebody with an old phone once, and never blocks them', async () => {
+  mockStore.decision = 'tooOld';
+  await openApp();
+  screen.getByText('This phone cannot get newer versions');
+  await press('Carry on');
+  screen.getByLabelText('Job or workplace');
 });

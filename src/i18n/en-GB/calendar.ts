@@ -282,7 +282,7 @@ export const more = {
     'SocialCareKit gives UK social care staff free tools, templates, guides and courses, with no sign-up.',
   privacyTitle: 'Your privacy',
   privacy:
-    'Your rota stays on this phone unless you choose to back it up or share it. The app does not track you.',
+    'Your rota stays on this phone unless you choose to back it up or share it. The app does not track you. If you choose to watch the optional video ad, Google handles that ad.',
   sourcesTitle: 'Where the facts come from',
   sources:
     'Bank holidays and pay rates come from GOV.UK. They were last checked on the date shown.',
@@ -290,8 +290,8 @@ export const more = {
   adviceTitle: 'Guidance, not legal advice',
   advice:
     'The app points out things that are worth checking. Your contract and employer may say something different.',
-  licences: 'Fonts and icons',
+  licences: 'Made with',
   licencesText:
-    'Inter and Plus Jakarta Sans are used under the SIL Open Font Licence. Icons are from Pictogrammers, under the Apache 2.0 licence.',
+    'Inter and Plus Jakarta Sans are used under the SIL Open Font Licence. Icons are from Pictogrammers, under the Apache 2.0 licence. On Android, Tesseract and ZXing read pictures, also under the Apache 2.0 licence. Codes are made with qrcode-generator by Kazuhiko Arase, under the MIT licence.',
   version: (version: string) => `Version ${version}`,
 } as const;

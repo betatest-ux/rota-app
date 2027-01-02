@@ -23,7 +23,9 @@ jest.mock('react-native-safe-area-context', () => ({
 afterAll(removeTestFolders);
 
 async function show() {
-  const phone = { ...createTestPhone(), keeper: {} as Keeper, importer: {} as Importer };
+  const notNeeded = { has: () => false, remember: () => undefined };
+  const unused = { keeper: {} as Keeper, importer: {} as Importer, told: notNeeded };
+  const phone = { ...createTestPhone(), ...unused };
   const job = { name: 'Oak House', colour: '#000', nation: 'wales' as const, position: 0 };
   const add = (id: string) =>
     phone.store.change('add', () =>

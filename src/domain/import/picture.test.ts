@@ -143,6 +143,22 @@ describe('a page with no lines', () => {
 
 test('takes away what is left of the lines of a table', () => {
   expect(
-    ['| LD', '1 |', '—— |', '_ |', '-', '—', 'SI', 'S|', '07:30-15:00 |'].map(tidyReading),
-  ).toEqual([...['LD', '1', '', '', '-', '—', 'SI', 'S|', '07:30-15:00']]);
+    [
+      '| LD',
+      '1 |',
+      '—— |',
+      '_ |',
+      '-',
+      '—',
+      'SI',
+      'S|',
+      '07:30-15:00 |',
+      'SI /',
+      '/ Name',
+      '4 / 1',
+      '/',
+    ].map(tidyReading),
+  ).toEqual([
+    ...['LD', '1', '', '', '-', '—', 'SI', 'S|', '07:30-15:00', 'SI', 'Name', '4 / 1', '/'],
+  ]);
 });

@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 
 import { t } from '@/i18n/en-GB';
 import { links } from '@/links';
+import { ads } from '@/services/ads';
 import { Body, Card, LinkRow } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
@@ -58,6 +59,7 @@ export default function MoreScreen() {
       </Card>
       <Card>
         {page(t.more.about, 'info', '/about')}
+        {ads.available ? page(t.optionalAd.title, 'shown', '/optional-ad') : null}
         {page(t.checks.open, 'checks', '/phone-checks')}
       </Card>
     </Screen>

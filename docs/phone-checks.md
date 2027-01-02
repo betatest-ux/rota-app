@@ -34,7 +34,10 @@ Start as a new user would, and time yourself.
 11. Restart the phone and leave the app closed. Check that your next real reminder still comes.
 12. Add both widgets to your home screen. Look at them during your next shift, without opening the app.
 13. Open **More**, **Calendars and sharing** and follow **Share your rota with someone**. Change a shift, then ask them how long it took to reach their phone.
-14. If you can, turn on TalkBack or VoiceOver and add one shift.
+14. Open **More**, **Bring in a rota** and take a picture of your real rota, with other names covered. Count how many boxes were right, wrong and "not read". Wrong ones matter most.
+15. Open **More**, **Share my rota** and send a picture and a PDF to yourself. Say if anything is cut off.
+16. With a second phone, try **When are we both off?** using the code on each screen.
+17. If you can, turn on TalkBack or VoiceOver and add one shift.
 
 Say which words, colours or shift types are not what people at work would use.
 

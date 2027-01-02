@@ -76,6 +76,22 @@ adb shell cmd uimode night no >/dev/null
 adb shell settings put system font_scale 1.0
 flow phone-checks
 
+# What the app has sent and received, as counted by Android. Nothing, until somebody chooses the ad.
+user=$(adb shell pm list packages -U "$bundle" | tr -d '\r' | sed -n 's/.*uid://p')
+traffic() {
+  adb shell dumpsys netstats --poll >/dev/null 2>&1
+  adb shell dumpsys netstats detail | tr -d '\r' |
+    awk -v u="uid=$user" '/ident=|uid=/ { mine = index($0 " ", u " ") } mine { for (i = 1; i <= NF; i++) if ($i ~ /^(rb|tb)=/) { split($i, n, "="); sum += n[2] } } END { print sum + 0 }'
+}
+quiet=$(traffic)
+echo "Bytes used before the ad: $quiet (user $user)"
+if [ -n "$user" ] && [ "$quiet" = 0 ]; then pass "nothing is sent or received before the ad"; else fail "nothing is sent or received before the ad"; fi
+flow optional-ad
+loud=$(traffic)
+echo "Bytes used after the ad: $loud"
+# Without this, the check above could pass only because the counting does not work.
+if [ "$loud" -gt 0 ]; then pass "the counting of bytes works"; else fail "the counting of bytes works"; fi
+
 # The rest happens with the app closed. First a restart, which clears every alarm on the phone.
 waiting() { adb shell dumpsys alarm | grep -c "RTC_WAKEUP.*$bundle"; }
 on_screen() {

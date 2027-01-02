@@ -7,6 +7,8 @@ import { allRules } from '@/rules';
 import { Body, Card, LinkRow } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
+import { useLive } from '@/services/calendar/CalendarProvider';
+import type { AdBadge } from '@/app/optional-ad';
 
 /** The oldest check, so the page never claims more than is true. */
 const checkedOn = Object.values(allRules)
@@ -15,6 +17,7 @@ const checkedOn = Object.values(allRules)
   .sort()[0]!;
 
 export default function AboutScreen() {
+  const badge = useLive((store) => store.setting<AdBadge>('adBadge', null));
   return (
     <Screen>
       <Card title={t.app.name}>
@@ -22,6 +25,11 @@ export default function AboutScreen() {
         <Body>{t.more.aboutText}</Body>
         <Body soft>{t.more.version(Constants.expoConfig?.version ?? '')}</Body>
       </Card>
+      {badge ? (
+        <Card title={t.optionalAd.badge}>
+          <Body>{t.optionalAd.badgeText(badge.date)}</Body>
+        </Card>
+      ) : null}
       <Card title={t.more.kit}>
         <Body>{t.more.aboutKit}</Body>
         <LinkRow
