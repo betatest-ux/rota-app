@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 
 import BackupScreen from '@/app/backup';
 import { BackupError } from '@/services/backup/errors';
+import type { Importer } from '@/services/import/importer';
 import type { Keeper } from '@/services/phone/keeper';
 import { CalendarContext } from '@/services/calendar/CalendarProvider';
 import { TroubleScreen } from '@/ui/TroubleScreen';
@@ -22,7 +23,7 @@ jest.mock('react-native-safe-area-context', () => ({
 afterAll(removeTestFolders);
 
 async function show() {
-  const phone = { ...createTestPhone(), keeper: {} as Keeper };
+  const phone = { ...createTestPhone(), keeper: {} as Keeper, importer: {} as Importer };
   const job = { name: 'Oak House', colour: '#000', nation: 'wales' as const, position: 0 };
   const add = (id: string) =>
     phone.store.change('add', () =>

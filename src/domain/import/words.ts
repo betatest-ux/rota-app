@@ -5,6 +5,13 @@ export type Word = { text: string; x0: number; y0: number; x1: number; y1: numbe
 
 const middle = (numbers: number[]) => [...numbers].sort((a, b) => a - b)[numbers.length >> 1] ?? 0;
 
+/** Takes away what is left of the lines of a table: "| LD", "—— |". A dash by itself is kept. */
+export const tidyReading = (text: string) =>
+  text
+    .replace(/(^|\s)(?:[|_\\\]}—]{2,}|[|_\\\]}])(?=\s|$)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 /** Puts words into rows and columns by where they are, for a page whose table has no lines. */
 export function tableFromWords(words: Word[]): Table {
   const tall = middle(words.map(({ y0, y1 }) => y1 - y0));

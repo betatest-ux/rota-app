@@ -1,4 +1,5 @@
 import type { SegmentInput } from '../shifts/duty';
+import { daysBetween } from '../time/periods';
 import { type KnownType, type Meanings, type Wanted, keyOf, shiftFor } from './meanings';
 import type { FoundDay } from './table';
 
@@ -21,7 +22,7 @@ export type Comparison = {
   same: number;
   /** Days left alone because you are on leave, off sick, or have said what you worked. */
   kept: string[];
-  /** Boxes the app could not turn into a shift. */
+  /** Boxes the app could not turn into a shift. The text is empty if it could not be read at all. */
   unread: { date: string; text: string }[];
 };
 
@@ -47,6 +48,11 @@ export function compareRota(
     const wanted: Wanted[] = [];
     let [off, leaveAlone] = [false, false];
     for (const day of own) {
+      if (day.cell.kind === 'unread') {
+        result.unread.push({ date, text: '' });
+        leaveAlone = true;
+        continue;
+      }
       const key = keyOf(day.cell);
       const meaning = key === null ? null : (meanings[key] ?? { kind: 'skip' as const });
       if (day.cell.kind === 'off' || meaning?.kind === 'off') off = true;
@@ -91,4 +97,25 @@ export function compareRota(
     left.forEach(({ id }) => result.changes.push({ kind: 'remove', date, shiftId: id, sure }));
   }
   return result;
+}
+
+/** Shifts that have gone to another day in the same week or so, by the id of the one that goes. */
+export function movesIn(
+  changes: RotaChange[],
+  existing: Pick<ExistingShift, 'id' | 'shiftTypeId'>[],
+): Map<string, string> {
+  const added = changes.filter((change) => change.kind === 'add');
+  const moves = new Map<string, string>();
+  for (const change of changes) {
+    if (change.kind !== 'remove') continue;
+    const type = existing.find(({ id }) => id === change.shiftId)?.shiftTypeId;
+    const far = ({ date }: { date: string }) => Math.abs(daysBetween(change.date, date));
+    const [nearest] = added
+      .filter((add) => type && add.wanted.typeId === type && far(add) <= 7)
+      .sort((a, b) => far(a) - far(b));
+    if (!nearest) continue;
+    added.splice(added.indexOf(nearest), 1);
+    moves.set(change.shiftId, nearest.date);
+  }
+  return moves;
 }

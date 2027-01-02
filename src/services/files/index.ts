@@ -1,0 +1,77 @@
+import { Directory, File, Paths } from 'expo-file-system';
+import * as ImagePicker from 'expo-image-picker';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+import { Share } from 'react-native';
+
+import { newId } from '@/services/calendar/phone';
+
+import ReadRota from '../../../modules/read-rota';
+import { type Files, NoCamera, type PickedFile, fileKinds } from './types';
+
+/* Everything here talks to the phone, and is replaced by a stand-in when testing. */
+
+/** Its own folder each time, so that two files with the same name never meet. */
+function temporary(name: string): File {
+  const folder = new Directory(Paths.cache, 'sharing', newId());
+  folder.create({ intermediates: true });
+  return new File(folder, name);
+}
+/** Other apps may still be reading the last file when the share sheet closes, so it goes next time. */
+function clear() {
+  const folder = new Directory(Paths.cache, 'sharing');
+  if (folder.exists) folder.delete();
+}
+const picked = (result: ImagePicker.ImagePickerResult): PickedFile | null => {
+  const asset = result.assets?.[0];
+  return result.canceled || !asset ? null : { url: asset.uri, name: asset.fileName ?? '' };
+};
+// As sharp as possible, because small writing has to be read.
+const options = { mediaTypes: 'images', quality: 1, exif: false } as const;
+
+export const files: Files = {
+  async takePicture() {
+    const { granted } = await ImagePicker.requestCameraPermissionsAsync();
+    if (!granted) throw new NoCamera();
+    return picked(await ImagePicker.launchCameraAsync(options));
+  },
+  choosePicture: async () => picked(await ImagePicker.launchImageLibraryAsync(options)),
+  async chooseFile() {
+    const chosen = await File.pickFileAsync({ mimeTypes: '*/*' });
+    return chosen.canceled ? null : { url: chosen.result.uri, name: chosen.result.name };
+  },
+  bytes: (url) => new File(url).bytes(),
+  forget(url) {
+    try {
+      // Only a copy made for this app. A file in Google Drive or iCloud is the user's own.
+      if (url.startsWith(Paths.cache.uri)) new File(url).delete();
+    } catch {
+      // The phone clears this folder by itself in the end.
+    }
+  },
+  reader: ReadRota,
+  async share(name, kind, data) {
+    clear();
+    const file = temporary(name);
+    await file.write(data);
+    const { mime, uti } = fileKinds[kind];
+    await Sharing.shareAsync(file.uri, { mimeType: mime, UTI: uti, dialogTitle: name });
+  },
+  shareText: async (text) => void (await Share.share({ message: text })),
+  async print(html, kind, size) {
+    const { uri } = await Print.printToFileAsync({
+      ...{ html, ...size },
+      margins: { left: 0, top: 0, right: 0, bottom: 0 },
+    });
+    const pdf = new File(uri);
+    try {
+      if (kind === 'pdf') return await pdf.bytes();
+      const picture = temporary('rota.png');
+      // Sharp on any phone, and small enough to send.
+      await ReadRota.savePictureAsync(pdf.uri, picture.uri, Math.min(2400, size.width * 2));
+      return await picture.bytes();
+    } finally {
+      pdf.delete();
+    }
+  },
+};

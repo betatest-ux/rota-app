@@ -75,6 +75,25 @@ describe('a calendar file', () => {
     );
     expect(found).toMatchObject({ skipped: 2 });
   });
+  test('something that lasts for days, has no end, or ends before it starts is not given times', () => {
+    const found = read(
+      event('DTSTART:20270104T073000', 'DTEND:20270108T073000', 'SUMMARY:AL'),
+      event('DTSTART:20270105T073000', 'SUMMARY:TR'),
+      event('DTSTART:20270106T073000', 'DTEND:20270106T070000', 'SUMMARY:E'),
+      event('DTSTART:20270107T073000', 'DTEND:20270107T150000'),
+      event('DTSTART:yesterday', 'SUMMARY:L'),
+    );
+    expect(shown(found)).toEqual([
+      ...['01-04 AL', '01-05 TR', '01-06 E', '01-07 07:30-15:00 null'],
+    ]);
+  });
+  test('weekdays only, and repeats it cannot follow', () => {
+    const at = ['DTSTART:20270108T073000', 'DTEND:20270108T150000', 'SUMMARY:E'];
+    const weekdays = read(event(...at, 'RRULE:FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;COUNT=3'));
+    expect(shown(weekdays)?.map((day) => day.slice(0, 5))).toEqual(['01-08', '01-11', '01-12']);
+    expect(read(event(...at, 'RRULE:FREQ=WEEKLY;INTERVAL=0'))).toBeNull();
+    expect(read(event(...at, 'RRULE:FREQ=WEEKLY;BYSETPOS=1'))).toBeNull();
+  });
   test('something else', () => {
     expect(readCalendarFile('hello', { today: TODAY })).toBeNull();
     expect(read(event('SUMMARY:No date'))).toBeNull();
@@ -127,6 +146,30 @@ describe('a spreadsheet', () => {
       ...{ first: '2027-01-04', last: '2027-01-06', sure: true },
       people: [{ name: 'Amy' }],
     });
+  });
+  test('files that leave out where each box is, and dates counted from 1904', () => {
+    const numbers = [
+      ...['<c s="1"><v>44929</v></c>', '<c s="4"><v>44929.5</v></c>', '<c s="5"><v>1.25</v></c>'],
+      ...['<c t="d"><v>2027-01-04T00:00:00</v></c>', '<c t="b"><v>1</v></c>'],
+      ...['<c s="1"><v>1e300</v></c>', '<c t="s"><v>99</v></c>'],
+      '<c t="inlineStr"><is><t>&#163;&#x26;</t></is></c>',
+    ];
+    const files = book({
+      'xl/styles.xml': styles.replace(
+        '</cellXfs>',
+        '<xf numFmtId="22"/><xf numFmtId="46"/></cellXfs>',
+      ),
+      'xl/worksheets/sheet1.xml': `<worksheet><row>${numbers.join('')}</row><row/><row><c><v>2</v></c></row></worksheet>`,
+    });
+    files['xl/workbook.xml'] = files['xl/workbook.xml'].replace(
+      '<sheets>',
+      '<workbookPr date1904="1"/><sheets>',
+    );
+    expect(readSpreadsheet(files)![0]!.table).toEqual([
+      ['2027-01-04', '2027-01-04 12:00', '06:00', '2027-01-04', '1', '1e+300', '', '£&'],
+      [],
+      ['2'],
+    ]);
   });
   test('other and damaged files', () => {
     expect(readSpreadsheet({ 'a.txt': 'a' })).toBeNull();

@@ -1,5 +1,13 @@
 import type { Cell } from './cells';
-import { type FoundRota, type Table, moveRota, readTable, turn } from './table';
+import {
+  type FoundRota,
+  type Table,
+  isSameName,
+  joinRotas,
+  moveRota,
+  readTable,
+  turn,
+} from './table';
 import { readDelimited, readText } from './text';
 
 const TODAY = '2027-01-01';
@@ -125,4 +133,24 @@ test('can be moved to the right week', () => {
   const moved = moveRota(team!, '2027-01-11');
   expect(moved).toMatchObject({ first: '2027-01-11', last: '2027-01-17', sure: true });
   expect(days(moved, 'Amy')).toBe('11 E, 12 LD, 13, 14 off, 15 SI, 16 SI, 17 AL');
+});
+
+test('knows a name again, even if a letter was read differently', () => {
+  expect(isSameName('Amy Example', 'AMY  example.')).toBe(true);
+  expect(isSameName('Amy Example', 'Arny Example')).toBe(true);
+  expect(isSameName('Amy', 'Ann')).toBe(false);
+  expect(isSameName('Amy Example', 'Ben Example')).toBe(false);
+  expect(isSameName('', '')).toBe(false);
+});
+
+test('puts pages together', () => {
+  const next = csv('Name,Mon 11,Tue 12,Wed 13\nAMY,N,,E\nCara,E,E,E');
+  const all = joinRotas([team!, team!, next!])!;
+  expect(all).toMatchObject({ first: '2027-01-04', last: '2027-01-13', sure: true });
+  expect(all.people.map(({ name, days: own }) => `${name} ${own.length}`)).toEqual([
+    'Amy 10',
+    'Ben 7',
+    'Cara 3',
+  ]);
+  expect(joinRotas([])).toBeNull();
 });

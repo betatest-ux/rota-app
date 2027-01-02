@@ -16,6 +16,7 @@ export const links = {
   agencyRights: 'https://socialcarekit.com/rights/agency-workers-rights-in-care/',
   visaRights: 'https://socialcarekit.com/rights/health-and-care-worker-visa-rights/',
   grievance: 'https://socialcarekit.com/rights/raising-a-grievance/',
+  myKit: 'https://socialcarekit.com/my-kit/',
   courses: 'https://socialcarekit.com/courses/',
   trainingRecord: 'https://socialcarekit.com/tools/my-training-record/',
   wellbeing: 'https://socialcarekit.com/topics/wellbeing/',

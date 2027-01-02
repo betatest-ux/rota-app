@@ -59,6 +59,20 @@ jest.mock('@/services/phone', () => ({
     },
   },
 }));
+const mockFiles = { bytes: new Uint8Array(), forgotten: [] as string[], sent: [] as unknown[] };
+jest.mock('@/services/files', () => {
+  const chosen = async () => ({ url: 'file:///rota', name: 'rota' });
+  return {
+    files: {
+      ...{ takePicture: chosen, choosePicture: chosen, chooseFile: chosen },
+      bytes: async () => mockFiles.bytes,
+      forget: (url: string) => void mockFiles.forgotten.push(url),
+      share: async (...sent: unknown[]) => void mockFiles.sent.push(sent),
+      shareText: async (text: string) => void mockFiles.sent.push([text]),
+      print: async (html: string) => html,
+    },
+  };
+});
 jest.mock('@/services/backup/copies', () => ({
   ...jest.requireActual<object>('@/services/backup/copies'),
   takeDailyCopy: () => null,
@@ -83,6 +97,7 @@ beforeEach(() => {
   mockRota = openNodeSqlite();
   mockBells.clear();
   mockEvents.length = 0;
+  Object.assign(mockFiles, { forgotten: [], sent: [] });
 });
 afterEach(() => jest.useRealTimers());
 
@@ -519,4 +534,44 @@ it('puts shifts in a shared calendar, and shows events from another', async () =
   await act(async () => router.back());
   await openTab('Calendar');
   screen.getByLabelText('Swimming, 18:00 to 19:00');
+});
+
+it('brings in a rota, asks once about codes, and says what changed the next time', async () => {
+  await setUp();
+  await openTab('More');
+  await press('Bring in a rota');
+  const choose = async (text: string) => {
+    mockFiles.bytes = new TextEncoder().encode(text);
+    await press('Choose a file');
+    await act(async () => jest.runOnlyPendingTimers());
+  };
+  await choose('nothing here');
+  screen.getByText(/could not find a rota there/);
+
+  await choose('Name,Mon 11,Tue 12,Wed 13,Thu 14\nAmy Example,E,KT,OFF,\nBen Sample,L,L,E,E');
+  await press(/^Amy Example, E, KT, OFF$/);
+  screen.getByText('This rota is for 11 to 14 Jan 2027.');
+  // It never guesses what a code means.
+  expect(screen.getByRole('button', { name: '1 more answer needed' })).toBeDisabled();
+  await press('A new shift type', 'radio');
+  await fireEvent.changeText(screen.getByLabelText('Name of the shift type'), 'Kitchen');
+  await press('See what changes');
+  screen.getByRole('checkbox', { name: /^Mon 11 Jan: Early, 07:00 to 14:30 · New/ });
+  expect(shifts()).toEqual([]);
+  await press('Save 2 changes');
+  expect(shifts()).toMatchObject([
+    { date: '2027-01-11', origin: 'import' },
+    { date: '2027-01-12', segments: [{ start: '09:00', end: '17:00' }] },
+  ]);
+  expect(mockFiles.forgotten).toEqual(['file:///rota', 'file:///rota']);
+  await press('Go to my calendar');
+
+  await openTab('More');
+  await press('Bring in a rota');
+  await choose('Name,Mon 11,Tue 12,Wed 13,Thu 14\nAmy Example,OFF,KT,E,\nBen Sample,L,L,E,E');
+  await press('See what changes');
+  screen.getByRole('checkbox', { name: /^Mon 11 Jan: Early, .* Moved to Wed 13 Jan$/ });
+  screen.getByText('1 shift already right.');
+  await press('Save 2 changes');
+  expect(shifts().map(({ date }) => date.slice(8))).toEqual(['12', '13']);
 });

@@ -240,3 +240,53 @@ export function moveRota(rota: FoundRota, first: string): FoundRota {
     ...{ first, last: addDays(rota.last, by), sure: true },
   };
 }
+
+const nameKey = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^\p{L}\d]+/gu, ' ')
+    .trim();
+/** The same person, even if the app read a letter or two of their name differently. */
+export function isSameName(a: string, b: string): boolean {
+  const [one, two] = [nameKey(a), nameKey(b)];
+  if (one === two) return one !== '';
+  const most = Math.max(one.length, two.length);
+  if (most < 6) return false;
+  // How many letters would have to change.
+  let row = Array.from({ length: two.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= one.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= two.length; j++) {
+      const swap = row[j - 1]! + (one[i - 1] === two[j - 1] ? 0 : 1);
+      next.push(Math.min(row[j]! + 1, next[j - 1]! + 1, swap));
+    }
+    row = next;
+  }
+  return row[two.length]! <= (most < 12 ? 1 : 2);
+}
+
+/** Puts the pages of a PDF, or the sheets of a spreadsheet, together. */
+export function joinRotas(rotas: FoundRota[]): FoundRota | null {
+  const [first, ...others] = rotas;
+  if (!first) return null;
+  const people = first.people.map(({ name, days }) => ({ name, days: [...days] }));
+  for (const rota of others) {
+    for (const { name, days } of rota.people) {
+      const known = people.find((person) => nameKey(person.name) === nameKey(name));
+      if (!known) {
+        people.push({ name, days: [...days] });
+        continue;
+      }
+      // A page that has been copied to the next one says the same again.
+      const has = new Set(known.days.map(({ date, text }) => `${date} ${text}`));
+      known.days.push(...days.filter(({ date, text }) => !has.has(`${date} ${text}`)));
+    }
+  }
+  const all = [first, ...others];
+  return {
+    people,
+    first: all.reduce((least, rota) => (rota.first < least ? rota.first : least), first.first),
+    last: all.reduce((most, rota) => (rota.last > most ? rota.last : most), first.last),
+    sure: all.every(({ sure }) => sure),
+  };
+}

@@ -105,6 +105,13 @@ export type Wanted = {
   note: string | null;
 };
 
+const minuteOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+/** Times that overlap would otherwise be taken as carrying on the next day. */
+const followOn = (segments: SegmentInput[]) =>
+  segments.every(({ start }, i) => {
+    const before = segments[i - 1];
+    return !before || (minuteOf(start) - minuteOf(before.end) + 1440) % 1440 <= 720;
+  });
 const possible = (segments: SegmentInput[], date: string) => {
   try {
     resolveDuty({ id: '', jobId: '', date, segments });
@@ -119,7 +126,7 @@ export function shiftFor(day: FoundDay, meaning: Meaning, types: KnownType[]): W
   const { cell, date } = day;
   const ranges = cell.kind === 'times' ? cell.ranges : [];
   const with_ = (segments: SegmentInput[], more: Partial<Wanted> = {}): Wanted | null =>
-    possible(segments, date)
+    followOn(segments) && possible(segments, date)
       ? {
           typeId: null,
           newType: null,

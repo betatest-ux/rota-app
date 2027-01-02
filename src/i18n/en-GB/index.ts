@@ -19,6 +19,7 @@ import * as dates from './dates';
 import { checkWords, happened, hours, nextSteps, payPeriods } from './hours';
 import { icons } from './icons';
 import { calendars } from './calendars';
+import { importing } from './import';
 import { leave } from './leave';
 import { patterns } from './patterns';
 import { reminders } from './reminders';
@@ -82,6 +83,7 @@ export const t = {
   leave,
   reminders,
   calendars,
+  importing,
   ...{ hours, checkWords, nextSteps, happened, payPeriods },
   ...{ calendar, edit, setup, search, more, kinds, statuses, nations, starterNames },
   app: {

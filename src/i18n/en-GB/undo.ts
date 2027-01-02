@@ -21,4 +21,5 @@ export const undoLabels = {
   reminder: 'change a reminder',
   payslip: 'change payslip',
   settings: 'change setting',
+  import: 'bring in a rota',
 } as const;

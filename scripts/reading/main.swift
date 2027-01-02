@@ -5,25 +5,6 @@ import Foundation
 // Tries the iPhone's text reader on sample rotas, on a Mac. See scripts/reading/score.sh.
 // small <picture> <out>: writes the small copy. read <picture> <boxes.json> <out.json>: reads it.
 
-let arguments = CommandLine.arguments
-guard let (page, _) = Page.open(URL(fileURLWithPath: arguments[2]), page: 0) else { fatalError("Cannot open") }
-
-if arguments[1] == "small" {
-  let small = page.small(longest: 1800)
-  try! Data(small.grey).write(to: URL(fileURLWithPath: arguments[3]))
-  print(small.width, small.height, page.width)
-} else {
-  let lines = try! JSONDecoder().decode([Input].self, from: Data(contentsOf: URL(fileURLWithPath: arguments[3])))
-    .map { Page.Line(quad: $0.quad, light: $0.light) }
-  var out: [String: [String]] = [:]
-  for (name, way) in ways {
-    let start = Date()
-    out[name] = way(page, lines)
-    FileHandle.standardError.write("\(name) \(Int(Date().timeIntervalSince(start) * 1000)) ms\n".data(using: .utf8)!)
-  }
-  try! JSONEncoder().encode(out).write(to: URL(fileURLWithPath: arguments[4]))
-}
-
 struct Input: Decodable { let quad: [Double]; let light: Bool }
 
 func anchored(_ cut: Page, _ anchor: Page) -> Page {
@@ -88,4 +69,24 @@ let ways: [(String, (Page, [Page.Line]) -> [String])] = [
 ]
 extension Page.Line {
   func cutWords(_ page: Page, tall: Int, room: Int) -> String { page.cut(self, tall: tall, room: room).map { joined($0.words()) } ?? "" }
+}
+
+// Last, because the values above are only there once the lines that set them have run.
+let arguments = CommandLine.arguments
+guard let (page, _) = Page.open(URL(fileURLWithPath: arguments[2]), page: 0) else { fatalError("Cannot open") }
+
+if arguments[1] == "small" {
+  let small = page.small(longest: 1800)
+  try! Data(small.grey).write(to: URL(fileURLWithPath: arguments[3]))
+  print(small.width, small.height, page.width)
+} else {
+  let lines = try! JSONDecoder().decode([Input].self, from: Data(contentsOf: URL(fileURLWithPath: arguments[3])))
+    .map { Page.Line(quad: $0.quad, light: $0.light) }
+  var out: [String: [String]] = [:]
+  for (name, way) in ways {
+    let start = Date()
+    out[name] = way(page, lines)
+    FileHandle.standardError.write("\(name) \(Int(Date().timeIntervalSince(start) * 1000)) ms\n".data(using: .utf8)!)
+  }
+  try! JSONEncoder().encode(out).write(to: URL(fileURLWithPath: arguments[4]))
 }

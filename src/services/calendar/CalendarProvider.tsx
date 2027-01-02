@@ -21,6 +21,7 @@ import { type Patterns, createPatterns } from '@/services/calendar/patterns';
 import * as phone from '@/services/calendar/phone';
 import { phone as realPhone } from '@/services/phone';
 import { type Keeper, createKeeper } from '@/services/phone/keeper';
+import { type Importer, createImporter } from '@/services/import/importer';
 import type { OtherEvent } from '@/services/phone-calendar/sync';
 
 export type Calendar = {
@@ -29,6 +30,7 @@ export type Calendar = {
   actions: Actions;
   patterns: Patterns;
   keeper: Keeper;
+  importer: Importer;
 };
 export type Trouble = {
   problem: OpenProblem;
@@ -55,18 +57,24 @@ function build(sql: Sql): Calendar {
     chosenFile: phone.chosenFile,
   });
   const store = createStore({ sql, now });
+  // If the phone is full there is no copy, but undo still puts everything back.
+  const keepCopy = (reason: 'pattern' | 'import') => () => {
+    try {
+      backups.takeCopy(reason);
+    } catch {
+      // Nothing more can be done here.
+    }
+  };
   const patterns = createPatterns({
-    ...{ store, now, newId: phone.newId },
-    keepCopy() {
-      try {
-        backups.takeCopy('pattern');
-      } catch {
-        // The phone may be full. Undo still puts a pattern back.
-      }
-    },
+    store,
+    now,
+    newId: phone.newId,
+    keepCopy: keepCopy('pattern'),
   });
+  const importer = createImporter({ store, newId: phone.newId, keepCopy: keepCopy('import') });
   const keeper = createKeeper({ store, sql, now, phone: realPhone });
-  return { store, backups, patterns, keeper, actions: createActions(store, phone.newId) };
+  const actions = createActions(store, phone.newId);
+  return { store, backups, patterns, keeper, importer, actions };
 }
 
 const Context = createContext<Calendar | null>(null);

@@ -1,5 +1,5 @@
 import { readCell } from './cells';
-import { type ExistingShift, compareRota } from './changes';
+import { type ExistingShift, compareRota, movesIn } from './changes';
 import { type KnownType, type Meanings, questionsFor } from './meanings';
 import { readMyKit } from './my-kit';
 import type { FoundDay } from './table';
@@ -68,6 +68,19 @@ describe('what the codes mean', () => {
       E: { kind: 'type', id: 'Late' },
     };
     expect(ask(['TR', 'X1', 'E'], before)).toEqual({ ...before, X1: null });
+  });
+  test('asks when two shift types fit', () => {
+    const two = [...types, type('Early 2', 'E', '07:00', '14:30')];
+    const asked = (text: string) => questionsFor(rota(text), two)[0]!.meaning;
+    expect(asked('E')).toBeNull();
+    expect(asked('07:00-14:30')).toBeNull();
+    expect(asked('07:00-14:30 Early 2')).toEqual({ kind: 'type', id: 'Early 2' });
+  });
+  test('asks about a split shift that goes past midnight', () => {
+    expect(ask(['07:00-11:00 15:00-20:00', '15:00-20:00 22:00-07:00'])).toEqual({
+      '07:00-11:00,15:00-20:00': { kind: 'times', as: 'work' },
+      '15:00-20:00,22:00-07:00': null,
+    });
   });
   test('says which days each is on', () => {
     expect(questionsFor(rota('E', 'L', 'E'), types)[0]!.dates).toEqual([
@@ -139,6 +152,42 @@ describe('what changed', () => {
       },
     ]);
   });
+  test('a split shift on the rota keeps its type, and the sort of work', () => {
+    const { changes } = compare(rota('20:00-23:00 01:00-07:00 N'), []);
+    expect(changes).toMatchObject([
+      {
+        wanted: {
+          typeId: 'Waking night',
+          segments: [
+            { kind: 'waking_night', start: '20:00', end: '23:00' },
+            { kind: 'waking_night', start: '01:00', end: '07:00' },
+          ],
+        },
+      },
+    ]);
+  });
+  test('says which boxes cannot be a shift, and leaves those days alone', () => {
+    // Overlapping times, and a code given an answer that needs times.
+    const result = compare(rota('07:00-15:00 14:00-20:00', 'TR', 'ZZ'), [shift(5, 'Early')], {
+      ...{ '07:00-15:00,14:00-20:00': { kind: 'times', as: 'work' } },
+      ...{ TR: { kind: 'times', as: 'training' }, ZZ: { kind: 'type', id: 'Gone' } },
+    });
+    expect(result.changes).toEqual([]);
+    expect(result.unread.map(({ text }) => text)).toEqual(['07:00-15:00 14:00-20:00', 'TR']);
+  });
+  test('a code that means a day off, and a new shift type', () => {
+    const training = {
+      ...{ name: 'Training', shortCode: 'TR', colour: '#0f5257' },
+      segments: [{ kind: 'training' as const, start: '09:00', end: '17:00' }],
+    };
+    const result = compare(rota('NB', 'TR'), [shift(4, 'Early')], {
+      ...{ NB: { kind: 'off' }, TR: { kind: 'new', type: training } },
+    });
+    expect(result.changes).toMatchObject([
+      { kind: 'remove', shiftId: '4-Early', sure: true },
+      { kind: 'add', wanted: { typeId: null, newType: training, status: 'planned' } },
+    ]);
+  });
   test('leaves your own record of a day alone', () => {
     const existing = [
       shift(4, 'Early', { status: 'sick' }),
@@ -149,6 +198,16 @@ describe('what changed', () => {
       changes: [],
       same: 1,
       kept: ['2027-01-04'],
+    });
+  });
+  test('says when a shift has moved to another day', () => {
+    const existing = [shift(4, 'Early'), shift(5, 'Late'), shift(7, 'Late')];
+    const { changes } = compare(rota('OFF', 'OFF', 'L', 'OFF', 'N'), existing);
+    expect([...movesIn(changes, existing)]).toEqual([['5-Late', '2027-01-06']]);
+  });
+  test('writing that could not be read is never taken for a day off', () => {
+    expect(compare(rota('?'), [shift(4, 'Early')])).toMatchObject({
+      ...{ changes: [], unread: [{ date: '2027-01-04', text: '' }] },
     });
   });
   test('puts a cancelled shift back instead of making another', () => {

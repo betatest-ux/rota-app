@@ -1,6 +1,6 @@
 import { type Picture, findGrid } from './boxes';
 import { readTable } from './table';
-import { type Word, tableFromWords } from './words';
+import { type Word, tableFromWords, tidyReading } from './words';
 
 type Sheet = {
   across: number[];
@@ -139,4 +139,10 @@ describe('a page with no lines', () => {
     expect(rota!.people.map(({ name }) => name)).toEqual(['Amy Example', 'Ben']);
   });
   test('nothing on the page', () => expect(tableFromWords([])).toEqual([]));
+});
+
+test('takes away what is left of the lines of a table', () => {
+  expect(
+    ['| LD', '1 |', '—— |', '_ |', '-', '—', 'SI', 'S|', '07:30-15:00 |'].map(tidyReading),
+  ).toEqual([...['LD', '1', '', '', '-', '—', 'SI', 'S|', '07:30-15:00']]);
 });

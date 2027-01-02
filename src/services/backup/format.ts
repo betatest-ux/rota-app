@@ -11,7 +11,8 @@ import { BackupError } from '@/services/backup/errors';
  * With a passphrase the payload is encrypted and the header is protected from changes too.
  * Formats already in users' hands must always stay readable. See docs/decisions/0011.
  */
-const MAGIC = 'MYSHIFTWORKCALENDAR BACKUP\n';
+/** How every backup starts. */
+export const MAGIC = 'MYSHIFTWORKCALENDAR BACKUP\n';
 const FORMAT = 1;
 const DATA = 'rota.json';
 const PICTURES = 'pictures/';

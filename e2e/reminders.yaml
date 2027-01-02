@@ -39,10 +39,14 @@ appId: com.socialcarekit.myshiftworkcalendar
 - launchApp
 - tapOn: 'More'
 - tapOn: 'Calendars and sharing'
+# On Android the test tool has already allowed everything.
 - tapOn:
     text: 'Allow access to calendars'
     index: 0
-- tapOn: 'Allow( Full Access)?'
+    optional: true
+- tapOn:
+    text: 'Allow( Full Access)?'
+    optional: true
 - tapOn:
     text: 'Calendar, .*'
     index: 0

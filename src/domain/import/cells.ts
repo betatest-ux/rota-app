@@ -2,9 +2,14 @@
 export type Cell =
   | { kind: 'blank' }
   | { kind: 'off' }
+  /** There is something in the box, but it could not be read. */
+  | { kind: 'unread' }
   /** `check` is set when the times could be read in more than one way, such as 7.30 to 3.00. */
   | { kind: 'times'; ranges: { start: string; end: string }[]; code: string | null; check: boolean }
   | { kind: 'code'; code: string };
+
+/** Stands for writing that could not be read. */
+export const UNREAD = '?';
 
 const TIME = '(\\d{1,2})(?:[:.h]?([0-5]\\d))?\\s*([ap])?\\.?(?:m\\b\\.?)?';
 const RANGE = `(?<![\\d:])${TIME}\\s*(?:-|–|—|~|/|to|until|till|\\s)\\s*${TIME}(?![\\d:])`;
@@ -69,6 +74,7 @@ export function readCell(text: string): Cell {
   if (ranges.length > 0) return { kind: 'times', ranges, code: code === '' ? null : code, check };
   const bare = text.trim();
   if (bare === '') return { kind: 'blank' };
+  if (bare === UNREAD) return { kind: 'unread' };
   if (offWords.has(bare.toUpperCase()) || offWords.has(code)) return { kind: 'off' };
   return code === '' ? { kind: 'blank' } : { kind: 'code', code };
 }

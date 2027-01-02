@@ -4,7 +4,7 @@ import ImageIO
 import Vision
 
 /// A page in shades of grey, 0 being black. Kept apart from the Expo module so that it can also be
-/// tried on a Mac (scripts/score-reading.sh).
+/// tried on a Mac (scripts/reading/score.sh).
 struct Page {
   let width: Int
   let height: Int
