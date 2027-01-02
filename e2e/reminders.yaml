@@ -31,6 +31,7 @@ appId: com.socialcarekit.myshiftworkcalendar
           text: 'Loud alarm'
           index: 1
       - tapOn: 'Save'
+      - waitForAnimationToEnd
 - tapOn: '1 hour before, every shift.*'
 - scrollUntilVisible:
     element: 'Next one: .*'

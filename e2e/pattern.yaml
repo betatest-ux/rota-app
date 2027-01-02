@@ -25,6 +25,11 @@ appId: com.socialcarekit.myshiftworkcalendar
     centerElement: true
 - takeScreenshot: pattern-3-preview
 - tapOn: 'Add to my rota'
+# The page before has a box with the same name in it, so wait until it has gone.
+- extendedWaitUntil:
+    notVisible: 'Add to my rota'
+    timeout: 15000
+- waitForAnimationToEnd
 - tapOn: '4 on, 4 off.*'
 - tapOn: 'Late'
 - tapOn: 'Day 2, Early'
